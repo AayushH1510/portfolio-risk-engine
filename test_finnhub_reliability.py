@@ -525,13 +525,29 @@ class CacheLoggingTests(unittest.TestCase):
 
     def test_connection_failure_is_logged_and_url_not_leaked(self):
         with patch.object(cache, "redis") as mock_redis_module:
-            mock_redis_module.from_url.side_effect = Exception("connection refused")
-            with patch.object(cache, "REDIS_URL", "redis://user:supersecret@myhost:6379/0"):
+            # redis-py's real connection errors name the host, so the fake does too.
+            mock_redis_module.from_url.side_effect = ConnectionError("Error 111 connecting to myhost:6379")
+            with patch.object(cache, "REDIS_URL", "rediss://user:supersecret@myhost:6379/0"):
                 with self.assertLogs("cache", level="WARNING") as log:
                     cache._connect()
                 joined = " ".join(log.output)
-                self.assertIn("myhost", joined)
+                self.assertIn("ConnectionError", joined)
                 self.assertNotIn("supersecret", joined, "password must never reach the logs")
+                self.assertNotIn("myhost", joined, "host must never reach the logs")
+
+    def test_health_failure_path_does_not_leak_url(self):
+        """/api/health -> is_available() -> _connect() on a dead Redis: the
+        response body and the logs must carry neither the host nor the password."""
+        with patch.object(cache, "_client", None), patch.object(cache, "redis") as mock_redis_module:
+            mock_redis_module.from_url.side_effect = ConnectionError("Error 111 connecting to myhost:6379")
+            with patch.object(cache, "REDIS_URL", "rediss://default:supersecret@myhost:6379"):
+                with self.assertLogs("cache", level="WARNING") as log:
+                    r = TestClient(api.app).get("/api/health")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json(), {"status": "ok", "redis": False})
+        everything = r.text + " ".join(log.output)
+        self.assertNotIn("myhost", everything)
+        self.assertNotIn("supersecret", everything)
 
     def test_is_available_reflects_live_ping_not_stale_state(self):
         fake = FakeRedis()

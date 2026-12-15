@@ -16,7 +16,6 @@ import hashlib
 import logging
 import os
 import pickle
-from urllib.parse import urlparse
 
 try:
     import redis
@@ -30,14 +29,12 @@ REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
 _client = None
 
 
-def _redact(url: str) -> str:
-    """Host:port only, for logging — REDIS_URL embeds a password (Upstash
-    always does), so the full URL must never reach the logs."""
-    try:
-        parsed = urlparse(url)
-        return f"{parsed.hostname}:{parsed.port}" if parsed.hostname else "unknown-host"
-    except Exception:
-        return "unknown-host"
+def _err(e: Exception) -> str:
+    """Exception class name only, for logging. redis-py's own messages embed
+    the host and port ("Error 111 connecting to <host>:<port>"), and
+    REDIS_URL carries the password, so neither the URL nor the raw message
+    may reach the logs."""
+    return type(e).__name__
 
 
 def _connect():
@@ -58,9 +55,9 @@ def _connect():
         client = redis.from_url(REDIS_URL, socket_connect_timeout=1, socket_timeout=1)
         client.ping()
         _client = client
-        logger.info("Redis connected (%s)", _redact(REDIS_URL))
+        logger.info("Redis connected")
     except Exception as e:
-        logger.warning("Redis connection failed (%s): %s", _redact(REDIS_URL), e)
+        logger.warning("Redis connection failed: %s", _err(e))
         _client = None
 
 
@@ -85,7 +82,7 @@ def is_available() -> bool:
         _client.ping()
         return True
     except Exception as e:
-        logger.warning("Redis ping failed, marking connection dead: %s", e)
+        logger.warning("Redis ping failed, marking connection dead: %s", _err(e))
         _client = None
         return False
 
@@ -115,7 +112,7 @@ def cache_get(key: str):
         logger.info("cache hit: %s", key)
         return pickle.loads(raw)
     except Exception as e:
-        logger.warning("Redis get failed for %s: %s", key, e)
+        logger.warning("Redis get failed for %s: %s", key, _err(e))
         return None
 
 
@@ -125,7 +122,7 @@ def cache_set(key: str, value, ttl: int) -> None:
     try:
         _client.setex(key, ttl, pickle.dumps(value))
     except Exception as e:
-        logger.warning("Redis set failed for %s: %s", key, e)
+        logger.warning("Redis set failed for %s: %s", key, _err(e))
 
 
 def cache_incr(key: str, ttl: int, by: int = 1) -> int | None:
