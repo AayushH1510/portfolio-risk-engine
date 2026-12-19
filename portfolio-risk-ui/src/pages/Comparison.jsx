@@ -100,7 +100,7 @@ function MetricRow({ label, aVal, bVal, fmt: fmtFn = fmtN, metricKey, isCompactV
   )
 }
 
-export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, tickersB }) {
+export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, tickersB, heavyLoading = false }) {
   // Same hooks-before-early-return placement as MonteCarlo.jsx's/
   // Backtest.jsx's identical reasoning: dataA/dataB genuinely toggle within
   // one mounted instance of this component (a Portfolio B re-run), so the
@@ -122,8 +122,15 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
   const growthCardRef = useRef(null)
   useOverlay(isGrowthExpanded, growthCardRef, () => setGrowthExpandRequested(false))
 
+  // hasMc is computed up here, before the early return, because the overlay
+  // hook below needs it: if the Monte Carlo data disappears while its chart
+  // is expanded (a main re-run swaps Portfolio A back to the summary
+  // response), the overlay must release body scroll instead of staying
+  // active with no card on screen. See the fuller note where mcData is built.
+  const hasMc = !!(dataA?.monte_carlo?.percentile_50?.length && dataB?.monte_carlo?.percentile_50?.length)
+
   const [mcExpandRequested, setMcExpandRequested] = useState(false)
-  const isMcExpanded = mcExpandRequested
+  const isMcExpanded = mcExpandRequested && hasMc
   const mcCardRef = useRef(null)
   useOverlay(isMcExpanded, mcCardRef, () => setMcExpandRequested(false))
 
@@ -137,13 +144,23 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
     b:    dataB.cumulative_returns.values[i],
   }))
 
+  // Monte Carlo is heavy-tier. Portfolio B always comes from /api/analyse
+  // (full response), but Portfolio A is the main analysis, which is the
+  // /api/analyse-summary response (no monte_carlo) from the moment a run
+  // starts until /api/analyse-full lands and replaces it. Both a re-run on
+  // the main sidebar and a "Run comparison" clicked before the full tier
+  // arrives hit that window, so everything Monte Carlo below is gated on
+  // hasMc and shows a placeholder card otherwise, never zeros.
+  const mcA   = dataA.monte_carlo
+  const mcB   = dataB.monte_carlo
+
   // Build combined Monte Carlo median lines
-  const mcLen  = Math.min(dataA.monte_carlo.percentile_50.length, dataB.monte_carlo.percentile_50.length)
-  const mcData = dataA.monte_carlo.percentile_50.slice(0, mcLen).map((v, i) => ({
+  const mcLen  = hasMc ? Math.min(mcA.percentile_50.length, mcB.percentile_50.length) : 0
+  const mcData = hasMc ? mcA.percentile_50.slice(0, mcLen).map((v, i) => ({
     day: i,
     a:   v,
-    b:   dataB.monte_carlo.percentile_50[i],
-  }))
+    b:   mcB.percentile_50[i],
+  })) : []
   // Same computeYDomain Dashboard.jsx's growth/by-holding charts use (now
   // shared via lib/chartDomain.js rather than duplicated) — Recharts' own
   // default domain (no domain prop at all) can leave real data (e.g.
@@ -165,7 +182,7 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
   // Conditionally omitting the prop rather than passing a literal 'auto'
   // array is what actually keeps the inline chart byte-for-byte — see the
   // spread below.
-  const mcYDomain = (isCompactViewport || isMcExpanded) ? computeYDomain(mcData, ['a', 'b']) : null
+  const mcYDomain = hasMc && (isCompactViewport || isMcExpanded) ? computeYDomain(mcData, ['a', 'b']) : null
 
   // The Cumulative Returns chart never had a domain at all before (plain
   // Recharts default at every width, unlike the Monte Carlo chart just
@@ -267,7 +284,7 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
   // grow with the fullscreen-expanded card's own 100dvh, so without this
   // change the expanded state would show a 180px chart with dead space
   // below it, same defect Frontier's own expand pass had to avoid.
-  const mcChartCardEl = (
+  const mcChartCardEl = hasMc && (
     <div
       ref={mcCardRef}
       className={`card${isMcExpanded ? ' chart-fullscreen-expanded' : ''}`}
@@ -289,7 +306,7 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
           </button>
         </div>
         <div style={{ display: 'flex', gap: 14, fontSize: 10, flexWrap: 'wrap' }}>
-          {[[A_COLOR, nameA, dataA.monte_carlo.p50_final], [B_COLOR, nameB, dataB.monte_carlo.p50_final]].map(([c, n, v]) => (
+          {[[A_COLOR, nameA, mcA.p50_final], [B_COLOR, nameB, mcB.p50_final]].map(([c, n, v]) => (
             <span key={n} style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--text-muted)' }}>
               <div style={{ width: 16, height: 2, background: c }} />
               {n} - <span style={{ color: c, fontFamily: 'var(--font-mono)', fontWeight: 600 }}>${Math.round(v).toLocaleString()}</span>
@@ -304,7 +321,7 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
           <LineChart data={mcData} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
             <XAxis dataKey="day" tick={{ fill:'var(--text-muted)', fontSize:10 }} tickLine={false} axisLine={false} label={{ value:'Trading days', position:'insideBottom', offset:-2, fill:'var(--text-muted)', fontSize:10 }} />
             <YAxis {...(mcYDomain ? { domain: mcYDomain } : {})} tickFormatter={v => `$${(v/1000).toFixed(0)}k`} tick={{ fill:'var(--text-muted)', fontSize:10 }} tickLine={false} axisLine={false} width={48} />
-            <ReferenceLine y={dataA.monte_carlo.portfolio_value} stroke="rgba(var(--text-primary-rgb),0.08)" strokeDasharray="4 4" />
+            <ReferenceLine y={mcA.portfolio_value} stroke="rgba(var(--text-primary-rgb),0.08)" strokeDasharray="4 4" />
             <Tooltip contentStyle={TIP} formatter={v => [`$${Math.round(v).toLocaleString()}`, '']} labelFormatter={l => `Day ${l}`} />
             <Line type="monotone" dataKey="a" stroke={A_COLOR} strokeWidth={2} dot={false} name={nameA} />
             <Line type="monotone" dataKey="b" stroke={B_COLOR} strokeWidth={2} dot={false} name={nameB} />
@@ -421,7 +438,18 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
 
       {/* Monte Carlo comparison — built below (mcChartCardEl), same
           normal-slot-or-portal rendering as the growth chart above. */}
-      {isMcExpanded ? createPortal(mcChartCardEl, document.body) : mcChartCardEl}
+      {!hasMc ? (
+        <div className="card" style={{ padding: '14px 16px', flexShrink: 0 }}>
+          <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)', marginBottom: 8 }}>
+            Monte Carlo - median outcomes
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+            {heavyLoading
+              ? 'Full analysis loading. Monte Carlo appears here when it finishes.'
+              : 'Monte Carlo is not available for this run.'}
+          </div>
+        </div>
+      ) : isMcExpanded ? createPortal(mcChartCardEl, document.body) : mcChartCardEl}
 
       {/* Secondary: restates numbers the Head to head table (Return, Sharpe)
           and the Monte Carlo chart's own legend (median outcome) already
@@ -433,7 +461,7 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
         priority="secondary"
         tone={overallWinner ? 'good' : 'neutral'}
         text={overallWinner
-          ? `<strong>${overallWinner === 'A' ? nameA : nameB}</strong> leads on ${Math.max(winsA, winsB)} of ${metrics.length} risk-adjusted metrics. Annualised return: <strong>${fmt(dataA.annualised_return)}</strong> vs <strong>${fmt(dataB.annualised_return)}</strong>. Sharpe: <strong>${fmtN(dataA.sharpe_ratio)}</strong> vs <strong>${fmtN(dataB.sharpe_ratio)}</strong>. Monte Carlo median: <strong>$${Math.round(dataA.monte_carlo.p50_final).toLocaleString()}</strong> vs <strong>$${Math.round(dataB.monte_carlo.p50_final).toLocaleString()}</strong>.`
+          ? `<strong>${overallWinner === 'A' ? nameA : nameB}</strong> leads on ${Math.max(winsA, winsB)} of ${metrics.length} risk-adjusted metrics. Annualised return: <strong>${fmt(dataA.annualised_return)}</strong> vs <strong>${fmt(dataB.annualised_return)}</strong>. Sharpe: <strong>${fmtN(dataA.sharpe_ratio)}</strong> vs <strong>${fmtN(dataB.sharpe_ratio)}</strong>. ${hasMc ? `Monte Carlo median: <strong>$${Math.round(mcA.p50_final).toLocaleString()}</strong> vs <strong>$${Math.round(mcB.p50_final).toLocaleString()}</strong>.` : ''}`
           : `Both portfolios are evenly matched across ${metrics.length} metrics. Look at individual metrics above to decide which fits your risk tolerance.`
         }
       />

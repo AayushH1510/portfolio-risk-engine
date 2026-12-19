@@ -5,7 +5,7 @@ import BusyNotice from './BusyNotice'
 
 const PERIODS = ['1M', '3M', '6M', '1Y', '3Y', '5Y', 'Max']
 
-export default function CompareWrapper({ dataA, tickersA, nameA, compB, portfolios = [], currentPortfolioId = null }) {
+export default function CompareWrapper({ dataA, tickersA, nameA, compB, portfolios = [], currentPortfolioId = null, heavyLoading = false }) {
   const {
     tickers, weights, period, portfolioValue,
     data: dataB, loading, error, rateLimited, hasRun,
@@ -330,6 +330,7 @@ export default function CompareWrapper({ dataA, tickersA, nameA, compB, portfoli
           dataA={dataA} dataB={dataB}
           nameA={nameA} nameB={nameB}
           tickersA={tickersA} tickersB={tickers}
+          heavyLoading={heavyLoading}
         />
       )}
 

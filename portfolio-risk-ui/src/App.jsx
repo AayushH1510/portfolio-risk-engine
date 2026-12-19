@@ -22,6 +22,7 @@ import { useAnalysis } from './hooks/useAnalysis'
 import { usePortfolios } from './hooks/usePortfolios'
 import { useAuth } from './hooks/useAuth'
 import useCompactViewport from './hooks/useCompactViewport'
+import ErrorBoundary from './components/ErrorBoundary'
 import { supportsFinePointer } from './lib/pointer'
 import { buildSectorRows, hasTransientFailure } from './lib/sectorExposure'
 
@@ -546,6 +547,7 @@ export default function App() {
 
           {!loading && (hasRun || activeTab === 'learn' || activeTab === 'valuation') && (
             <div style={{ height: '100%' }} className="fade-up">
+              <ErrorBoundary resetKey={activeTab}>
               {activeTab === 'dashboard'  && <Dashboard  data={data} tickers={tickers} weights={weights} portfolioValue={analysis.portfolioValue} onTickerClick={openDrawer} sectorData={sectorData} sectorLoading={sectorLoading} />}
               {activeTab === 'risk'       && <RiskAnalysis data={data} tickers={tickers} weights={weights} portfolioValue={analysis.portfolioValue} onTickerClick={openDrawer} onStressTestLoaded={setStressTestData} />}
               {activeTab === 'montecarlo' && <MonteCarlo  data={data} heavyLoading={heavyLoading} heavyError={heavyError} heavyRateLimited={heavyRateLimited} onRetryHeavy={retryHeavy} />}
@@ -555,10 +557,12 @@ export default function App() {
                 <CompareWrapper
                   dataA={data} tickersA={tickers} nameA="Portfolio A"
                   compB={compB} portfolios={portfolios}
+                  heavyLoading={heavyLoading}
                 />
               )}
               {activeTab === 'backtest'   && <Backtest data={data} tickers={tickers} weights={weights} heavyLoading={heavyLoading} heavyError={heavyError} heavyRateLimited={heavyRateLimited} onRetryHeavy={retryHeavy} />}
               {activeTab === 'learn' && <Learn />}
+              </ErrorBoundary>
             </div>
           )}
         </main>

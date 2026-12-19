@@ -76,7 +76,9 @@ export function runExportPDF({ data, tickers, weights }) {
       </div>
     `).join('')
 
-    const mcItems = [
+    // Monte Carlo is heavy-tier (/api/analyse-full). An export started before
+    // that lands gets a short note in its place instead of a TypeError.
+    const mcItems = !mc ? '' : [
       { label:'Median',        val: fmtD(mc.p50_final),                       color:'var(--doc-ink)' },
       { label:'Good year',     val: fmtD(mc.p95_final),                       color:'var(--color-accent-mint)' },
       { label:'Bad year',      val: fmtD(mc.p5_final),                        color:'var(--color-signal-negative)' },
@@ -169,8 +171,10 @@ export function runExportPDF({ data, tickers, weights }) {
           <div class="vr-section">
             <div class="vr-label" style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--doc-ink-muted)">Monte Carlo - 1 Year</div>
             <div class="vr-card" style="background:var(--doc-card);border:1px solid var(--doc-hairline);">
+              ${mc ? `
               <div class="vr-mc-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${mcItems}</div>
-              <div style="margin-top:10px;font-size:10px;color:var(--doc-ink-muted)">Based on ${mc.n_simulations?.toLocaleString() || '1,000'} simulations. Median: ${fmtD(mc.p50_final)} · Good: ${fmtD(mc.p95_final)} · Bad: ${fmtD(mc.p5_final)}</div>
+              <div style="margin-top:10px;font-size:10px;color:var(--doc-ink-muted)">Based on ${mc.n_simulations?.toLocaleString() || '1,000'} simulations. Median: ${fmtD(mc.p50_final)} · Good: ${fmtD(mc.p95_final)} · Bad: ${fmtD(mc.p5_final)}</div>` : `
+              <div style="font-size:11px;color:var(--doc-ink-muted)">Full analysis was still loading when this report was exported. Export again once it finishes to include Monte Carlo.</div>`}
             </div>
           </div>
         </div>
