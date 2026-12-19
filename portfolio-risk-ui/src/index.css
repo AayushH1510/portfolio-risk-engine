@@ -1250,7 +1250,7 @@ aside.sidebar-shell.sidebar-open {
      its track before overflow had anything to clip (measured: 3px past
      the viewport edge, label text only, at 320px specifically). Subtitles
      are hidden rather than truncated at this width: a mid-phrase ellipsis
-     on a string like "Well diversified · avg corr 0.14 · 1yr window"
+     on a string like "Low correlation · avg corr 0.14 · 1yr window"
      reads as broken, not abbreviated, and label+value alone is still
      meaningful. Full sub text is back at 768px+, where cards have room. */
   .dashboard-grid__row1 .card,

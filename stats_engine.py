@@ -101,9 +101,10 @@ METRIC_TOOLTIPS = {
         "The star marks the single optimal portfolio with the highest risk-adjusted return."
     ),
     "diversification_score": (
-        "How spread out your risk is across your assets. "
-        "Derived from the average pairwise correlation between your stocks. "
-        "100 = perfectly uncorrelated (ideal). 0 = all stocks move in lockstep (concentrated risk)."
+        "How much your holdings have moved together over the chosen window, "
+        "from the average pairwise correlation between them. "
+        "100 = uncorrelated. 0 = all move in lockstep. "
+        "Does not account for sector or factor exposure."
     ),
 }
 
@@ -341,16 +342,19 @@ def compute_diversification_score(corr_matrix: pd.DataFrame) -> dict:
     2. Compute their average — this is the mean pairwise correlation.
     3. Map to a score: score = (1 − avg_pairwise_corr) × 100
        - avg_corr = 1.0  → score =   0  (all assets move in lockstep)
-       - avg_corr = 0.0  → score = 100  (uncorrelated — ideal diversification)
+       - avg_corr = 0.0  → score = 100  (uncorrelated)
        - avg_corr = −1.0 → score = 100+ (clamped to 100)
     4. Clamp to [0, 100].
 
     For a single asset there are no pairs, so we return 100 (N/A).
 
-    LABELS:
-      ≥ 70  — Well diversified
-      40–69 — Moderate
-      < 40  — Concentrated
+    LABELS (describe correlation only, not overall diversification: low
+    correlation says nothing about shared sector or factor exposure, e.g.
+    three large-cap tech stocks can score ≥ 70 over a window where they
+    happened to diverge):
+      ≥ 70  — Low correlation
+      40–69 — Moderate correlation
+      < 40  — High correlation
     """
     n = len(corr_matrix)
 
@@ -368,11 +372,11 @@ def compute_diversification_score(corr_matrix: pd.DataFrame) -> dict:
     score     = int(round(max(0, min(100, (1 - avg_corr) * 100))))
 
     if score >= 70:
-        label = "Well diversified"
+        label = "Low correlation"
     elif score >= 40:
-        label = "Moderate"
+        label = "Moderate correlation"
     else:
-        label = "Concentrated"
+        label = "High correlation"
 
     return {
         "score":             score,

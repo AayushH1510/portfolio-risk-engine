@@ -9,7 +9,7 @@ export const metricExplanations = {
   sortino_ratio: "Like the Sharpe ratio, but only counts downside volatility - swings upward aren't treated as \"risk\".",
   beta: "How much your portfolio moves relative to the overall market. A beta of 1.5 means it tends to swing about 50% more than the market, in either direction.",
   alpha: "The extra return (or shortfall) your portfolio produced beyond what its risk level alone would predict. Positive alpha means you beat the market after adjusting for risk.",
-  diversification_score: "How spread out your risk is across your holdings, based on the average pairwise correlation between your tickers (shown below as \"avg corr\"). This score is window-dependent - it reflects how your stocks moved together over the selected period, not a fixed trait of the stocks themselves.",
+  diversification_score: "Measures how much your holdings have moved together over the selected window, using their average pairwise correlation (shown below as \"avg corr\"). It does not account for sector or factor exposure, so several stocks from the same sector can still score high. The score depends on the window, and a different period can give a very different result.",
   var_95: "The most you'd expect to lose in a single day, 95% of the time. On the remaining 5% of days, losses can be worse than this.",
   cvar_95: "The average loss on your worst 5% of days - how bad things tend to get once the VaR 95% threshold is breached, not just where that threshold sits.",
   max_drawdown: "The biggest drop your portfolio experienced from a peak to a low point over the selected period - a look at the worst pain you'd have felt holding it.",

@@ -120,7 +120,8 @@ Portfolio Risk Analysis Engine/
 - `compute_monte_carlo` uses **Cholesky decomposition** to model asset correlations.
   Falls back to univariate normal if matrix is non-positive-definite (rare).
 - `compute_diversification_score` — avg off-diagonal correlation → 0-100 scale.
-  Score = (1 − avg_corr) × 100, clamped. ≥70 = Well diversified, 40-69 = Moderate, <40 = Concentrated.
+  Score = (1 − avg_corr) × 100, clamped. ≥70 = Low correlation, 40-69 = Moderate correlation, <40 = High correlation.
+  Labels describe correlation, not diversification: the score ignores sector/factor exposure.
 - `compute_cvar` is called twice — once at 0.95, once at 0.99. Both go into the response.
 - `TRADING_DAYS = 252`, `RISK_FREE_RATE = 0.045`
 
