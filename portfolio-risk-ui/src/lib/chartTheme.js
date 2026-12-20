@@ -67,6 +67,7 @@ export const AREAS = {
   portfolio: { ...AREA, fill: 'rgb(246 241 234 / 0.06)' },
   second:    { ...AREA, fill: 'var(--series-2)', fillOpacity: 0.06 },
   loss:      { ...AREA, fill: 'var(--loss-wash)' },
+  caution:   { ...AREA, fill: 'var(--caution-wash)' },
 }
 
 // Lines draw left to right; fills fade in once the line has finished

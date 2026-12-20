@@ -22,3 +22,8 @@ export function ChartTooltip({ active, payload, label, format = fmtPct }) {
     </div>
   )
 }
+
+// A chart area's empty state: a dash and a one-line reason, same size as the chart.
+export function ChartEmpty({ children }) {
+  return <div className="chart-empty"><span className="num">—</span>{children}</div>
+}

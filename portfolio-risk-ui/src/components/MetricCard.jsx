@@ -34,3 +34,12 @@ export function MetricCardSkeleton({ small = false }) {
     </div>
   )
 }
+
+// A row of metric cards with the layout from DESIGN.md (5, 3 + 2, 2 + 2 + 1).
+export function MetricRow({ children }) {
+  return (
+    <div className="metric-row">
+      <div className="metric-grid">{children}</div>
+    </div>
+  )
+}

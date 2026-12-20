@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import {
   Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
-import MetricCard, { MetricCardSkeleton } from '../components/MetricCard'
+import MetricCard, { MetricCardSkeleton, MetricRow as Row } from '../components/MetricCard'
 import RiskGauge from '../components/RiskGauge'
 import InsightBox from '../components/InsightBox'
 import SectorChart from '../components/SectorChart'
@@ -13,7 +13,7 @@ import Segmented from '../components/Segmented'
 import TickerLink from '../components/TickerLink'
 import CountUp from '../components/CountUp'
 import HeroContours from '../components/HeroContours'
-import { ChartTooltip, SquareMarker } from '../components/ChartParts'
+import { ChartEmpty, ChartTooltip, SquareMarker } from '../components/ChartParts'
 import { CollapseIcon, ExpandIcon } from '../components/Icons'
 import useOverlay from '../hooks/useOverlay'
 import { getBenchmarkLabel, getBenchmarkPhrase } from '../lib/benchmarks'
@@ -111,8 +111,7 @@ const watch = on => (on ? 'warning' : 'neutral')
 
 function MetricRow({ items, offset, small }) {
   return (
-    <div className="metric-row">
-      <div className="metric-grid">
+    <Row>
       {items.map((m, i) => (
         <div key={m.key} className="metric-cell rise" style={{ '--i': offset + i }} data-tour={m.tour}>
           <MetricCard
@@ -125,13 +124,8 @@ function MetricRow({ items, offset, small }) {
           />
         </div>
       ))}
-      </div>
-    </div>
+    </Row>
   )
-}
-
-function ChartEmpty({ children }) {
-  return <div className="chart-empty"><span className="num">{EMPTY}</span>{children}</div>
 }
 
 export default function Dashboard({ data, run, onTickerClick, sectorData, sectorLoading, heavyError }) {
@@ -321,11 +315,9 @@ const bar = (width, height) => <span className="skeleton" style={{ width, height
 // The loaded layout with static blocks in place of the data.
 export function DashboardSkeleton() {
   const row = small => (
-    <div className="metric-row">
-      <div className="metric-grid">
+    <Row>
       {[1, 2, 3, 4, 5].map(i => <MetricCardSkeleton key={i} small={small} />)}
-      </div>
-    </div>
+    </Row>
   )
   return (
     <div className="dashboard tab-scroll-root" role="status" aria-label="Running the analysis">
