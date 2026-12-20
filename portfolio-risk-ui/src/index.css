@@ -1,1953 +1,968 @@
-/* Landing page theme — generated from design/tokens.json, do not hand-edit.
-   See scripts/tokens-to-css.mjs (runs in prebuild/predev). */
-@import "./landing-theme.css";
+/* The app's stylesheet: design system v2 (DESIGN.md is the source of truth).
 
-/* Hero eyebrow's blinking status dot — a keyframes curve, not a design
-   token, so it lives here rather than in the generated theme. Colour and
-   sizing stay on the element itself via var(--color-accent-mint) etc. */
-@keyframes varense-eyebrow-blink {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0.25; }
-}
+   <html> carries data-surface="app" on /app and data-surface="site" everywhere
+   else (main.jsx). Tokens sit on :root as DESIGN.md has them; anything that
+   targets a bare element or a class the site pages also use is scoped to the
+   app, and the site pages keep their own rules in site.css. */
+@import "./landing-theme.css";
+@import "./site.css";
 
 :root {
-  /* ═══════════════════════════════════════════════════════════════
-     VARENSE DESIGN SYSTEM — locked values from DESIGN.md.
-     See THEMING.md at the project root for "what to edit to retheme."
-     ═══════════════════════════════════════════════════════════════ */
-
-  /* Surfaces */
-  --surface-canvas:    #0f0d0b;
-  --surface-sidebar:   #161310;
-  --surface-card:      #211e1b;
-  --surface-card-rgb:  33, 30, 27;
-  --surface-elevated:  #2c2825;
-
-  /* Lines */
-  --line-hairline:     #4d4947;
-  --line-hairline-top: #665f58;
-  --line-emphasis:     #5f5a57;
-  --line-faint:        #2e2b29;
-  --line-faint-rgb:    46, 43, 41;
+  /* Surfaces: darkest to lightest. Each step up = closer to the viewer. */
+  --bg:          oklch(0.145 0.008 45);   /* #0C0908 page */
+  --surface-1:   oklch(0.165 0.009 50);   /* sidebar shell, tab bar, segmented tracks */
+  --surface-2:   oklch(0.190 0.010 55);   /* cards, sidebar sections */
+  --surface-3:   oklch(0.225 0.012 55);   /* inputs, chips, wells */
+  --surface-4:   oklch(0.255 0.013 55);   /* active segment, hover rows, popovers */
 
   /* Text */
-  --text-primary:      #f2efec;
-  --text-primary-rgb:  242, 239, 236;
-  --text-secondary:    #a39d98;
-  --text-muted:        #7a736e;
-  --text-faint:        #5a544f;
+  --text-1:      oklch(0.960 0.010 80);   /* #F6F1EA bone: values, headings */
+  --text-2:      oklch(0.810 0.020 70);   /* #C9BFB3 body, emphasised data */
+  --text-3:      oklch(0.690 0.025 65);   /* #A79A8D labels, captions, axis */
+  --text-4:      oklch(0.610 0.025 65);   /* #8E8175 footer, ≥12px on --bg only */
+
+  /* Lines (alpha over bone) */
+  --line-1:      rgb(246 241 234 / 0.06);  /* card edges, gridlines */
+  --line-2:      rgb(246 241 234 / 0.08);  /* inputs, chips, shells */
+  --line-top:    rgb(246 241 234 / 0.11);  /* top edge of cards: light catching an edge */
+  --line-strong: rgb(246 241 234 / 0.14);  /* hero frosted panel, focus-adjacent */
 
   /* Signal */
-  --signal-positive:       #52b788;
-  --signal-negative:       #e0574f;
-  --signal-caution:        #d99a3c;
-  --signal-positive-rgb:   82, 183, 136;
-  --signal-negative-rgb:   224, 87, 79;
-  --signal-caution-rgb:    217, 154, 60;
-  --signal-positive-wash:  #52b7881a;
-  --signal-negative-wash:  #e0574f1a;
-  --signal-caution-wash:   #d99a3c1a;
+  --accent:        oklch(0.800 0.150 163);  /* #4FD8A0 interaction only */
+  --accent-hover:  oklch(0.870 0.110 163);  /* #7FE8BC */
+  --accent-ink:    oklch(0.145 0.008 45);   /* text on --accent */
+  --accent-line:   rgb(79 216 160 / 0.45);
+  --accent-wash:   rgb(79 216 160 / 0.05);
+  --loss:          oklch(0.640 0.180 22);   /* #E0555A */
+  --loss-wash:     rgb(224 85 90 / 0.12);
+  --caution:       oklch(0.760 0.130 80);   /* #D9A441 */
+  --caution-wash:  rgb(217 164 65 / 0.08);
+  --caution-line:  rgb(217 164 65 / 0.18);
+  --series-2:      oklch(0.740 0.090 245);  /* Compare tab second portfolio only */
 
-  /* Fonts */
-  --font-primary: 'Geist Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono:    'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  /* Signature gradient (hero only) */
+  --gradient-signature:
+    radial-gradient(in oklch ellipse 55% 85% at 80% 8%,  oklch(0.74 0.11 68), transparent 62%),
+    radial-gradient(in oklch ellipse 48% 75% at 52% 112%, oklch(0.50 0.10 48), transparent 66%),
+    radial-gradient(in oklch ellipse 38% 60% at 104% 96%, oklch(0.84 0.09 82 / 0.7), transparent 60%),
+    linear-gradient(112deg in oklch, oklch(0.14 0.008 45) 22%, oklch(0.24 0.04 50) 55%, oklch(0.40 0.07 55));
+  --gradient-underline: linear-gradient(90deg in oklch, oklch(0.84 0.09 82), oklch(0.62 0.11 55));
 
-  /* Type scale — role: size / tracking / weight / line-height */
-  --text-caption:      10px;  --tracking-caption:      0.08em;  --weight-caption:      500; --leading-caption:      1.4;
-  --text-micro:        11px;  --tracking-micro:        0.04em;  --weight-micro:        400; --leading-micro:        1.45;
-  --text-body-sm:      12px;  --tracking-body-sm:      0;       --weight-body-sm:      400; --leading-body-sm:      1.5;
-  --text-body:         14px;  --tracking-body:        -0.005em; --weight-body:         400; --leading-body:         1.55;
-  --text-heading-sm:   18px;  --tracking-heading-sm:  -0.02em;  --weight-heading-sm:   500; --leading-heading-sm:   1.3;
-  --text-heading:      24px;  --tracking-heading:     -0.035em; --weight-heading:      500; --leading-heading:      1.2;
-  --text-heading-lg:   32px;  --tracking-heading-lg:  -0.045em; --weight-heading-lg:   600; --leading-heading-lg:   1.12;
-  --text-display:      48px;  --tracking-display:     -0.055em; --weight-display:      600; --leading-display:      1.04;
-  --text-display-lg:   64px;  --tracking-display-lg:  -0.06em;  --weight-display-lg:   600; --leading-display-lg:   1.0;
-  --tracking-tab:      0.06em;   /* Tab Bar component spec — distinct from body-sm's default 0 tracking */
+  /* Page atmosphere: the landing page's smoke, static */
+  --atmosphere:
+    radial-gradient(in oklch ellipse 900px 420px at 62% -6%, oklch(0.42 0.07 60 / 0.55), transparent 70%),
+    radial-gradient(in oklch ellipse 700px 600px at 102% 70%, oklch(0.32 0.05 55 / 0.45), transparent 70%);
 
-  /* Spacing (4px base unit) */
-  --space-1: 4px;   --space-2: 8px;   --space-3: 12px;
-  --space-4: 16px;  --space-5: 20px;  --space-6: 24px;
-  --space-8: 32px;  --space-10: 40px; --space-12: 48px;
-  --space-16: 64px; --space-20: 80px;
+  /* Radius: outer shells, then insets computed as outer − padding */
+  --r-hero: 26px;   /* hero shell, padding 6 → inner 20 */
+  --r-shell: 22px;  /* sidebar shell, padding 6 → sections 16 */
+  --r-card: 20px;   /* standalone cards */
+  --r-metric: 18px; /* metric shell, padding 5 → inner 13 */
+  --r-section: 16px;
+  --r-control: 12px; /* tab buttons, large buttons inside a 16px bar with 4px padding */
+  --r-input: 10px;
+  --r-seg: 7px;     /* segment inside a 10px track with 3px padding */
+  --r-pill: 999px;
 
-  /* Shape — single source of truth for "no radius," see the global reset below */
-  --radius: 0;
-  --border-default:  1px solid var(--line-hairline);
-  --border-top:      1px solid var(--line-hairline-top);
-  --border-emphasis: 1px solid var(--line-emphasis);
-  --border-faint:    1px solid var(--line-faint);
+  /* Spacing: 4px base, compact */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
 
-  /* Layout */
-  --page-max-width: 1440px;
-  --sidebar-width:  260px;
-  --section-gap:    48px;
-  --card-padding:   16px 20px;
-  --element-gap:    12px;
-
-  /* Breakpoints — named per DESIGN.md's layout-value convention, alongside
-     --sidebar-width/--page-max-width above. Media queries can't reference
-     custom properties in their condition, so consumers still write the
-     literal px value in the @media rule itself; these exist as the documented
-     source of truth for what that literal should be. Two tiers only. */
-  --breakpoint-phone:  768px;
-  --breakpoint-tablet: 1024px;
+  /* Type */
+  --font-display: 'Newsreader', Georgia, serif;        /* words only: headings, wordmark, verdicts */
+  --font-body:    'IBM Plex Sans', system-ui, sans-serif;
+  --font-label:   'IBM Plex Mono', ui-monospace, monospace; /* uppercase tracked labels */
+  --font-num:     'Azeret Mono', ui-monospace, monospace;   /* every number */
 
   /* Motion */
-  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
-  --duration-fast:     120ms;
-  --duration-standard: 220ms;
-  --duration-slow:     300ms;
-  --duration-draw:     700ms;
-
-  /* Grain texture (pre-rendered PNG noise tile, applied per-surface via
-     .grain-canvas / .grain-surface, see below). 64px matches the source
-     PNG's native resolution 1:1 so the browser never has to scale it. */
-  --grain-opacity-canvas:  0.02;
-  --grain-opacity-surface: 0.012;
-  --grain-tile-size:       64px;
-
-  /* Vignette — named so retuning is a variable edit, not a string hunt.
-     Locked spec: see DESIGN.md "Surface Texture". */
-  --vignette-center:   #1a1613;
-  --vignette-edge:     #050403;
-  --vignette-shape:    ellipse 1600px 1400px;
-  --vignette-position: 56% 38%;
-  --vignette-stop:     65%;
-
-  /* ─────────────────────────────────────────────────────────────
-     LEGACY — old light-theme tokens, kept only until every consumer
-     below is migrated off them. Do not add new usages. Once nothing
-     in src/ references these, delete this block entirely.
-     ───────────────────────────────────────────────────────────── */
-  --bg:            #d8e8d8;
-  --bg-deep:       #ccdccc;
-  --card:          #1e2420;
-  --card-2:        #252c25;
-  --card-3:        #2c342c;
-  --accent:        #52b788;
-  --accent-dark:   #2d6a4f;
-  --accent-light:  #b7e4c7;
-  --accent-light-rgb: 183, 228, 199;
-  --text-dark:     #1a241a;
-  --border:        rgba(255,255,255,0.07);
-  --border-light:  rgba(0,0,0,0.08);
-  --positive:      #52b788;
-  --negative:      #e05c5c;
-  --warning:       #e09a30;
-  --radius-sm:     8px;
-  --radius-lg:     16px;
-
-  /* ───────────────────────────────────────────────────────────────
-     Step 1 of the DESIGN.md migration: every value below is a NEW
-     variable name (matching DESIGN.md's future token vocabulary),
-     but its VALUE is pinned to whatever the app already renders today.
-     Nothing here should change what a single pixel looks like — Step 2
-     is what actually swaps these to DESIGN.md's warm-brown palette.
-     ─────────────────────────────────────────────────────────────── */
-
-  /* Signal colours (already match DESIGN.md's own hex, kept as-is) */
-  --signal-positive:        #52b788;
-  --signal-negative:        #e05c5c;
-  --signal-caution:         #e09a30;
-  --signal-positive-rgb:    82, 183, 136;
-  --signal-negative-rgb:    224, 92, 92;
-  --signal-caution-rgb:     224, 154, 48;
-
-  /* Extra signal-adjacent shades used today that don't collapse cleanly
-     into the three above — kept distinct so no two different current
-     colours get merged into one token (that would change the picture). */
-  --signal-negative-strong: #b03a3a;   /* 99%-confidence VaR/CVaR red */
-  --signal-negative-strong-rgb: 176, 58, 58;
-  --signal-positive-soft:   #74c69d;   /* "low severity" light green */
-  --signal-positive-soft-rgb: 116, 198, 157;
-  --text-on-accent:         #0d1a10;   /* text/icons sitting on a green fill */
-
-  /* Chart-specific colours (Frontier optimal marker, Comparison's
-     second-portfolio series, misc canvas accents) */
-  --chart-highlight:        #d4c84a;
-  --chart-highlight-alt:    #c8a84b;
-  --chart-highlight-alt-rgb: 200, 168, 75;
-  --chart-blue:             #6ea8fe;
-  --chart-blue-rgb:         110, 168, 254;
-  --chart-teal:             #28c5b0;
-  --chart-sage-rgb:         180, 210, 180;
-  --chart-teal-alt-rgb:     120, 210, 180;
-  --chart-sage-dark-rgb:    120, 150, 120;
-  --chart-gold-wash:        rgba(200, 168, 75, 0.1);
-  --chart-amber-dark-wash:  rgba(200, 150, 60, 0.65);
-
-  /* Neutrals used in overlays/washes today */
-  --white:                  #ffffff;
-  --white-rgb:              255, 255, 255;
-  --black-rgb:              0, 0, 0;
-  --grey-generic:           #888888;
-
-  /* Deep near-black surfaces (stock drawer panel, sparkline tooltip,
-     canvas chart gradient stops) — each is its own distinct shade today,
-     not a shared family, so each gets its own token rather than being
-     forced into one. */
-  --surface-drawer:         #141f14;
-  --surface-tooltip:        #1e2e1e;
-  --canvas-gradient-1:      rgba(12, 22, 14, 0.95);
-  --canvas-gradient-2:      rgba(12, 20, 14, 0.96);
-  --canvas-gradient-3:      rgba(10, 18, 12, 0.98);
-  --canvas-gradient-4:      rgba(6, 12, 8, 0.95);
-  --canvas-gradient-5:      rgba(6, 12, 8, 0.9);
-  --canvas-gradient-6:      rgba(6, 12, 8, 0.85);
-
-  /* Typography — today's actual stacks. --font-mono intentionally
-     matches the generic `monospace` keyword used almost everywhere
-     inline today, NOT the richer stack .mono uses below; unifying those
-     is a Step 2 decision, not a Step 1 one.
-     --font-primary is NOT redeclared here — it's set once, above (Fonts),
-     as Geist Sans. A stale second declaration used to shadow it with an
-     unloaded 'Inter' stack, silently falling back to the OS system font
-     everywhere var(--font-primary) is used. Removed — do not re-add. */
-  --font-mono:               monospace;
-  --font-mono-rich:         'IBM Plex Mono', 'Roboto Mono', monospace;
-  --font-sans-generic:      sans-serif;
-
-  /* Border-radius scale — supplements the existing --radius/--radius-sm/
-     --radius-lg with the other sizes already in use across components. */
-  --radius-1:    1px;
-  --radius-xs:   2px;
-  --radius-3:    3px;
-  --radius-4:    4px;
-  --radius-5:    5px;
-  --radius-6:    6px;
-  --radius-7:    7px;
-  --radius-10:   10px;
-  --radius-14:   14px;
-  --radius-20:   20px;
-  --radius-full: 50%;
-  --radius-tab:  0 6px 6px 0;
-
-  /* ───────────────────────────────────────────────────────────────
-     Added for the AuthModal / CompareWrapper / ExportCSV / ExportPDF /
-     FeedbackButton / FirstResultCallout / OnboardingTour /
-     SavedPortfolios / StressTest pass. Same rule as above: values are
-     pinned to what's already on screen today.
-     ─────────────────────────────────────────────────────────────── */
-  --accent-dark-rgb: 45, 106, 79;
-  --chart-mint:      #95d5b2;   /* 4th step of ExportPDF's allocation-bar palette */
-
-  /* ExportPDF renders into a separate popup document (window.open +
-     document.write) that does NOT inherit this stylesheet, so these
-     report-only colours are also duplicated into a :root block written
-     directly into that popup's <style> tag — see ExportPDF.jsx. */
-  --report-bg:         #f0f4f0;   /* popup page background */
-  --report-text-dark:  #1a2a1a;   /* near-black text on the light report */
-  --report-track:      #e8ede8;   /* allocation bar track */
-  --report-gridline:   #e0e8e0;   /* chart zero-line */
-  --report-heat-high:  #fdd;      /* correlation heatmap: high */
-  --report-heat-mid:   #fef3d0;   /* correlation heatmap: mid */
-  --report-heat-low:   #e8f5ee;   /* correlation heatmap: low */
-  --report-card-soft:  #f5faf5;   /* instructional modal step background */
-  --report-card-alt:   #f8faf8;   /* Monte Carlo mini-stat background */
-  --report-amber:      #b7791f;   /* "profit chance" low-confidence amber */
-  --report-red:        #c0392b;   /* report-specific negative red (print-safe, distinct from --negative) */
-  --report-border:     #c8d8c8;   /* watermark border */
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 120ms; --dur: 220ms; --dur-slow: 300ms; --dur-draw: 700ms;
 }
 
-/* Single source of truth for "zero radius everywhere" — DESIGN.md Core Rule #1.
-   Applied broadly here; do not add per-component border-radius overrides,
-   remove them instead if you find one. */
-*, *::before, *::after { border-radius: 0 !important; }
+/* App layout values DESIGN.md doesn't name. --sidebar-width is written live by
+   Sidebar.jsx while the panel is being resized. */
+:root {
+  --sidebar-width: 280px;
+  --frame: 12px;
 
+  /* One hue per line in Portfolio growth's "By holding" mode. Deliberately
+     none of the signal colours, so a ticker's line never reads as a verdict. */
+  --holding-1: oklch(0.860 0.075 88);
+  --holding-2: oklch(0.680 0.110 52);
+  --holding-3: oklch(0.700 0.085 245);
+  --holding-4: oklch(0.720 0.090 330);
+  --holding-5: oklch(0.600 0.060 125);
+}
+
+/* ── Temporary aliases ──────────────────────────────────────────────────────
+   v1 names still used inline by tabs that haven't been rebuilt yet. Each maps
+   to a v2 token. Don't use them in new code; delete each one as its last user
+   goes. --signal-positive maps to mint, so those tabs still show some positive
+   figures in mint until they are rebuilt. */
+html[data-surface="app"] {
+  --surface-canvas: var(--bg);
+  --surface-card: var(--surface-2);
+  --surface-elevated: var(--surface-3);
+
+  --line-hairline: var(--line-2);
+  --line-emphasis: var(--line-strong);
+  --line-faint: var(--line-1);
+  --border-default: 1px solid var(--line-2);
+  --border-emphasis: 1px solid var(--line-strong);
+  --border-faint: 1px solid var(--line-1);
+
+  --text-primary: var(--text-1);
+  --text-primary-rgb: 246, 241, 234;
+  --text-secondary: var(--text-2);
+  --text-muted: var(--text-3);
+
+  --signal-positive: var(--accent);
+  --signal-positive-rgb: 79, 216, 160;
+  --signal-positive-soft: var(--text-2);
+  --signal-positive-soft-rgb: 201, 191, 179;
+  --signal-negative: var(--loss);
+  --signal-negative-rgb: 224, 85, 90;
+  --signal-negative-strong: var(--loss);
+  --signal-negative-strong-rgb: 224, 85, 90;
+  --signal-caution: var(--caution);
+  --signal-caution-rgb: 217, 164, 65;
+  --signal-caution-wash: var(--caution-wash);
+  --black-rgb: 0, 0, 0;
+
+  --font-primary: var(--font-body);
+  --font-mono: var(--font-num);
+
+  --text-caption: 10px;
+  --text-body-sm: 12px;
+  --text-heading: 24px;
+  --tracking-caption: 0.14em;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 500;
+}
+
+/* ── Reset (shared with the site pages) ─────────────────────────────────── */
 * { box-sizing: border-box; margin: 0; padding: 0; }
-
-/* Anchor reset — restores what Tailwind's Preflight was doing for free
-   before it was removed (commit f5572fe2, "remove unused Tailwind CSS
-   dependency"): without it, every <a> that doesn't set its own inline
-   textDecoration falls back to the browser default (blue, underlined).
-   Most links in this app (App.jsx footer, Methodology.jsx, LandingLayout.jsx)
-   already set textDecoration:'none' inline and are unaffected either way;
-   this covers the rest (Nav.jsx, Hero.jsx, and other landing blocks) that
-   never did, matching DESIGN.md's Button — Text spec: no underline at
-   rest, only ever as a deliberate hover affordance. */
 a { color: inherit; text-decoration: inherit; }
-
-/* Base line-height — also lost with Tailwind's Preflight (f5572fe2). Every
-   element that routes through typeStyle() (landing) or sets its own
-   lineHeight inline already overrides this per-role; this is only the
-   fallback for what doesn't (button/input/table cells/svg, mainly), which
-   without it computed to the UA default `normal` (~1.15-1.2) instead —
-   individually invisible, but compounding visibly down any content-heavy
-   page. Tied to --leading-body-sm (already 1.5 in the type scale above)
-   rather than a bare number, so a future rescale of that token carries this
-   forward instead of leaving an orphaned value here. */
-html { line-height: var(--leading-body-sm); }
-
-/* Heading font-weight — restores Preflight's `h1-h6 { font-weight: inherit
-   }`. Swept every h1-h6 in the codebase (21 total, all on the landing side
-   — the app tabs use zero heading elements): 20 already set fontWeight
-   inline (14 via typeStyle()'s own bundled fontWeight, see
-   components/landing/tokens.js; 3 via LandingLayout.jsx's hardcoded
-   var(--weight-semibold), used by Privacy/Terms). Inline always wins
-   regardless of this rule, so this is provably inert on all 20 of them.
-   The one exception — Pillars.jsx:36 — sets fontFamily/fontSize/
-   letterSpacing/textTransform/color/margin but never fontWeight, so it was
-   relying on this exact Preflight rule to inherit 300 from its ambient
-   context; without it, the browser's own bold h1-h6 default (700) showed
-   through on its 4 rendered instances instead. */
 h1, h2, h3, h4, h5, h6 { font-weight: inherit; }
-
-/* SVG icon baseline alignment — Preflight also set this. Mostly inert in
-   this codebase (icons overwhelmingly sit inside display:flex containers,
-   where vertical-align doesn't apply at all), but restores correct
-   inline-context alignment for any that aren't, at zero risk. */
 svg { vertical-align: middle; }
-
-html, body, #root {
-  height: 100%;
-  width: 100%;
-  overflow: hidden;
-}
-
-body {
-  background: var(--surface-canvas);
-  color: var(--text-primary);
-  font-family: var(--font-primary);
-  font-size: 13px;
-  -webkit-font-smoothing: antialiased;
-}
-
-::-webkit-scrollbar { width: 4px; height: 4px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--text-muted); }
-
-/* Header tab bar (App.jsx) — horizontally scrollable at any width. Base rule
-   hides the scrollbar entirely (touch already scrolls this by dragging the
-   row directly, so a visible track/thumb adds nothing there); the
-   (pointer: fine) override just below shows a thin one instead. Both halves
-   of this — Firefox's `scrollbar-width` and Webkit's `::-webkit-scrollbar` —
-   have to live in CSS rather than App.jsx's inline `style`, for the usual
-   inline-always-wins-over-a-media-query reason: an inline `scrollbarWidth`
-   would block the (pointer: fine) rule below from ever taking effect. */
-.tab-bar-scroll {
-  scrollbar-width: none;
-}
-.tab-bar-scroll::-webkit-scrollbar { display: none; }
-
-/* Mouse/trackpad reachability (App.jsx) — a mouse has no way to drag the tab
-   bar the way touch does, and a plain vertical wheel gesture over
-   `overflowX:'auto'` scrolls the page, not the nav (App.jsx's own wheel
-   handler, gated on the identical `supportsFinePointer` check, converts
-   vertical wheel delta into horizontal scroll on this element). Once that
-   handler can move the row, a mouse user also needs to *see* that it moved —
-   a hidden scrollbar with no other affordance was the original bug
-   (RESPONSIVE_AUDIT.md's 2026-09-27 baseline recapture: "no visible sign on
-   desktop that the row scrolled at all"). `(pointer: fine)` rather than a
-   width breakpoint: this is a mouse-vs-touch question, not a phone-vs-
-   desktop one, and stays correct if a future narrow-but-mouse-driven
-   viewport (a resized desktop window) ever needs it too. Touch is untouched
-   either way — `(pointer: fine)` doesn't match a touchscreen, so the base
-   rule above still applies there, hidden scrollbar included. A visible
-   scrollbar, not an edge-fade overlay, per DESIGN.md's own "no gradients"
-   core rule and "hairlines do the structural work" — the same 4px hairline-
-   grey thumb the rest of the app already uses for scrollable regions
-   (`::-webkit-scrollbar-thumb`, near the top of this file), not a new
-   affordance vocabulary. The browser only paints it when the nav actually
-   overflows — nothing to gate on screen width for that part. */
-@media (pointer: fine) {
-  .tab-bar-scroll {
-    scrollbar-width: thin;
-  }
-  .tab-bar-scroll::-webkit-scrollbar {
-    display: block;
-    height: 4px;
-  }
-  .tab-bar-scroll::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  .tab-bar-scroll::-webkit-scrollbar-thumb {
-    background: var(--text-muted);
-  }
-}
-
-/* Header export actions (App.jsx) — hidden below --breakpoint-tablet (1024px):
-   Phase A moves Export PDF/CSV into the sidebar drawer at those widths (see
-   .sidebar-export-actions below), so the header copy only needs to render
-   at 1024px+ now, where the sidebar is a normal flex-item column again.
-   display/alignItems/gap live here rather than inline on the element so the
-   media query below can actually win — an inline style always beats a
-   stylesheet rule regardless of media-query match.
-
-   As of the 1280px nav-fit fix, this wraps a single ExportMenu.jsx
-   (combined "Export" trigger + PDF/CSV menu) rather than two separate
-   buttons — applied uniformly at every width this div is visible at, not
-   just the tightest one, so the header reads the same way at 1280px and at
-   1920px rather than the button count itself changing at some intermediate
-   breakpoint. The drawer copy (.sidebar-export-actions) keeps the original
-   two full-width buttons — phone/tablet were never the width-constrained
-   case, and a drawer has no crowding reason to combine them. */
-.header-export-actions { display: flex; align-items: center; gap: 8px; }
-@media (max-width: 1023px) {
-  .header-export-actions { display: none; }
-}
-
-/* Export menu (ExportMenu.jsx) — the combined "Export" trigger this section's
-   own comment above describes. Trigger matches ExportPDF/ExportCSV's own
-   pre-existing button look exactly (same padding/border/hover), since it
-   used to just be one of those two buttons before item 3 in RESPONSIVE_AUDIT
-   collapsed them; the menu panel is new. Styled per DESIGN.md's
-   Tooltip/Popover spec — --surface-elevated background, --border-emphasis,
-   0 radius, no shadow, no arrow — the closest existing component category
-   to a small anchored menu, rather than inventing a new one.
-   .export-menu-panel is positioned via inline style (App.jsx computes
-   top/right from the trigger's own getBoundingClientRect() on open), not
-   here — the header this trigger lives in has overflow:'hidden' at only
-   48px tall, so the panel has to be position:fixed with real viewport
-   coordinates to render below it uncropped; a plain CSS anchor
-   (position:absolute inside a position:relative wrapper) would be clipped
-   by that overflow:hidden the moment it extended past the header's own box. */
-.export-menu { position: relative; display: flex; }
-.export-menu-trigger {
-  display: flex; align-items: center; gap: 6px;
-  font-size: var(--text-body-sm); font-weight: var(--weight-medium); padding: 6px 14px;
-  border: var(--border-default); font-family: var(--font-primary);
-  background: transparent;
-  color: var(--text-primary); cursor: pointer;
-  transition: all var(--duration-fast) var(--ease-standard); letter-spacing: 0.02em;
-}
-.export-menu-trigger:hover, .export-menu-trigger[aria-expanded="true"] {
-  background: var(--surface-elevated);
-  border-color: var(--line-emphasis);
-}
-.export-menu-panel {
-  min-width: 168px;
-  background: var(--surface-elevated);
-  border: var(--border-emphasis);
-  z-index: 500;
-}
-.export-menu-item {
-  display: flex; align-items: center; gap: 8px;
-  width: 100%; padding: 10px 12px;
-  background: transparent; border: none; border-bottom: 1px solid var(--line-hairline);
-  font-size: var(--text-body-sm); font-family: var(--font-primary);
-  color: var(--text-primary); cursor: pointer; text-align: left; white-space: nowrap;
-}
-.export-menu-item:last-child { border-bottom: none; }
-.export-menu-item:hover, .export-menu-item:focus-visible {
-  background: var(--surface-card);
-  outline: none;
-}
-
-/* Header sign-in/account (App.jsx) — hidden below the compact-viewport
-   threshold: at that width the sign-in button plus the avatar badge (~127px
-   measured together) were consuming enough of a ~384px header to truncate
-   the active tab label ("RISK ANALY..."). Moved into the sidebar drawer
-   there instead (.sidebar-account-actions below), alongside Export — §3
-   already established the drawer as the action surface at phone width, not
-   the header. Gated on the dual-axis compact-viewport condition (the
-   "Compact viewport" block further down, not a standalone max-width rule
-   here) rather than reusing .header-export-actions' own 1023px breakpoint
-   or a bare max-width rule: measured directly, 852x393 landscape's header
-   has plenty of room (nav alone measures 647px wide there, no truncation
-   risk) — so this isn't the same "does the header still have room"
-   question Backtest's own strategy-row reorder answered with a width-only
-   rule (RESPONSIVE_AUDIT.md). It's "is this a phone" instead, matching
-   what the request's own verification list names 852x393 for (sign-in
-   reachable from the drawer at that viewport too) — a landscape phone is
-   still a phone the sidebar-as-drawer convention already treats as one,
-   independent of whether its header happens to have spare width. display/
-   gap live here, not inline, for the same inline-always-wins reason as
-   .header-export-actions above. */
-.header-account-actions { display: flex; align-items: center; gap: 8px; }
-
-/* Compact-viewport-only counterpart to .header-account-actions — an icon,
-   not text, per the request: signals signed-in/signed-out at a glance
-   without spending header width on it, opens the sidebar drawer where the
-   real sign-in/sign-out controls now live. Hidden by default (desktop and
-   tablet keep the text controls above instead); shown only inside the
-   "Compact viewport" block — the exact inverse of .header-account-actions,
-   so precisely one of the two is ever visible at a given width. 44x44 tap
-   target via the same ::before{inset} pattern as .chart-expand-btn/
-   .insight-toggle-btn/.tier-toggle-btn — the visible icon stays a small
-   18x18 glyph, matching the hamburger's own visual weight, while the
-   invisible pseudo-element carries the real hit area. */
-.header-account-indicator {
-  display: none;
-  position: relative;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-}
-.header-account-indicator::before {
-  content: '';
-  position: absolute;
-  inset: -11px;
-}
-
-/* App header tab buttons (App.jsx) — padding lives here, not inline, for
-   the usual inline-always-wins-over-a-media-query reason. Base rule
-   reproduces the original inline value (10px each side) exactly, so phone
-   and landscape — the compact-viewport block below explicitly restores
-   this same 10px — see no change at all.
-
-   Desktop-only reduction: at 1366px, all 8 tabs plus Export PDF/CSV plus
-   Sign in need 803px against a 742px-wide nav — a real 61px shortfall,
-   confirmed by measurement, that moving the feedback icon out of the
-   header (see .header-feedback-btn below) closed most but not all of.
-   6px reclaims 64px (8 tabs x 4px x 2 sides), the minimum needed to clear
-   1366px with a few px to spare; 1536px and 1920px already fit at either
-   value and are unaffected. */
-.app-tab-btn {
-  padding: 0 6px;
-}
-
-/* Header feedback icon (FeedbackButton.jsx) — see that file's own comment
-   for why this replaced a position:fixed bottom-right bubble. Same visual
-   footprint as .header-account-indicator just above (22x22 glyph, 44x44
-   tap target via the identical ::before{inset:-11px} pattern).
-
-   REGRESSION, fixed here: this used to be visible at every width, on the
-   theory that a single small icon couldn't meaningfully crowd anything.
-   That held right up until the header tab bar's own room got tight: eight
-   tabs plus this icon plus Export PDF/CSV plus Sign in is more than a
-   1280-1440px header can hold without the nav's own overflowX:'auto'
-   kicking in — "Compare" and every tab after it became reachable only by
-   touch-scrolling the nav (a hidden-scrollbar, touch-only affordance; a
-   mouse wheel over it scrolls the page vertically, not the nav
-   horizontally), with no visible sign the row scrolls at all. Desktop
-   never needed this icon in the header to begin with — there's a footer
-   now (.footer-feedback-link below, App.jsx) with room to spare and no
-   competing content. Hidden by default; shown only inside the
-   compact-viewport block below, where the footer link's own inverse rule
-   hides instead — exactly the .header-account-actions/-indicator pairing
-   already established for the identical "one affordance, two homes
-   depending on viewport" shape. */
-.header-feedback-btn {
-  display: none;
-  position: relative;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-}
-.header-feedback-btn::before {
-  content: '';
-  position: absolute;
-  inset: -11px;
-}
-
-/* Footer feedback link (FeedbackButton.jsx, portaled into App.jsx's footer
-   via #footer-feedback-slot) — the desktop home for the same trigger
-   .header-feedback-btn is the phone home for, per that class's own
-   comment. Styled to match its Privacy/Terms neighbours exactly (App.jsx
-   inlines their color/textDecoration; this mirrors it in CSS since the
-   class needs to carry the compact-viewport hide too). Visible by default;
-   hidden only inside the compact-viewport block below — the exact inverse
-   of .header-feedback-btn, so precisely one of the two ever renders. */
-.footer-feedback-link {
-  color: var(--text-muted);
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  cursor: pointer;
-}
-
-/* App shell root (App.jsx) — 100vh first as the universal fallback, then
-   100dvh as a progressive-enhancement override: unsupported browsers keep
-   the 100vh rule (the later, unrecognized declaration is simply ignored),
-   supporting ones get the dynamic viewport height that actually excludes a
-   mobile browser's collapsible toolbar. Can't express "two values, second
-   wins if supported" via a JS style object (duplicate keys aren't valid),
-   hence this lives in CSS rather than App.jsx's inline style. */
-.app-shell {
-  height: 100vh;
-  height: 100dvh;
-}
-
-/* Sidebar drawer (Sidebar.jsx's <aside>) — mobile-first default is a
-   fixed, off-canvas overlay; --breakpoint-tablet (1024px) and up restores
-   the original flex-item column exactly. Stays mounted at all times —
-   only ever translated, never unmounted (App.jsx owns the open/closed
-   state) — so in-progress sidebar input survives an open/close cycle.
-   width/minWidth/flexShrink/position all move here from Sidebar.jsx's
-   inline style because they differ by breakpoint and open state; nothing
-   else about the aside's own appearance changes.
-
-   Selector is `aside.sidebar-shell`, not `.sidebar-shell` alone: the aside
-   also carries `.grain-surface` (for its texture pseudo-element), whose own
-   rule sets `position: relative` and sits later in this file — at equal
-   class-only specificity the later rule wins regardless of which one you
-   meant to win, silently resetting this to `relative` and un-fixing the
-   drawer. Adding the element type raises specificity just enough to make
-   that ordering irrelevant. */
-aside.sidebar-shell {
-  position: fixed;
-  top: 0; left: 0; bottom: 0;
-  width: min(320px, 88vw);
-  min-width: 0;
-  flex-shrink: 0;
-  z-index: 550;
-  transform: translateX(-100%);
-  transition: transform var(--duration-standard) var(--ease-standard);
-}
-aside.sidebar-shell.sidebar-open {
-  transform: translateX(0);
-}
-@media (prefers-reduced-motion: reduce) {
-  aside.sidebar-shell { transition: none; }
-}
-@media (min-width: 1024px) {
-  aside.sidebar-shell {
-    position: relative;
-    top: auto; left: auto; bottom: auto;
-    width: var(--sidebar-width);
-    min-width: var(--sidebar-width);
-    z-index: auto;
-    transform: none;
-    transition: none;
-  }
-}
-
-/* Backdrop scrim behind the open drawer (App.jsx) — flat, no blur/shadow/
-   radius per DESIGN.md Core Rules. Invisible and non-interactive at
-   1024px+, where the sidebar is back to being a normal column and there is
-   nothing to dim. */
-.sidebar-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 500;
-  background: rgba(var(--black-rgb), 0.5);
-  border: none;
-}
-@media (min-width: 1024px) {
-  .sidebar-backdrop { display: none; }
-}
-
-/* Hamburger trigger (App.jsx header) — only meaningful below 1024px, where
-   the sidebar is a closed-by-default drawer that needs a way to open it. */
-.sidebar-hamburger { display: flex; }
-@media (min-width: 1024px) {
-  .sidebar-hamburger { display: none; }
-}
-
-/* Export PDF/CSV inside the sidebar (Sidebar.jsx, below Run Analysis) — the
-   drawer-width counterpart to .header-export-actions above; visible only
-   below 1024px (shown only when hasRun, gated in JS). */
-/* flex-direction: column, not row — this now holds three buttons (Summary
-   PDF / Full report PDF from ExportPDF.jsx, plus Export CSV), and a row
-   would squeeze all three into the drawer's own ~220-400px width. Stacking
-   full-width is also what gives each button room for a real 44px tap
-   target (ExportPDF.jsx's own minHeight:44) rather than a cramped row. */
-.sidebar-export-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-@media (min-width: 1024px) {
-  .sidebar-export-actions { display: none; }
-}
-
-/* Account (sign-in/sign-out) inside the sidebar (Sidebar.jsx, below Export)
-   — the drawer-width counterpart to .header-account-actions above. Hidden
-   by default (covers both 1024px+, where the sidebar is a column and the
-   header already shows these controls, and the 768-1023px range, where the
-   sidebar is a drawer but the header's own account controls still have
-   enough room per that class's own comment) and shown only inside the
-   "Compact viewport" block below, on the identical dual-axis condition
-   .header-account-actions uses — a compact viewport is always narrower/
-   shorter than 1024px, so whenever this becomes visible the sidebar is
-   necessarily already a drawer. display/margin live here, not inline, same
-   inline-always-wins reason as .sidebar-export-actions above. */
-.sidebar-account-actions { display: none; margin-top: 10px; }
-
-/* App footer (App.jsx) — padding lives here, not inline, for the usual
-   inline-always-wins reason (a padding shorthand set inline would
-   permanently shadow this). Reproduces the original inline value exactly.
-
-   Previously carried a padding-right reservation (104px, then a universal
-   84px-over-20px) to keep this row's own text clear of FeedbackButton.jsx's
-   fixed bottom-right bubble. That bubble is gone — it's a header icon now
-   (FeedbackButton.jsx, .header-feedback-btn above) — so there's nothing
-   left at the bottom-right of the viewport for this footer to clear, and
-   no reason for the row to be any narrower than its own content needs. */
-.app-footer {
-  padding: 6px 20px;
-}
-
-/* .tab-scroll-root (one shared class marking every tab's own
-   overflowY:'auto' scroll root — 8 pages plus CompareWrapper.jsx, each
-   setting overflowY inline, this class only ever existed as a CSS hook for
-   padding) used to reserve clearance from FeedbackButton.jsx's fixed
-   bottom-right bubble: padding-bottom so a tab's true last content could
-   scroll clear of it, then — for one commit (827b2c43), the regression
-   this reverts — a padding-right too, reserving an 84px-wide dead strip
-   down the full height of every tab, at every width, whether or not any
-   real content ever actually sat near the bubble's corner (it didn't, on
-   most tabs, most of the time). Both are gone along with the class: the
-   bubble itself moved into the header (FeedbackButton.jsx,
-   .header-feedback-btn above) and no longer floats over page content at
-   all, on any tab, at any scroll position — there is nothing left to
-   reserve space for. */
-
-/* Sidebar resize handle (Sidebar.jsx) — mouse-only drag (no touch
-   equivalent), so hide it specifically on coarse-pointer devices rather
-   than by width: a touch-capable tablet above 1024px still shouldn't get a
-   drag handle it can't use, and this makes that existing mouse-only
-   behaviour explicit instead of implicit. */
-@media (pointer: coarse) {
-  .sidebar-resize-handle { display: none; }
-}
-
-/* Dashboard body (Dashboard.jsx) — Phase B, revised. The whole page body is
-   one CSS Grid rather than a flex column specifically so a mobile media
-   query can reorder top-level sections via grid-template-areas: flexbox's
-   `order` can't express "growth spans two rows beside a narrower right
-   column" on desktop while ALSO letting row1/row2/sector interleave
-   between growth and the gauge/drawdown pair at a different breakpoint —
-   only grid-template-areas can swap both the grouping and the order in one
-   rule. gridTemplateAreas/Columns/Rows live here, not inline, for the same
-   reason .header-export-actions above keeps display out of its inline
-   style: an inline style always beats a stylesheet rule regardless of
-   media-query match.
-
-   Desktop reproduces the original flex-column geometry: same 12px gaps
-   throughout (the grid's own `gap`), same 1fr/220px growth+right split,
-   same final row filling remaining height. min-height:0 on growth/right
-   is the relocated equivalent of what used to be inline minHeight:0 on
-   those divs — moved here, not just copied, because a competing inline
-   value would have permanently shadowed the @media override below
-   regardless of viewport (this was a real bug: min-height:260px inline-
-   shadowed by minHeight:0 was silently inert, and both growth and
-   drawdown collapsed to their header row alone at phone width). */
-.dashboard-grid {
-  display: grid;
-  /* row-gap/column-gap, not the `gap` shorthand: growth|right are the only
-     column-adjacent pair here, and their original gap (the old nested
-     .dashboard-chart-row's own `gap:10`) was 10px, distinct from the 12px
-     the flex column used everywhere else. A single uniform `gap` value
-     can't reproduce both — it measurably shifted growth's width by 2px
-     and showed up as a real (~0.6-0.75%) desktop diff, not noise. */
-  row-gap: 12px;
-  column-gap: 10px;
-  grid-template-columns: 1fr 220px;
-  grid-template-rows: auto auto auto auto 1fr;
-  grid-template-areas:
-    "pills  pills"
-    "row1   row1"
-    "row2   row2"
-    "sector sector"
-    "growth right";
-}
-.dashboard-grid__pills  { grid-area: pills; }
-.dashboard-grid__row1   { grid-area: row1; }
-.dashboard-grid__row2   { grid-area: row2; }
-.dashboard-grid__sector { grid-area: sector; }
-.dashboard-grid__growth { grid-area: growth; min-height: 0; }
-.dashboard-grid__right  { grid-area: right; }
-
-/* Metric card rows (Dashboard.jsx) — flex-wrap, not grid's
-   repeat(auto-fit, minmax(88px, 1fr)): auto-fit's column COUNT is shared
-   across every row it wraps to, so a row that doesn't divide evenly (row1
-   is always 5 cards; row2 varies 3-5 depending on which optional metrics
-   the response includes) leaves its last row's leftover cards sized to a
-   single column each instead of filling the row — a ragged, unfinished-
-   looking final row, worse the fewer cards land in it. flex-wrap sizes
-   each wrapped LINE independently: flex-grow on every card fills
-   whatever's left on ITS OWN row, full stop, for any remainder, without
-   hand-counting columns or special-casing "row1 always has 2 left over."
-   flex-basis 88px is the same minimum auto-fit used, so wrapping points
-   are unchanged; min-width:0 is still required per-card (a flex item's
-   default min-width is content-based, same reason it was needed under
-   grid — see the mobile block below). Applies at every width: desktop
-   already never hits a ragged row (5 cards routinely fit one line), so
-   there's nothing for this to visibly change there. */
-.dashboard-grid__row1 > *,
-.dashboard-grid__row2 > * {
-  flex: 1 1 88px;
-  min-width: 0;
-}
-
-/* MonteCarlo's metrics row (MonteCarlo.jsx) — same flex-wrap-over-grid
-   reasoning as .dashboard-grid__row1/row2 above, same failure mode
-   (repeat(4,1fr) cut "Chance of Loss" off at the right edge instead of
-   reflowing). flex-basis 88px, same as row1/row2, not .backtest-strategy-
-   row's 150px: these are the same `MetricCard small` component at the same
-   density Dashboard's rows already use, not the denser StrategyCard. */
-.montecarlo-metrics-row > * {
-  flex: 1 1 88px;
-  min-width: 0;
-}
-
-/* Frontier's bottom row (Frontier.jsx) — Sharpe insight panel + two
-   WeightCards, same flex-wrap-over-grid fix as the rows above, same
-   failure mode (1fr 1fr 1fr squeezed a WeightCard's per-ticker rows and
-   the insight panel's own content well below what either needs). 260px,
-   not row1/row2's 88px or even .backtest-strategy-row's 150px — measured,
-   not assumed, per the request: the binding constraint isn't a WeightCard
-   (its longest title, "Optimal - Sharpe 1.87", needs ~129px of content
-   width, ~157px of card width) but the insight panel's Sharpe-value +
-   headline-badge row — the badge is deliberately whiteSpace:'nowrap'
-   (Frontier.jsx's own comment there), and its real worst-case content
-   ("Rebalancing recommended", the longest of the four possible headlines,
-   confirmed by rendering it in this exact fixture, not synthesized) plus
-   the adjacent Sharpe value and their 10px gap measured 227px, +28px card
-   padding = 255px. 260px rounds that up with a little headroom. One
-   shared basis, not a smaller one for the WeightCards specifically: they
-   simply get more breathing room than their own floor requires, which is
-   harmless, rather than each card negotiating a different wrap point. */
-.frontier-bottom-row > * {
-  flex: 1 1 260px;
-  min-width: 0;
-}
-
-/* ReturnHistogram's stats row (ReturnHistogram.jsx) — the outstanding
-   RESPONSIVE_AUDIT.md item this fixes ("OBSERVATIONS" truncating at
-   320px), same reasoning and fix as the rows above. flex-basis 88px: each
-   pill is a plain label+value with no sub-row, at least as compact as a
-   small MetricCard. */
-.return-histogram-stats-row > * {
-  flex: 1 1 88px;
-  min-width: 0;
-}
-
-/* Backtest's summary-card row (Backtest.jsx) — same flex-wrap-over-grid
-   reasoning as .dashboard-grid__row1/row2 above, same failure mode (three
-   cards that don't all fit one line stranding the odd one out at a grid's
-   shared column width instead of filling its own row). flex-basis 150px,
-   not row1/row2's 88px: a StrategyCard holds a label+sub header plus three
-   full label/value Rows, genuinely denser content than a MetricCard, and
-   needs more room per card before wrapping is the right call. */
-.backtest-strategy-row > * {
-  flex: 1 1 150px;
-  min-width: 0;
-}
-
-/* Backtest strategy-card visual order (Backtest.jsx) — deliberately its own
-   `@media (max-width: ...)`, not a subsection of the "Compact viewport"
-   block below, and that split is the point, not an oversight: this rule
-   answers "does .backtest-strategy-row's own flex-wrap actually wrap,"
-   which is a pure single-axis (width) question, not "is this a phone."
-   Gating it on the dual-axis compact-viewport condition instead (852x393
-   landscape included) was tried first and was wrong — landscape is wide
-   enough that the row never wraps there (three cards fit one line, per its
-   own flex-basis math below), so the swap fired for no layout benefit and
-   scrambled the most-to-least-relevant reading order on a viewport where
-   desktop's original order was already fine. Folding a landscape exception
-   into the dual-axis block would have "fixed" that one case while leaving
-   the actual mismatch (phone-ness vs. wrap-ness are different questions)
-   to resurface at the next viewport that's wide-but-short or narrow-but-
-   tall; a width-only condition matched to what actually drives wrapping
-   removes the mismatch instead of patching around it.
-
-   The threshold is exact and derived, not eyeballed: three cards at
-   flex-basis 150px plus two 10px gaps need 470px of the row's own content
-   width before they stop wrapping (150*3 + 10*2 = 470); the row's content
-   width is the viewport width minus <main>'s own 32px padding (App.jsx,
-   16px each side) at every width this matters for (sidebar is an off-canvas
-   drawer — zero layout width — anywhere below the 1024px tablet breakpoint,
-   which covers this whole range). 470 + 32 = 502. Confirmed empirically
-   with a 1px-step resize sweep, not just computed: row content width is
-   469px (wraps, 2 rows) at viewport 501px and exactly 470px (1 row) at
-   502px, a clean single-pixel transition with no ambiguous middle ground.
-   Also confirmed content-independent, which is what makes a fixed width
-   threshold safe to hard-code rather than something that could drift under
-   this component: the same sweep against a much longer 5-ticker "Your
-   Portfolio" sub-text (which lengthens that card's own content) produced
-   the identical 501->502 transition, because flex-basis is a fixed 150px,
-   not content-derived, and min-width:0 above removes the content-based
-   floor that would otherwise let a long sub-text push its own card wider
-   and shift the wrap point. If .backtest-strategy-row's own flex-basis
-   (150px), gap (10px), or <main>'s padding ever change, recompute 502 from
-   this same arithmetic rather than eyeballing a new value. */
-@media (max-width: 501px) {
-  /* Your Portfolio, S&P 500 (the benchmark card), Equal Weight — instead of
-     DOM/desktop order Your Portfolio, Equal Weight, S&P 500. At the 2-then-1
-     wrap this rule's own width range guarantees, the third card is the one
-     that gets the full-width second row to itself; this puts the benchmark
-     comparison there instead of Equal Weight. `order` only, not a JSX
-     reorder: the DOM keeps its semantic sequence (matching the chart legend
-     and the year-by-year table columns) and every viewport this rule
-     doesn't match — desktop included — is untouched by construction.
-     Targeted by nth-child since StrategyCard renders a plain .card with no
-     per-card className to hook: 2nd DOM child (Equal Weight) becomes
-     visually last, 3rd DOM child (S&P 500) becomes visually second; the 1st
-     (Your Portfolio) needs no explicit order — default 0 already sorts
-     before both 2 and 3. */
-  .backtest-strategy-row > *:nth-child(2) {
-    order: 3;
-  }
-  .backtest-strategy-row > *:nth-child(3) {
-    order: 2;
-  }
-}
-
-/* Backtest's chart card (Backtest.jsx) base rule — min-height:0 here, not
-   inline, for the same reason .dashboard-grid__growth's does (that rule's
-   own comment, above): the compact-viewport override below has to live in
-   CSS too, and an inline style always wins over a stylesheet rule
-   regardless of media-query match, so a competing inline value would have
-   permanently shadowed it. Reproduces the original inline value exactly —
-   desktop is untouched. */
-.backtest-chart-card {
-  min-height: 0;
-}
-
-/* Frontier's scatter canvas wrapper (Frontier.jsx) base rule — same
-   inline-shadowing fix, same reason, as .backtest-chart-card/
-   .montecarlo-chart-card above. min-height:0 only here now, no compact-
-   viewport floor of its own — this wrapper moved inside .frontier-chart-
-   card (below) when that card gained the expand-to-fullscreen control, so
-   it's no longer a direct flex:1 sibling of .frontier-bottom-row at the
-   top-level column and no longer starved by it; the floor that guards
-   against that now lives on .frontier-chart-card itself, one level up. */
-.frontier-canvas-wrapper {
-  min-height: 0;
-}
-
-/* Frontier's chart card (Frontier.jsx) base rule — header + scatter canvas
-   together, same inline-shadowing fix as every other chart card here. New
-   with the expand-to-fullscreen control: previously the header and canvas
-   wrapper were separate top-level children with no shared border: this
-   wraps both in one .card, matching Backtest's/MonteCarlo's chart-card
-   shape (one outer border, not a second one nested around just the
-   canvas) since the expand mechanism needs a single element to portal. */
-.frontier-chart-card {
-  min-height: 0;
-}
-
-/* MonteCarlo's chart card (MonteCarlo.jsx) base rule — same inline-shadowing
-   fix, same reason, as .backtest-chart-card above: this card's inline style
-   set minHeight:0 directly, which permanently wins over any stylesheet
-   min-height regardless of media query, so it had to move out to CSS before
-   a compact-viewport floor could do anything at all. Diagnosed and
-   confirmed before fixing, not assumed from Backtest's precedent alone: at
-   320x568 and 852x393 landscape specifically, the chart's inner flex
-   wrapper measured 0px tall with zero rendered line paths and no SVG at
-   all — title and legend visible, no plot, the identical symptom and
-   identical mechanism Backtest had. */
-.montecarlo-chart-card {
-  min-height: 0;
-}
-
-/* Backtest's year-by-year table (Backtest.jsx) base rule — plain browser
-   default, explicit rather than left implicit so the compact-viewport
-   override below reads as a deliberate change from a known starting point,
-   not a mystery value appearing out of nowhere. */
-.backtest-returns-table {
-  table-layout: auto;
-}
-
-/* Gauge/drawdown pairing — flex, not a nested grid: a grid item that is
-   itself a grid container produced an unreliable "auto" row height for the
-   outer .dashboard-grid's "right" row at mobile width (RiskGauge's
-   aspect-ratio canvas resolving its intrinsic contribution to near-zero
-   during the outer grid's track-sizing pass, before its real width was
-   known — measured empirically: the wrapper's own box came out ~13px
-   while its children correctly rendered ~450px below it, positioned
-   right but visually escaping their own claimed container). Flex column
-   + order doesn't hit this — it's the same pattern the original pre-
-   Phase-B code used here (gauge auto-height, drawdown flex:1), just with
-   `order` added for the mobile swap. */
-.dashboard-right-col {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 0;
-}
-.dashboard-right-col__gauge    { order: 1; }
-/* min-height:190px, not 0 — a real gap, not a restoration: this column's
-   `1fr` grid row (.dashboard-grid) was always sized off whatever height a
-   real device or a full-height test viewport happened to leave, and
-   nobody had checked what happens once that space genuinely runs out.
-   It does at a realistic laptop *window* height, chrome included (see
-   DESKTOP_CHROME_VIEWPORTS, scripts/shots.mjs, and lib/breakpoints.js's
-   own compact-viewport postmortem for the matching bug this project just
-   fixed on the same underlying gap): at 1366x650 this card's own box
-   measured 30px tall, and at 1536x730 it measured 49px — both well under
-   the ~78.5px this card's own label + padding + "Worst drop" line need
-   *before* the chart gets a single pixel, so no version of the chart ever
-   rendered, not just a cramped one. Confirmed present identically on the
-   pre-Phase-B reference commit (db3b8f7e) at these two viewports — this
-   was never something Phase B regressed, only something nobody had a
-   viewport short enough to expose until now. 190px = the measured 78.5px
-   chrome (14px x2 padding, 15px label + 10px margin, 17.5px footer + 8px
-   margin, at 1920x970 where nothing constrains it) plus ~110px of plot —
-   a real, if compact, chart, using this project's own established
-   "target a legible plot, not the full natural size" convention
-   (Backtest/MonteCarlo/Frontier's own phone floors all target ~190px of
-   plot for the same reason) rather than a round number picked by eye. At
-   a genuinely short window this can push the right column past its 1fr
-   row's own height — the grid's existing overflowY:'auto' makes that a
-   scroll, not a silent collapse, which is the explicit trade-off asked
-   for: the chart must not disappear, even if that costs a short scroll on
-   an unusually short window. */
-.dashboard-right-col__drawdown { order: 2; flex: 1; min-height: 190px; }
-
-/* RiskAnalysis's six 2-column rows (RiskAnalysis.jsx:223,297,318,327,343,359)
-   — rolling-metric charts, Treynor/Info-ratio pair, VaR/CVaR + correlation
-   matrix, and the nested confidence-header/VaR-row/CVaR-row grids inside the
-   Downside Risk card all share this one class. gridTemplateColumns lives
-   here, not inline, for the same reason .risk-gauge-canvas's does (see that
-   rule's own comment below): an inline style always wins over a stylesheet
-   rule regardless of media-query match, so the compact-viewport override
-   below couldn't reach it otherwise. */
-.ra-grid-2col {
-  grid-template-columns: 1fr 1fr;
-}
-
-/* StressTest's Historical Scenarios row (StressTest.jsx) — three independent
-   scenario cards, same "inline can't be overridden by a stylesheet" reason
-   as .ra-grid-2col above for why gridTemplateColumns lives here. */
-.ra-grid-3col {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-/* Comparison's A/B rows (Comparison.jsx) — shared by the nameA/VS/nameB
-   header and every one of the 9 head-to-head MetricRows: identical
-   1fr 80px 1fr three-column shape, one class for all 10 instances instead
-   of duplicating the grid rule. gridTemplateColumns/Areas live here, not
-   inline, same inline-always-wins reason as .ra-grid-2col above.
-   RESPONSIVE_AUDIT.md's own correctness-bug audit flagged this grid by name
-   before it was ever touched: MetricRow conveys which portfolio a value
-   belongs to purely by column position (A left, B right) plus one shared
-   header rendered once above all 9 rows — naively collapsing this to a
-   single column the way .ra-grid-2col does would orphan that header 9 times
-   over, with no per-cell text to fall back on (worse than the confidence-
-   header bug this file already fixed elsewhere: that one at least had a
-   plain label to fold the header's meaning into). A and B stay in two
-   side-by-side columns for exactly that reason — the compact override below
-   only moves the centre label out of its own track, never collapses to one
-   column. */
-.compare-ab-row {
-  display: grid;
-  grid-template-columns: 1fr 80px 1fr;
-  grid-template-areas: "a label b";
-}
-
-/* Comparison's metrics-table + growth-chart row (Comparison.jsx) — same
-   inline-always-wins reason as .ra-grid-2col above for why gridTemplateColumns
-   lives here, not on the inline style object alongside it. */
-.compare-summary-row {
-  grid-template-columns: 1fr 1fr;
-}
-
-/* CompareWrapper's Portfolio B config row (CompareWrapper.jsx) — tickers,
-   period, portfolio value, Run button, same inline-always-wins reason as
-   .ra-grid-2col above. */
-.compareb-config-row {
-  grid-template-columns: 1fr 1fr 1fr auto;
-}
-
-/* CompareWrapper's Portfolio B weight-slider row (CompareWrapper.jsx) —
-   grid-template-columns depends on tickers.length (3-5), which can't be a
-   static class rule the way .ra-grid-2col's literal 1fr 1fr is. Read from a
-   --compareb-weight-cols custom property set inline instead of setting the
-   real property inline directly (CompareWrapper.jsx's own comment there) —
-   a custom property can be set inline without shadowing anything, since the
-   actual `grid-template-columns` declaration only ever exists here, in the
-   stylesheet, where the compact-viewport override below can out-cascade it
-   normally. */
-.compareb-weight-row {
-  grid-template-columns: repeat(var(--compareb-weight-cols, 1), 1fr);
-}
-
-/* Valuation's risk-assessment panel (Valuation.jsx) — metrics breakdown
-   card + flags/positives column, same inline-always-wins reason as
-   .ra-grid-2col above for why gridTemplateColumns lives here. */
-.valuation-risk-grid {
-  grid-template-columns: 1fr 1fr;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   COMPACT VIEWPORT — every rule below, until the closing brace, is gated
-   on the exact same condition: `(max-width: 767px), (max-height: 500px)
-   and (pointer: coarse)`, i.e. "this is a phone, in either orientation."
-
-   REGRESSION, fixed here: the height clause used to be a bare
-   `(max-height: 767px)`. That was meant to catch a landscape phone (A54:
-   852x393, iPhone 14/15/16: 852x393) — width well past 767px, but still a
-   phone — without also requiring width<=767. It also, unintentionally,
-   caught any ordinary laptop browser window under 768px tall, which is
-   common, not rare: a real 1920x1080 laptop at 125% Windows display
-   scaling reports a ~1536x864 logical viewport before browser chrome, and
-   chrome (tabs, address bar, bookmarks bar) alone routinely eats another
-   ~130px — landing well inside "max-height: 767px." Confirmed live, not
-   theoretical: a 1536x730 browser window rendered the full phone layout
-   (Dashboard and Risk Analysis fully stacked, Risk Analysis's folded "95%
-   VaR"-style labels) on a laptop, no phone involved. 767px was never a
-   real landscape-phone height (those are ~380-430px) — it was copied from
-   the width clause's own number, which happened to also bound every
-   laptop viewport this project had tested against, full-height and
-   chrome-free.
-
-   The fix narrows the height clause on two axes at once, both required
-   together (`and`, not another `,`-joined OR): max-height:500px — real
-   landscape phones (~380-430px) clear this with headroom, while even a
-   cramped laptop browser window rarely drops under it — AND
-   pointer:coarse, which a touchscreen reports and a mouse/trackpad-driven
-   laptop never does, independent of window height. A short desktop window
-   (resizing Chrome down for a screenshot, say) has pointer:fine and no
-   longer matches no matter how short it gets. The width clause
-   (max-width:767px) is untouched — phone *portrait* was never the buggy
-   half, only the height-alone OR was over-broad. Landscape tablet
-   (1024x768) and real laptop viewports (1366x650, 1280x800, 1536x730,
-   1920x970 — the last three specifically added to the harness because of
-   this regression) all correctly fail both clauses now.
-
-   COMPACT_VIEWPORT_QUERY in lib/breakpoints.js is the JS-side twin of
-   this condition (Dashboard.jsx's isCompactViewport, gating the
-   growth-chart expand control) — that module is the one canonical
-   definition; this is the CSS-side copy kept in sync with it by hand,
-   since plain media-query conditions can't read a custom property or
-   import a JS value (see --breakpoint-phone's own comment above for the
-   custom-property half of that limitation). This codebase doesn't run
-   PostCSS today (no postcss.config.*, no custom-media plugin in
-   package.json) — adding one to share a single literal between two CSS
-   rules wasn't worth the new build dependency; if a third or fourth
-   consumer shows up, that calculus may change.
-
-   THE RULE: any new rule that should only apply on a phone — any
-   orientation — belongs inside THIS block, not a fresh `@media
-   (max-width: 767px)` elsewhere in the file. Two separate compact-viewport
-   media blocks already existed here once (this one, plus a second one
-   for .risk-gauge-frame/.risk-gauge-canvas below), both width-only, and
-   fixing the drift in one silently exposed the identical gap in the
-   other — confirmed by measurement, not by inspection, since nothing
-   about either rule looks wrong in isolation. A third block would just
-   repeat that. If a rule doesn't logically belong with the Dashboard grid
-   reflow below, that's fine — group it under its own labelled subsection
-   inside this same block (see the RiskGauge subsection near the bottom)
-   rather than opening a new @media.
-   ═══════════════════════════════════════════════════════════════════════ */
-@media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
-  /* ─── Header account controls -> drawer (App.jsx / Sidebar.jsx) ───
-     The header's sign-in/account text controls hide, the icon-only
-     indicator takes their place (opens the drawer), and the drawer's own
-     account section becomes visible — three faces of the same move, kept
-     together here rather than scattered by file. See each class's own
-     base-rule comment (above) for the full reasoning. */
-  .header-account-actions {
-    display: none;
-  }
-  .header-account-indicator {
-    display: inline-flex;
-  }
-  .sidebar-account-actions {
-    display: flex;
-  }
-
-  /* ─── Feedback trigger -> header icon (FeedbackButton.jsx) ───
-     The exact inverse of the pairing below (App.jsx's footer link this
-     header icon takes over from on a phone): the icon wasn't crowding a
-     384px header the way it does an 1280px+ one — one small icon has
-     room to spare next to a two-item nav-plus-account-indicator row at
-     phone width — so the phone side of this trade never needed to change,
-     only the desktop side did. */
-  .header-feedback-btn {
-    display: flex;
-  }
-  .footer-feedback-link {
-    display: none;
-  }
-
-  /* ─── Tab button padding, restored (App.jsx) ───
-     .app-tab-btn's own base rule shrinks this to 6px a side specifically
-     to fit 8 tabs in a crowded ~1280-1366px desktop header — a phone's
-     nav was never the tight one (it already scrolls by design, touch-
-     only, per the header's own overflowX:'auto'), so there's nothing to
-     reclaim room for here. Reproduces the original 10px exactly, the same
-     "restore what compact viewport never needed changed" shape as the
-     pairing just above. */
-  .app-tab-btn {
-    padding: 0 10px;
-  }
-
-  /* ─── Dashboard grid reflow (Dashboard.jsx) ───
-     Reorder: pills, growth chart, metric cards, sector exposure, then the
-     gauge/drawdown pair last. The growth chart moves right after pills —
-     it's the point of the page, everything else supports it — instead of
-     sitting below eleven metric cards where it was effectively off-screen
-     on load. Rows go back to auto (not 1fr) since Dashboard's own
-     overflowY:'auto' is the intended fallback for a stack this long. */
-  .dashboard-grid {
-    grid-template-columns: 1fr;
-    grid-template-rows: none;
-    grid-template-areas:
-      "pills"
-      "growth"
-      "row1"
-      "row2"
-      "sector"
-      "right";
-  }
-
-  /* The chart is the point of the page: give it real height instead of
-     letting min-height:0 (desktop's rule, above) collapse it to its label
-     row. 390px, not the original 240px: 240 gave the plot area itself
-     only ~53px (240 minus ~187px of fixed overhead — header row with the
-     Combined/By Holding toggle and expand control, the legend, the
-     compact InsightBox, and the card's own padding, none of which shrink
-     with the card) — thinner than drawdown's own plot area even though
-     growth is the tab's primary element. 390 targets ~200px of plot
-     (390-187), deliberately more than drawdown's ~170px, not just equal
-     to it. Verified this still clears the ~727px usable-height budget
-     (measured on the A54, 384x854) with room to spare: at 390px the
-     growth card's own bottom edge lands around y=489 (pills ~87 + growth
-     390 + top offset), leaving row1 not just peeking but fully visible
-     before the 727px mark — the original design intent ("top of the
-     metric-card grid peeking in") undersold how much room was actually
-     available once the height that mattered (growth's, not row1's) was
-     sized to its content instead of a guess. */
-  .dashboard-grid__growth {
-    min-height: 390px;
-  }
-
-  /* Swap the gauge/drawdown pair to drawdown-first, matching the reorder
-     above (drawdown pairs with growth as a time series; the gauge is a
-     single score, the most compressible of the two, so it goes last).
-     Desktop's flex:1 (base rule, above) is what gives drawdown real
-     height normally — replaced with a fixed floor here since it's no
-     longer filling leftover space in a height-constrained column; this is
-     the secondary chart of the pair so it gets a shorter floor than
-     growth's 240px, not the same one.
-
-     245px, not the original 160px: 160 left only ~86-90px for the actual
-     plot area once the card's own overhead (28px padding + ~24px label
-     row + ~22px "Worst drop" row ≈ 74px) is subtracted — enough to prove a
-     line exists, not enough to actually read the trough's shape, which is
-     the entire point of a drawdown chart. 245px targets ~170px of plot
-     area (245-74), in the middle of the 160-180px range that's actually
-     legible. */
-  .dashboard-right-col__gauge    { order: 2; }
-  .dashboard-right-col__drawdown { order: 1; flex: none; min-height: 245px; }
-  /* Without this, the outer grid's own "auto" row-sizing for "right"
-     measures ~13px instead of what this pair actually needs — verified via
-     getComputedStyle: RiskGauge's aspect-ratio canvas contributes near-zero
-     to the row's intrinsic-size calculation before its real width is
-     resolved (children still rendered at their correct final size and
-     position, just visually past the undersized row — harmless as long as
-     Dashboard's own overflowY:'auto' covers it, but not something to leave
-     relying on overflow spillover). An explicit min-height sidesteps that
-     calculation the same way growth's does above, rather than depending on
-     it. 430px: ~172px gauge + 10px gap + drawdown's own 245px above. Keep
-     this in sync if either card's mobile sizing changes again. */
-  .dashboard-grid__right {
-    min-height: 430px;
-  }
-
-  /* Uniform, compact metric cards — row1/row2 only; MetricCard itself is
-     shared by every other tab and is untouched there. Fixed height sized
-     to the shortest useful card (VaR/CVaR: label + one number); cards
-     must not grow to fit content, so overflow is clipped rather than
-     pushing the grid's row height around. min-width:0 matters as much as
-     overflow:hidden here: a grid/flex item's default min-width is auto
-     (content-based), and "DIVERSIFICATION" — one unbreakable uppercase
-     word — was forcing its card wider than its auto-fit track at 320px
-     regardless of overflow:hidden, since the card had already grown past
-     its track before overflow had anything to clip (measured: 3px past
-     the viewport edge, label text only, at 320px specifically). Subtitles
-     are hidden rather than truncated at this width: a mid-phrase ellipsis
-     on a string like "Low correlation · avg corr 0.14 · 1yr window"
-     reads as broken, not abbreviated, and label+value alone is still
-     meaningful. Full sub text is back at 768px+, where cards have room. */
-  .dashboard-grid__row1 .card,
-  .dashboard-grid__row2 .card {
-    height: 64px;
-    min-width: 0;
-    overflow: hidden;
-  }
-  /* MetricCard's label is always its first child div — a long single-word
-     label ("Diversification") gets a clean ellipsis instead of an abrupt
-     hard clip at the card's own edge. */
-  .dashboard-grid__row1 .card > div:first-child,
-  .dashboard-grid__row2 .card > div:first-child {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  /* The Sharpe card's own min-width:0 (it sits inside a wrapper div — a
-     data-tour anchor for OnboardingTour — that wrapper, not .card, is the
-     actual flex item) now comes from the universal
-     .dashboard-grid__row1 > * rule above, same as every other direct
-     child; no longer needs its own rule here. */
-  .dashboard-grid__row1 .metric-card-sub,
-  .dashboard-grid__row2 .metric-card-sub {
-    display: none;
-  }
-
-  /* Visual hierarchy via spacing only (DESIGN.md: one signal colour per
-     component, no new vocabulary) — a bigger gap between the primary
-     metrics row and the VaR/CVaR/diversification row reads as two groups
-     instead of one 11-card wall. Scoped to phone width only: desktop's
-     larger cards already read as more separated, and this must not shift
-     desktop layout at all (verified against the 1280/1366/1440 baseline). */
-  .dashboard-grid__row2 {
-    margin-top: 8px;
-  }
-
-  /* ─── RiskAnalysis 2-column grids (RiskAnalysis.jsx) ───
-     Six rows collapse to one column. The two top-level rows (rolling
-     volatility/Sharpe charts; VaR/CVaR card + correlation matrix) are the
-     ones that actually overflowed — per RESPONSIVE_AUDIT §6 the correlation
-     matrix already adapts its own density by ticker count, it was only ever
-     being starved of room by sharing a fixed 1fr 1fr row with the VaR/CVaR
-     card. The three nested grids inside the Downside Risk card (confidence
-     headers, VaR row, CVaR row) stack the same way so 95%/99% read top-to-
-     bottom instead of two ~110px-wide columns once that card is full width. */
-  .ra-grid-2col {
-    grid-template-columns: 1fr;
-  }
-
-  /* ─── StressTest scenario cards (StressTest.jsx) ───
-     Not horizontal scroll, not a carousel: three independent cards rather
-     than a table needing aligned columns — side-scroll wouldn't let you
-     compare two at once anyway, and a carousel would mean inventing a
-     pattern DESIGN.md doesn't have for three items. Each card gets full
-     width stacked; desktop (base rule, above) keeps the row unchanged. */
-  .ra-grid-3col {
-    grid-template-columns: 1fr;
-  }
-
-  /* ─── Compare A/B rows (Comparison.jsx) ───
-     A and B never collapse to one column — see .compare-ab-row's own base-
-     rule comment above for why (the correctness-bug audit that flagged this
-     grid by name before it was ever touched). Only the centre 80px label
-     track moves: it becomes a full-width line above the row instead, which
-     frees that space for the two value columns — label on top, A | B
-     beneath, each value column now roughly half the row's width instead of
-     sharing it with an 80px centre track (confirmed via getComputedStyle:
-     ~155px/column at 320px vs. ~120px before), enough for a value plus its
-     WIN badge. The header row (nameA/VS/nameB) reuses this exact class, so
-     its two names resolve to the same 'a'/'b' column tracks every
-     MetricRow's values do — "the header's two names still sit directly
-     above their columns" holds by construction, not by measuring two
-     independent rules to agree.
-
-     column-gap: the desktop base rule never needed one — the 80px "label"
-     track sat physically between "a" and "b" and was itself the separator.
-     Once that track moves out to its own row here, "a" and "b" become
-     directly adjacent with zero gap between them, and Comparison.jsx's own
-     right-/left-aligned value text (the desktop alignment, unchanged) then
-     renders flush against that shared boundary from both sides — the real
-     device symptom ("10.8%18.4%", no space at all between the two values).
-     Comparison.jsx separately switches each value's own alignment to
-     centred at this breakpoint (see MetricRow's comment — that has to
-     happen in JS, not CSS, since it's an inline style), which is the actual
-     fix; this column-gap is a second, independent safety margin so a wide
-     value (e.g. a 3-digit Sharpe) still can't reach its neighbour's column
-     even before accounting for centring. */
-  .compare-ab-row {
-    grid-template-columns: 1fr 1fr;
-    grid-template-areas:
-      "label label"
-      "a     b";
-    row-gap: 2px;
-    column-gap: 12px;
-  }
-
-  /* ─── Compare metrics-table + growth-chart row (Comparison.jsx) ───
-     Table first, chart second — already the DOM order, so collapsing the
-     column is the whole fix; no reorder needed. This is also what resolves
-     the Cumulative Returns tooltip clipping at phone width (the chart card
-     was ~105px wide sharing a 1fr 1fr row against ~120px of tooltip
-     content) — full column width once stacked, without touching the
-     tooltip itself. */
-  .compare-summary-row {
-    grid-template-columns: 1fr;
-  }
-
-  /* ─── CompareWrapper Portfolio B config row (CompareWrapper.jsx) ───
-     Tickers, period, portfolio value, then Run full-width at the bottom as
-     the commit action — matching the sidebar's own Run Analysis placement.
-     Falls out of the single-column stack for free: Run is already the last
-     DOM child, and a grid item's default justify-self is stretch, so it
-     fills its own full-width row without an explicit width:100%. */
-  .compareb-config-row {
-    grid-template-columns: 1fr;
-  }
-
-  /* ─── CompareWrapper weight sliders (CompareWrapper.jsx) ───
-     One slider per row regardless of ticker count (3-5), same reasoning as
-     every other flex/grid row this project stacks at phone width — a
-     shared column count sized for 3-5 tracks squeezes each one to
-     60-100px, and this is the primary input on this panel. */
-  .compareb-weight-row {
-    grid-template-columns: 1fr;
-  }
-
-  /* CompareWrapper's weight-slider touch target (CompareWrapper.jsx) — the
-     shared input[type="range"] rule (above, outside this block) renders a
-     14px thumb on a 4px track with zero padding, under the 44px WCAG
-     minimum every other control in this pass has been held to. Scoped to
-     this one class rather than widening the shared rule, which would also
-     resize Sidebar's own weight/dollar sliders — out of scope here and not
-     requested.
-
-     An explicit height, not padding: padding alone was tried first (20px
-     top+bottom around the base rule's height:4px, expecting a 44px
-     border-box) and measured short — Chromium's used height for a
-     -webkit-appearance:none range input doesn't reliably add padding to an
-     explicit `height` the way box-sizing:border-box would for a plain
-     block box (confirmed via getComputedStyle: 40px measured, not 44,
-     across box-sizing:border-box — a native-control quirk, not a
-     miscalculation to route around with a slightly bigger padding number).
-     Setting `height` directly sidesteps the ambiguity: whatever the
-     control's internal track layout does, the element's own border-box is
-     exactly what's declared. The visible track/thumb are redrawn via the
-     track/thumb pseudo-elements at their original 4px/14px sizing so
-     the control doesn't visually balloon to 44px alongside the real hit
-     box — the range-input equivalent of the invisible ::before{inset}
-     trick used for buttons elsewhere in this file, since a pseudo-element
-     can't proxy drag events to a native slider the way it can a button's
-     click. Stays inside this compact-viewport block rather than applying
-     unconditionally: unlike a button's invisible inset, this is a real,
-     visible row-height change, and this pass's desktop-pixel-identical
-     guarantee depends on nothing outside this block touching a shared
-     rule. The compound selector (input[type="range"] + the class) is
-     required, not optional: the bare attribute selector above has higher
-     specificity than a single class alone and would otherwise keep winning
-     regardless of source order, the same trap .chart-fullscreen-
-     expanded.card's own comment documents. */
-  input[type="range"].compareb-weight-slider {
-    height: 44px;
-    background: none;
-  }
-  input[type="range"].compareb-weight-slider::-webkit-slider-runnable-track {
-    height: 4px;
-    background: var(--surface-elevated);
-  }
-  input[type="range"].compareb-weight-slider::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 14px;
-    height: 14px;
-    margin-top: -5px;
-    background: var(--signal-positive);
-    cursor: pointer;
-  }
-  input[type="range"].compareb-weight-slider::-moz-range-track {
-    height: 4px;
-    background: var(--surface-elevated);
-    border: none;
-  }
-  input[type="range"].compareb-weight-slider::-moz-range-thumb {
-    width: 14px;
-    height: 14px;
-    border: none;
-    background: var(--signal-positive);
-    cursor: pointer;
-  }
-
-  /* ─── Valuation risk-assessment panel (Valuation.jsx) ───
-     Metrics breakdown card + flags/positives column collapse to one
-     column — the tab's own 337px/17px-past-320 overflow, confirmed by
-     measurement (three .card children plus their shared wrapper div all
-     read a maxRight of 337px) before this fix, not assumed from the grid
-     shape alone. */
-  .valuation-risk-grid {
-    grid-template-columns: 1fr;
-  }
-
-  /* ─── Backtest cumulative-return chart (Backtest.jsx) ───
-     Diagnosed before fixing: the chart wasn't overflowing or misplaced, it
-     was rendering at genuinely zero height. The chart card is flex:1 inside
-     a plain flex column (Backtest.jsx's own overflowY:'auto' root) whose
-     other children — the InsightBox, the summary-card row, and (below the
-     chart) the year-by-year table — take a combined height that doesn't
-     shrink with the viewport. On a viewport tall enough that leftover room
-     exists after those, flex:1 gets a real (if often cramped) share of it;
-     on one that isn't, flex:1's paired minHeight:0 lets the browser satisfy
-     both constraints literally and gives the chart's wrapper 0px — and
-     Recharts' ResponsiveContainer renders no SVG at all at 0 height, which
-     is exactly "title and legend visible, no plot." Confirmed by direct
-     measurement, not assumed: at 320x568, 360x740, and 852x393 landscape
-     the chart's inner flex wrapper measured 0px tall with zero rendered
-     line paths; at 384x854 and 393x852 specifically (the paired heights
-     this project's own viewport table already uses for those widths) it
-     happened to still clear a nonzero, if thin, height — which is why this
-     reads as intermittent/width-dependent rather than a clean binary break,
-     even though the actual variable is height, not width. Same fix as
-     Dashboard's growth chart (.dashboard-grid__growth's own min-height
-     above, index.css): stop relying on flex:1 to produce a floor and give
-     it one directly. 280px, not 390px like Dashboard's — this card's own
-     overhead is smaller (a single title+legend header row, no mode toggle)
-     but still real (~60px measured header + 28px card padding ≈ 88px),
-     targeting roughly 190px of actual plot, in the same range as Dashboard
-     and RiskAnalysis's own chart floors rather than a bare minimum. */
-  .backtest-chart-card {
-    min-height: 280px;
-  }
-
-  /* ─── Backtest year-by-year table (Backtest.jsx) ───
-     Even column distribution — see .backtest-returns-table's own base-rule
-     comment above for why this stays scoped to phone width rather than
-     applying everywhere. */
-  .backtest-returns-table {
-    table-layout: fixed;
-  }
-
-  /* ─── MonteCarlo chart card (MonteCarlo.jsx) ───
-     Same diagnosis and same fix as Backtest's chart card above — see
-     .montecarlo-chart-card's own base-rule comment for the confirmed
-     mechanism (inline minHeight:0 shadowing, zero-height flex wrapper,
-     Recharts rendering no SVG at all). 440px, taller than Backtest's 280px:
-     this card holds more nested content than Backtest's did — a header row
-     (now with a fourth legend item, "Simulated paths", alongside Bad/
-     Median/Good) *and* the "Monte Carlo insight" InsightBox both sit inside
-     this same flex column, sharing its floor with the chart, not sitting
-     outside it as separate siblings the way Backtest's InsightBoxes do.
-     Measured directly rather than guessed: at the widths that already
-     cleared a usable plot before any floor was added (384px/393px), header
-     + InsightBox + padding — everything except the chart itself — took
-     ~257px on their own (more than Backtest's ~88px, consistent with the
-     extra content), so a floor sized like Backtest's would have left this
-     card's plot area thinner than intended, not merely absent. 440 targets
-     roughly the same ~190px of actual plot after that ~257px de facto
-     floor for the surrounding chrome, the same target Backtest and
-     RiskAnalysis's own chart floors use, not a bare minimum. */
-  .montecarlo-chart-card {
-    min-height: 440px;
-  }
-
-  /* ─── Frontier chart card (Frontier.jsx) ───
-     Floor moved here from .frontier-canvas-wrapper when that wrapper became
-     a nested child of this card (the expand-to-fullscreen control needed
-     one portal-able element, see Frontier.jsx's chartCardEl comment).
-     Re-derived, not just carried over: measured directly at 320-393px, the
-     header now runs three lines at this width (title+expand-button, then
-     the legend wrapping to two lines of its own below it) for ~85px, plus
-     12px marginBottom plus 32px of card padding — 129px of chrome the
-     original 320px canvas-only floor never had to account for, since header
-     and canvas used to be separate top-level siblings sized independently.
-     450px (129 chrome + the same 320px plot target the canvas-only floor
-     used) keeps this the most generous floor of any chart this project has
-     added one for, still by design — the canvas measured ~190px tall at
-     the old 320px card floor, well short of that target, before this. */
-  .frontier-chart-card {
-    min-height: 450px;
-  }
-
-  /* ─── Fullscreen expand overrides all four floors above ───
-     Compound selectors (two classes each), so this wins over every single-
-     class floor rule above regardless of source order — same reasoning as
-     .chart-fullscreen-expanded.card's own compound-selector comment further
-     down this file. Found while fixing Frontier's expanded scatter cutting
-     off around the 20% gridline at 852x393 landscape: the card's own
-     compact-viewport min-height (sized to stop the *inline* card collapsing
-     inside the page's flex column) was still winning once expanded, even
-     though a 393px-tall viewport can't contain a 450px-tall card. Wrong
-     fix target — the floor exists for the inline case, and the expanded
-     case already has a hard, definite height from .chart-fullscreen-
-     expanded.card's own 100dvh, so it doesn't need a floor at all; flex:1 +
-     minHeight:0 on the inner chart wrapper (already the case in all four)
-     correctly fills whatever's left under the header once nothing fights
-     it. Confirmed this shape isn't Frontier-specific: all three Recharts
-     consumers share the exact same mechanism (one compact-viewport floor,
-     unconditional, on the same element .chart-fullscreen-expanded gets
-     added to), so all four needed this same override, not just the one
-     that prompted finding it. */
-  .dashboard-grid__growth.chart-fullscreen-expanded,
-  .backtest-chart-card.chart-fullscreen-expanded,
-  .montecarlo-chart-card.chart-fullscreen-expanded,
-  .frontier-chart-card.chart-fullscreen-expanded {
-    min-height: 0;
-  }
-
-  /* ─── RiskGauge (RiskGauge.jsx) ───
-     Below 768px (or on a landscape phone — see this block's banner
-     comment) the card would otherwise stretch to the full mobile column
-     width (previous §5 finding: "the single element that reads as
-     oversized" — a near-square ~350px box for what's drawn as a
-     semicircle). R in the draw() function is always width-bound at this
-     aspect ratio (R = min(W*0.44, H*0.82), and 0.44W < 0.82*(W/1.4) =
-     0.586W for any width) — so capping the frame's width to roughly the
-     same footprint the gauge already gets on desktop (a 220px right
-     column, ~188px of canvas after card padding) reproduces the same R,
-     same drawing, just recentred. Pairing that cap with a tighter
-     aspect-ratio (1.7/1 instead of the base rule's 1.4/1, below) removes
-     most of the dead space below the needle without touching R at all: at
-     this ratio the arc's outer edge (R*0.83 above cy) and the score
-     label's lower edge (~R*0.39 below cy) land close to the box's own
-     top/bottom edges instead of floating in a taller box sized for a
-     squarer aspect. (The exact crossover where R stops being width-bound
-     is 1.864/1 — 1.7/1 keeps a deliberate few px of margin on both edges
-     rather than running the arc right up to the frame.) No changes to
-     RiskGauge.jsx's draw() itself. */
-  .risk-gauge-frame {
-    width: 200px;
-    max-width: 100%;
-    margin: 0 auto;
-  }
-  .risk-gauge-canvas {
-    aspect-ratio: 1.7 / 1;
-  }
-}
-
-/* RiskGauge (RiskGauge.jsx) base rule — width/aspect-ratio live here, not
-   inline on the <canvas>, for the same reason .header-export-actions keeps
-   display out of its inline style: an inline style always beats a
-   stylesheet rule regardless of media-query match, so the compact-viewport
-   override above has to live in CSS, not a prop. This reproduces the
-   component's old inline values exactly (100% width, 1.4/1 aspect) —
-   desktop is untouched. The phone/landscape-phone override lives in the
-   "Compact viewport" block above, not here — see that block's banner
-   comment before adding a third copy of this reasoning somewhere else. */
-.risk-gauge-canvas {
-  width: 100%;
-  aspect-ratio: 1.4 / 1;
-  display: block;
-}
-
-/* Chart fullscreen expand — shared by Dashboard.jsx's growth chart and
-   Backtest.jsx's cumulative-return chart (originally Dashboard-only,
-   generalized once Backtest needed the identical behaviour rather than a
-   second copy of it — see each component's own useOverlay/expandRequested
-   comment for the state side of this). Phone/landscape-phone only (gated in
-   JS by isCompactViewport, not by this rule — see either component's own
-   comment on that state for why it isn't a plain max-width check). Applied
-   to the same chart-card element used at normal size, not a second element,
-   so no chart content is duplicated.
-
-   position:fixed here is deliberate over the grid's own layout: a fixed
-   item is removed from grid flow entirely (its containing block becomes
-   the viewport, not the grid), so this simply escapes the grid rather than
-   needing a competing grid-area override. It also isn't clipped by any
-   ancestor's overflow:hidden (.grain-canvas, <main>, the grid root's own
-   overflowY) — overflow clipping only affects position:fixed descendants
-   of an ancestor that itself establishes a containing block (a transform,
-   filter, perspective, or contain:layout), and nothing between here and
-   the viewport sets any of those.
-
-   100vh first as the universal fallback, 100dvh as the progressive-
-   enhancement override — same two-declaration pattern as .app-shell above,
-   for the same reason: measured 71px of difference on the A54 between the
-   two. z-index clears the sidebar drawer (550), its backdrop (500), and
-   the stock drawer (100/99) — this needs to sit above literally everything
-   in the shell, including the app header. No border-radius (global reset,
-   never overridden), no shadow, and the .card class's existing hairline
-   border is left as-is rather than stripped — DESIGN.md's overlay
-   constraints, satisfied by simply not touching what .card already does.
-
-   Selector is the compound `.chart-fullscreen-expanded.card`, not
-   `.chart-fullscreen-expanded` alone: `.card` sets `position: relative`
-   for its own grain-texture pseudo-element (further down this file, see
-   "Shared grain texture" below), and at equal single-class specificity the
-   later rule wins regardless of which one you meant to win — silently
-   flattening this back to `relative` and leaving the card sized correctly
-   (100vw/100dvh, unaffected) but positioned wherever the grid/flex-column
-   happened to place it instead of pinned to the viewport. Same bug, same
-   fix as `aside.sidebar-shell` elsewhere in this file: raise specificity so
-   source order stops mattering. Confirmed via getBoundingClientRect() —
-   without the compound selector this measured top:99/left:16 (wherever
-   the grid put it) instead of top:0/left:0.
-
-   background overrides .card's own rgba(...,0.9) — deliberate everywhere
-   else (DESIGN.md: lets the page vignette show through a card sitting on
-   the canvas), but this card no longer sits beside the vignette, it sits
-   in front of the entire rest of the app: at 90% opacity the whole
-   dashboard/tab underneath (every other card, each also 90% opaque over the
-   vignette) visibly ghosted through, busy and unreadable behind the
-   chart. A fullscreen view needs a solid backing. */
-.chart-fullscreen-expanded.card {
-  position: fixed;
-  inset: 0;
-  z-index: 900;
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
-  background: var(--surface-card);
-}
-
-/* Expand/collapse control (Dashboard.jsx, growth card header) — a small
-   mono glyph, not a Button-Ghost/Primary: DESIGN.md's button specs are for
-   real actions, this is meant to read as unobtrusive chrome sitting next
-   to the Combined/By Holding toggle, not compete with it. It's also the
-   main affordance on the whole tab at phone width, so it can't just be
-   small and quiet either — a 44x44 tap target (WCAG's minimum) and a
-   hairline border that's visible at rest, not just on :hover (a touch
-   device has no hover state at all, so a hover-only affordance is
-   invisible to the exact input method this control exists for — border is
-   what makes it discoverable, per DESIGN.md's "structure comes from
-   hairlines, not shadows").
-
-   The tap target is a `::before` positioned via `inset: -11px`, not the
-   button's own box — the button itself stays a 22x22 visual element that
-   contributes exactly that much to the header row's flex layout; a
-   literal 44x44 button here previously grew the row's height by ~24px
-   and, since the growth card's own height is a fixed min-height (not
-   grow-to-fit), ate directly into the chart's already-tight plot area
-   (~65px down to ~41px, confirmed by measuring the rendered SVG). The
-   pseudo-element is absolutely positioned — removed from flow entirely —
-   so it extends the tappable area without moving anything else, the
-   standard technique for "bigger tap target, same visual footprint." */
-.chart-expand-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-  border: 1px solid var(--line-hairline);
-  background: none;
-  padding: 0;
-  margin: 0;
-  color: var(--text-muted);
-  cursor: pointer;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1;
-  transition: border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
-}
-.chart-expand-btn::before {
-  content: '';
-  position: absolute;
-  inset: -11px;
-}
-.chart-expand-btn:hover {
-  border-color: var(--line-emphasis);
-  color: var(--text-primary);
-}
-
-/* Insight box collapse toggle (InsightBox.jsx, priority="secondary") — same
-   shape and same reasoning as .chart-expand-btn immediately above: a small
-   mono glyph rather than a real button so it reads as unobtrusive chrome,
-   and a 44x44 ::before{inset} tap target rather than growing the visible
-   box, since a literal 44x44 button would grow the header row and disturb
-   the label's own vertical rhythm. border-color is set inline per instance
-   (RiskAnalysis.jsx) since InsightBox has no fixed tone — it takes whatever
-   signal colour the box itself is using. */
-.insight-toggle-btn {
-  position: absolute;
-  top: 50%;
-  right: 0;
-  transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--line-hairline);
-  background: none;
-  padding: 0;
-  margin: 0;
-  cursor: pointer;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1;
-  transition: border-color var(--duration-fast) var(--ease-standard);
-}
-.insight-toggle-btn::before {
-  content: '';
-  position: absolute;
-  inset: -11px;
-}
-.insight-toggle-btn:hover {
-  border-color: var(--line-emphasis);
-}
-
-/* Learn's TierToggle buttons (Learn.jsx) — the tap-target gap
-   RESPONSIVE_AUDIT.md's Learn survey found and left open: at landscape
-   phone width (852x393, a genuine touch device by this project's own
-   dual-axis compact-viewport definition) the "Beginner/Retail/Expert
-   Investor" labels fit on one line, so the button's own rendered height
-   collapses to its natural ~31px — under the 44px WCAG minimum. Portrait
-   phone widths (320-393px) happen to already clear 44px (measured ~46px),
-   but only because the two-word labels wrap to two lines there — an
-   accident of content width, not a deliberate design, and not something
-   to rely on for the landscape case where they don't wrap.
-
-   Fixed with the same ::before{inset} zero-layout-footprint pattern as
-   .insight-toggle-btn above and landing's own tap-target.css, not
-   min-height: a min-height would change the button's own rendered box at
-   every width — including portrait's already-sufficient 46px and
-   desktop's 31px, both correct as drawn today — where the actual
-   requirement is only that the TAPPABLE area reaches 44px, not that the
-   visible pill grows or shrinks anywhere.
-
-   Vertical-only, not a uniform inset: TierToggle's own rendered WIDTH
-   already clears 44px at every measured viewport (86px is the narrowest
-   button, at 320px) — extending horizontally would add nothing toward
-   compliance while bringing each button's invisible zone closer to its
-   neighbour's, for no benefit. Only height is short, and only in the
-   1-line case (852x393 landscape, and desktop, both measured at 31px).
-   -6.5px top and bottom is exact, not rounded up: 31px + 6.5*2 = 44px
-   precisely, the same "reach exactly 44, not just approximately" standard
-   landing's own tap-target.css already set for NavLink/FooterLink. At the
-   2-line portrait case (46px) the identical rule simply overshoots to
-   59px, which costs nothing — the same reasoning that lets
-   .chart-expand-btn's own ::before apply unconditionally rather than
-   being viewport-gated.
-
-   Neighbours checked, not assumed clear, per landing's own precedent for
-   this pattern: horizontally, adjacent buttons are unaffected regardless
-   of the vertical extension, since left:0/right:0 never reaches past each
-   button's own visible edges — three separate vertical strips, never
-   touching, so no per-side halving (NavLink/FooterLink's own fix for a
-   real horizontal conflict) is needed here. Vertically, the extension
-   lands inside the TierToggle container's own 4px padding (Learn.jsx) plus
-   a few px into the sticky wrapper's own padding (2px top, 10px bottom) —
-   confirmed nothing interactive occupies that space at any viewport,
-   sticky-stuck state included (the only thing above is a plain
-   informational banner, the only thing below is a plain section label), so
-   there's no tap ambiguity even though the zone technically crosses the
-   wrapper's own edge by a px or two. */
-.tier-toggle-btn {
-  position: relative;
-}
-.tier-toggle-btn::before {
-  content: '';
-  position: absolute;
-  inset: -6.5px 0;
-}
-
-/* Shared grain texture — one definition, reused via .grain-canvas (page
-   background, ~7% opacity) and .grain-surface (sidebar/cards, ~4% opacity).
-   Each is a ::before on the surface itself rather than one global layer,
-   since opaque components would otherwise fully occlude a shared
-   canvas-level layer — see DESIGN.md "Surface Texture". Host element
-   needs position: relative.
-
-   z-index MUST be >= 1 here, not -1 or 0. The host (.grain-canvas / .card
-   / etc.) is position:relative with no z-index of its own, so it never
-   establishes a local stacking context — at z-index -1 or 0 the pseudo
-   loses the resulting paint-order tiebreak against the host's own box and
-   renders completely invisible, even though getComputedStyle reports
-   every property (opacity, background-image, position) as correct. This
-   is a measured browser paint-order effect, not something derivable from
-   the CSS spec alone, and it does not show up by inspecting computed
-   styles — it only shows up by measuring actual rendered pixels. If you
-   touch this value, verify with rendered pixels again, not just
-   getComputedStyle. Confirmed safe at z-index 1 despite tying with the
-   app's own zIndex:1 content wrapper (App.jsx): this pseudo is still
-   painted before that wrapper in DOM/tree order, so it stays visually
-   behind every card, the sidebar, and all interactive elements.
-
-   Pre-rendered 64x64 grayscale PNG noise tile, base64-encoded (~4.2KB), in
-   place of an feTurbulence SVG filter — see src/assets/generate_grain.py
-   for the generator. Rendering feTurbulence live is comparatively expensive
-   per-surface and its output can vary subtly across browser/GPU rasterizers;
-   a static bitmap tile is cheap, deterministic, and pixel-identical
-   everywhere it's rendered. */
-.grain-canvas, .grain-surface, .card, .card-light { position: relative; }
-.grain-canvas::before, .grain-surface::before, .card::before, .card-light::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAAAAACPAi4CAAAQS0lEQVR42gFAEL/vAKVNyhglMLsdbRMs3tYjey7ZHj9yH8sZcRdElNZJPJ1cNGC+MSAeaf7aoO7ouZl/XHwpmf2v5ZMlPNZUr0361xQBJ3kOBUvrOgxbaC/+f0atNOxa4cmh5cEiUSSvPE39NisskOjBuJayRuMLtNfdMPMpAY/yZSkKckiM5+ad287fAwKlKYdDzzY+8+DvMhkQNqM7nCjOWM4vxC4SHnh0c3P7xaAS0p0DWCGzPpCVHI/xwCK3f8P4MOKmKI29KjRLE+5DAkLGvI6WkYOQUEgd/MbWMKwbxEbojMF9euVDoexs8dH/2DSyLPjanmdVoKjmir/6nBlZqBdYDsQjGCy3Yt0j/9wA10JNCeFdAkxYSPI9H6b3Nh1/YY0VMucOIOKmZo3n9H6EZ+VG1T7I4qEle9slbJs+T7tJgUbvcDDL+VNyUtzOrQIAImmaTl4HYZKZF4eK8SkDWLbK+nbidXwi9t5pvxazrwq2eJNQS0BL5AX2R2LSTcdeGkDB0IvIIrsgCfVNwJvnAg331A7axQlaH4DquTufvcRUaEPuJFHrRW9DvjjYhTUmjg5mt1cND77ZJhjCekjSo/ioiFxZPCWuJarOjO/KFm4ALoctScwVyQuZm3crT8em/UyRShbbRwh1Kw8VRLg1wOcZCX36hwHpIy8h8oEmh3hpduv8wyf1kxdlJ0upgptEBgD2H/iJMm/6lJLt7u48Zp8r8giU6ifmicZrayYuSIa4Q485unb++MkMUQH75s+aSNWwwKE9qQCmrcs9ZAaUgb4hAcn+YJEjsYx3peZ4ujMJV8LAXhwzvpzB8LkUYExmISgWmuPb4QjqA0qrIF3SdBj91ESUcnfDPPRtGxqyK1Z/ddcBvMjjo8nxD5hVyiNy4I8qiC7BW/VFCBj5wmw2z8kZCAYloyf2mrg73f7qs0Hp7EA3nIimP19a+fJ1yWS/7Y4FlQIvCjpyILSroxITb+xkcR/pFUVPPrAwLdA4rolVKqMoadiesH73t/84SgATNF74laU3LtrtLQ+i9oX8A2EuOSO6Aai5/ZEhjyL+6jl04conZ5qKJGgrWPToP0/t2XJaJn5DFTgdw6xRRaxR3DP/ZOC9jQzSIGtwHOsLaSDra7+9+9cBgFwgR7tfp5eyKy/8SM5vPWOJLVJR8OWwrIhb72OkP8emKOV0H82RFo3GWAD5+jXEA+B7nuEe+9ZC0Ed6qbb9+QAz7RI0AvN25b8Ulnc9GWFjJr5b5YUDNrNvE7yuSBZoghNoBafRvl6fJ2gQ/fcg0DPKTy5Ty4rRkZ3VGp+21NUJALpkyM9oA95Q2Douz7rrU0IHGkjLLb1XSrKRUlciN8T7ZZpAFvehG8YsUnHPZPJdbxXMUMS3P0x+YhUTpTzH6ZwB18biWu71KPx7sPb59IpsBnGX2mrsH3Yl33O0MgAu6HaI86aEyBQXK+C4mMEdsJLO0FTnXWA5c3Uc8yobVFP4cQFSPBkZljGz3qAvTkxI9ck5/I5u8YC5k+W+f+odAmARYNtISfjlXiu3eqP0EOa05puAvGHHqiRTOF7zw3XQmkvvAvj8JsevlXnLRJgff01hhQ+jL5l0DCTv7rvPU7v+IIinqG/jCjQRpF//HnpbEooQUGQWDO1TB3AUBUFx6wXBMacBqNJILgESCtKYJs9cXzDzxv0s/RxemMYBBjHPDfUKmay7o3JI6//R2AAbZ2E/EO82Lg0JLK2FqdANiKToT6B8xAAP3zKx8BhuLpNX3wBnkxsCsvsw+179sYVRkW12/1Q4Kfs1p7Ywzcos2Ay+aZuG21fCd+tAEbKnT+alVu3gg3ZAA6Qn6s3fSssRDT3v+Rwi/1OZvfLNY23MMiNK5+OG8VgNFHBHo7ETnUk2j+QrQFgOcwjOxQIJcBYKwp2Smx6pHXgA9+kK0V2nBcf6NhOAb1JmsjPpaPMIva/S6WteyD62HIGMw8wfBibW17SHN3KbzXDI7GxUQiNi8HNKtNPvlkDwtQB1iMCB2l/2AY+3fZqk9fjbK7lOm8UdK6ZHsAcFaySWgDNJd1/nsU5qzlUumGX9bSjgOzyH1ndH8vwd9+9J+37/AFQDUqTv/pfuv9rWJly4DgoXqTD3+EkRbdRArTC7rvJrkd6v2IAalJW1/M6qi7Bo/DypYqKZQSwUzM8ZzJk3AxcAYfMewEsqbBTqWTNcEtczBrxHnoSaXtcRowrcG/4UPNfP5CIHxk/z0zQq8WxNB9oCBD4tbz5C8QmNfOZfGbtKKwQ1DM2Xz/aZGh0hn9hDfcYl5XUkEGX1ZKiayxiq6XcfvvqQi12HUeirjAbPC5qqJqTiA094135XQv+DsszfyxwtBAgerWznGYKmJkHugVd3i4ZQc/kMDdot22bi+YcymObDd58vIgIDNKHPeybh8ZDc4QpLV7Nf78uauV1l/xYM96wCTNxW3dSsf96MARQ9boY51H3xsxdS77KEy0BO58yMBqZiI0jIVh10F7C1xrHu6Q3EdxUyLg3uFBLhiHCb/QzW8AS70tRHgI4myKw/Hu37+8te/Kz3in15FKoBBBtrRw6Y6YXUv56rRuTznqi7/9vmGlp/LnnmuNo+iJsckpqtJi29AW8ez+oWGeQLxATRj80Q3Rw7yp4cr0yV+uVsMtnKI1BE9+BcV0FrRLQuQBl5xycfXHaixucpN8ZysUXr+N9r4Y8ACTFjhQnteuM0szBbF4s/7vyPOD4+z0Z0dEvsy1QJx9cSyhq5rc17q9+kzRumS7R/2AW6N18jpt1mCnNH18voFwIL4CUGCUYGW9IrSbl8rl3DWa7mS+0fBW3L+KoFP4O1VYEeVwy67nDwFUzR9NZfveHsxUx99Ff/yZWAHifAUiM6BA6QLz60G9S3bXGGMwgOyybbw5a4qEbO8f2/zXyJuryWJQIi7y753SmwX/wkIbbtPYaVu7XaVvzWq95yKwgLeHsAmZ/f3MfttxSz5wUidTLRv81OYNf5zeGvL1e5orsmn1k4lq/XUJRqYNNdHja0FdIFAZ0Cm8syBw9kWf6ISWXSPgSxBpfYJfMx5/TtGuQw1Kg8zgiwKKrukrO330URVaRMyzrk6cPGAQdJMOayO6voJXdLqtHLAcYTbbAsWWA6nTGRBIDvgZ0a5iMmHpmUyiEYdqIj7M8yfX787ZXHJTUad8wNX9dr+Pxh8aqVCs3Zc0ZjXNsN+86i/iMOmUk86GjAzcYCrOsmjF0OykHix3r2zd/d/wZVDjL/TmFsOJHdiPWM0kPjRH7WAkUPqrrp/Sdof4++n/YwFp500q/NB87eMUx3EQQ6fKn0qNafhHcJDzk0Tg+xuWa2b8z6acr6a0rLMgV7ODinC2/+CazvkWFv5vWGZwvhflj5ah1p0QLxskHs3ntxBOs4Y2Z0VCT0CgwLrTu7ru71mDIkArCn5BziQ02zXGTu3uIeFf6+gJTZG6PeagkbnHrKH0dZeBgRiQ9+mLBYj9sA/1CZKUh0U0bizS0U4fVhb74BENlJkSQc160g4ARaVMGXAuKyZPArpevbT80pHqmY17z2RpmvDmBx5StLvtW4ewLieuwRLOgU84+0A0yfBRN7tTgZ99xQIB5dPqh3XpnbhSgb7ce0zupighBKcBy8g89j+WB1FVZ03gnZi69Y33s7BMaS2GsGQa2rJte5qu8+7RDrE1vyJJ9FWiQho/ai/uHjZ0D5etgntKyxSw8xMWnqBRwDmbpGwe8eYzFMsF5WdTUBFzP/QjnHlWYwkcofNnRYh9fpz9x3EwvENhzcc475UcbA/Dqb+CSa5ecV5tC8yyhRA+QtdzzHM0AZO8clR9artgOCGKUJ/e++J4add9wqfTLtmPfTCsRFkqEG822TZhPz93y2+h7hvMQ5uSNDAfKba71ND3W0DujapPHMuZyP4ioYAwhBGyBuWpFiDgy9yhirv3yR0EJ/taAbG88UJgNyueLS3zC7TmLfEGRyofFV73Ubtvx1VxwdMPvSUZVdhLHcDrYAptmOmP9uUPSIRZmQLakC+H9So+dsGmu4F+Bd3keYDDlNBESaTbQxVu3LLtSty6sQeGcHE0V23DUKGKIhOD35RQI1KM3aTMtlCp9t1eL44lgPCDeAL/j+ZQFxJUk3ofidmTzIlAiJEBxw2AYbLs23Fmvt1CX+1FnKrZfRXtG4cskzAua0xVc9a290YNSEQM/m7hoz3zOlFkB+MtIR/q7RS5X/xbTokuTyTSFou4GSarclefQR1zGiK9PbDdqBF3ZRwqUBW0HwGd35DFlOzjE62pe8KljM3vtagjkMpzHGS30gXGJIQHwEvN4HCyoPKrUA8/UeaMfA6jBKv3LwZ0eCEx0lUQMBDKmh8Kdr6JoqQkWBNX1+okDeIk/Aa/Ab5qwoU+/4bj5bfjnAIhqq3BP0g+cbJAueh+CqOYORee1aM3UvxzMHBDj6wecUajuv7sJhs5sIKRU3TatyJQtO693KwkI3x+u7m2lF93aeJ9E8k7LhLI9Q5l6y4Cnf9ge+jcTdHdmIXxIA3KrNOhO0PmsllPqyCf4vZviPmy1nR/CKdJkQMwCwY02ZGViqs+b2fqi6WziYI+gwOVLJ7BIRFDHTQ9S0J79TuAPoriyR68fgKtvU4qUsWPTEDFW4/rhVAsMlOfn0WuXCyeb0wZnmf8bkDG+kQYhof/U9F9xrZd6QxJNCuBVOdK2LAQWdMP5AHVDOCvhjlyH9Czl53/Qe66p7/UW0ohddg6GpAkc/F4DTZorn1KLnX/UE64WPgx2vAuUTDV1IOS3CZpcA+gg489bSmepKq20qtcnuEJWrLYpf4tB7PW4VwF7HiqpNuVVys8md/6NgU8gEAFk1feiAtDPARYHVJqnjiJe5nALGFscJ5DeEUnc6MiM1SLjnsVhdvwE1+N1SDYBNeQmhGK//OTOfNHuypAbMi5lXRuYb3DirWN6u5M+6JVT9IhAHAcUsl7EvfuuAUHU3QWLiVWU88RHJq0ZiIA+HGQPP9acOomVltwbikvvlHvw3rQes6orAsSlAdLJP33dl8Z8ftwoDD8m+VJVIydFSH7YzsNNSmzxwP2YA6hQZv5x4ZdeaxIajyXKxyj/87srPz9xxEfC+GUsxiibXuZ9hMpx8egMLvgH0UJgMAHlNs9iVhjzTxOHYhf8j4DB0/RiVtGwxgS6eThTnmeFDXCI42Ux7hxhsNwcygvdQTvZJR6RKy4pYLFHlAFLfREYGOG3CDgQs7RZoJKWt7PhpA3xotcM1MkBm4enhIhvwVsx68PFIPP7DIHp1AshyE3wwZgAT7hjNe3AW04YAFU7vCfU1MV9JU6U2wwEkDysnG5TqywNqDF/qaj5q2zgstDAsejMtvIyanpdL/KtiAygmFjptxenQaygLHg9F3AEcQDpMoMI9GBlcmB1tI49xn7Tm84fNN6TIQPJYejV5KuPdjjnTD2UerGgar2JTXT8DJHN/V2AehnU8N7cv1YsgAWsZxNv/ptOM+QLlHpRtIvHDkFp12E8ZLweHi027xPbEpretwzRJ+ON3XMQII0/n1rsyrTvsp76rRa0CdnCCuXMAsPTy/Y65bgAAAABJRU5ErkJggg==");
-  background-repeat: repeat;
-  background-size: var(--grain-tile-size) var(--grain-tile-size);
-}
-.grain-canvas::before  { opacity: var(--grain-opacity-canvas); }
-.grain-surface::before,
-.card::before, .card-light::before { opacity: var(--grain-opacity-surface); }
-
-/* Vignette — fixed, full-viewport, sits beneath the grain + all components.
-   See --vignette-* tokens above. Add this class once to the app shell root. */
-.vignette-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: radial-gradient(var(--vignette-shape) at var(--vignette-position), var(--vignette-center) 0%, var(--vignette-edge) var(--vignette-stop));
-}
-
-.card {
-  background: rgba(var(--surface-card-rgb), 0.9);
-  border: 1px solid var(--line-hairline);
-  border-top-color: var(--line-hairline-top);
-}
-
-.card-light {
-  background: rgba(var(--surface-card-rgb), 0.9);
-  border: 1px solid var(--line-hairline);
-  border-top-color: var(--line-hairline-top);
-}
-
-.mono {
-  font-family: var(--font-mono);
-}
-
-.positive { color: var(--signal-positive); }
-.negative { color: var(--signal-negative); }
-.warning  { color: var(--signal-caution); }
-
-input, select {
-  background: var(--surface-elevated);
-  border: 1px solid var(--line-hairline);
-  color: var(--text-primary);
-  font-family: var(--font-primary);
-  padding: 10px 12px;
-  font-size: 13px;
-  outline: none;
-  width: 100%;
-}
-input:focus, select:focus {
-  border-color: var(--signal-positive);
-}
-
-input[type="range"] {
-  -webkit-appearance: none;
-  background: var(--surface-elevated);
-  height: 4px;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-}
-input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  background: var(--signal-positive);
-  cursor: pointer;
-}
-
-button {
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  border: none;
-  outline: none;
-}
-
-.btn-primary {
-  background: var(--accent);
-  color: var(--card);
-  border-radius: var(--radius-sm);
-  padding: 10px 20px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  transition: opacity 0.15s;
-  width: 100%;
-}
-.btn-primary:hover { opacity: 0.88; }
-.btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
-
-.tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 3px 8px;
-  border-radius: 4px;
-}
 
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
 }
-.fade-up { animation: fadeUp 0.3s ease forwards; }
-
+@keyframes fadeIn {
+  from { opacity: 0; }
+}
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
 .spin { animation: spin 0.8s linear infinite; }
+
+/* ── App globals ────────────────────────────────────────────────────────── */
+html[data-surface="app"] { line-height: 1.5; color-scheme: dark; }
+html[data-surface="app"],
+html[data-surface="app"] body,
+html[data-surface="app"] #root { height: 100%; width: 100%; overflow: hidden; }
+
+html[data-surface="app"] body {
+  background: var(--atmosphere), var(--bg);
+  background-attachment: fixed;
+  color: var(--text-1);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 400;
+  /* Only the weights in DESIGN.md are loaded. Without this the browser fakes a
+     bold for the 600/700 the older tabs still ask for. */
+  font-synthesis-weight: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+html[data-surface="app"] * { scrollbar-width: thin; scrollbar-color: var(--surface-4) transparent; }
+
+:where(html[data-surface="app"]) button {
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: inherit;
+  border: none;
+  border-radius: var(--r-input);
+}
+:where(html[data-surface="app"]) button:disabled { cursor: not-allowed; }
+
+html[data-surface="app"] :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Panels that only take focus so a dialog can trap it. */
+html[data-surface="app"] [tabindex="-1"]:focus-visible { outline: none; }
+
+:where(html[data-surface="app"]) :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  background: var(--surface-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-input);
+  color: var(--text-1);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 400;
+}
+:where(html[data-surface="app"]) :is(input, textarea)::placeholder { color: var(--text-3); opacity: 1; }
+:where(html[data-surface="app"]) select {
+  appearance: none;
+  padding-right: 32px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  /* Chevron, 1.5 stroke, --text-3. A data URI can't read a custom property. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23A79A8D' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+}
+:where(html[data-surface="app"]) select option { background: var(--surface-4); color: var(--text-1); }
+:where(html[data-surface="app"]) input[type="number"] { appearance: textfield; }
+:where(html[data-surface="app"]) input[type="number"]::-webkit-inner-spin-button { appearance: none; margin: 0; }
+html[data-surface="app"] input[type="range"] {
+  display: block;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  html[data-surface="app"] input[type="range"] { height: 40px; }
+}
+
+/* ── Type roles ─────────────────────────────────────────────────────────── */
+.label {
+  font-family: var(--font-label);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.label-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.heading {
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 300;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--text-1);
+}
+.num {
+  min-width: 0;
+  font-family: var(--font-num);
+  font-feature-settings: "tnum", "zero";
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.unit { color: var(--text-3); }
+
+/* ── Surfaces ───────────────────────────────────────────────────────────── */
+:where(html[data-surface="app"]) .card {
+  min-width: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--line-1);
+  border-top-color: var(--line-top);
+  border-radius: var(--r-card);
+  padding: 20px 22px;
+}
+
+.popover {
+  max-width: 280px;
+  padding: 10px 12px;
+  background: var(--surface-4);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-2);
+  animation: fadeIn var(--dur-fast) linear;
+}
+.chart-tooltip-title { margin-bottom: 4px; font-size: 11px; color: var(--text-3); }
+.chart-tooltip-row { display: flex; align-items: center; gap: 8px; line-height: 1.7; white-space: nowrap; }
+.chart-tooltip-row .num { margin-left: auto; padding-left: 14px; font-size: 12px; font-weight: 500; color: var(--text-1); }
+.marker { display: inline-block; flex: none; width: 6px; height: 6px; background: currentColor; }
+
+.pill {
+  padding: 4px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  background: rgb(246 241 234 / 0.04);
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.skeleton { display: block; border-radius: 6px; background: var(--surface-3); }
+
+/* ── Buttons ────────────────────────────────────────────────────────────── */
+:where(html[data-surface="app"]) .btn-primary {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: var(--r-section);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: var(--font-label);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  transition: background var(--dur-fast) var(--ease);
+}
+:where(html[data-surface="app"]) .btn-primary:not(:disabled):hover { background: var(--accent-hover); }
+:where(html[data-surface="app"]) .btn-primary:disabled { opacity: 0.55; }
+
+.btn-outline, .btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-section);
+  background: transparent;
+  color: var(--accent);
+  font-family: var(--font-label);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.btn-outline:hover { background: var(--accent-wash); color: var(--accent-hover); }
+.btn-quiet { border-color: var(--line-2); color: var(--text-2); }
+.btn-quiet:hover { background: var(--surface-3); color: var(--text-1); }
+.btn-dashed {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px dashed var(--accent-line);
+  border-radius: var(--r-input);
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-size: 12px;
+  transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.btn-dashed:hover { border-color: var(--accent); color: var(--accent-hover); }
+.btn-text { padding: 0; background: none; color: var(--accent); }
+.btn-text:hover { color: var(--accent-hover); }
+
+/* Small icon button: 24px to look at, a 46px square to hit. */
+.btn-icon, .chart-expand-btn, .insight-toggle-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-seg);
+  background: none;
+  color: var(--text-3);
+  transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.btn-icon::before, .chart-expand-btn::before, .insight-toggle-btn::before { content: ''; position: absolute; inset: -11px; }
+.btn-icon:hover, .chart-expand-btn:hover, .insight-toggle-btn:hover { border-color: var(--line-strong); color: var(--text-1); }
+
+/* Clickable ticker: opens the stock drawer. */
+.ticker-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 0;
+  border-radius: 3px;
+  background: none;
+  font-family: var(--font-num);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-1);
+  white-space: nowrap;
+  text-decoration: underline dashed var(--accent-line);
+  text-underline-offset: 4px;
+  transition: color var(--dur-fast) var(--ease);
+}
+.ticker-link::before { content: ''; position: absolute; inset: -11px -6px; }
+.ticker-link svg { color: var(--accent); }
+.ticker-link:hover { color: var(--accent); }
+
+/* Icon swap: two icons stacked in one box. */
+.icon-swap { position: relative; display: inline-block; flex: none; width: 16px; height: 16px; }
+.icon-swap > svg {
+  position: absolute;
+  inset: 0;
+  transition: opacity var(--dur) var(--ease), filter var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.icon-swap > svg[data-off] { opacity: 0; filter: blur(4px); transform: scale(0.6); }
+
+/* ── Segmented control ──────────────────────────────────────────────────── */
+.segmented {
+  display: grid;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-input);
+  background: var(--surface-1);
+}
+.segmented > button {
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: var(--r-seg);
+  background: transparent;
+  font-size: 12px;
+  color: var(--text-3);
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.segmented > button:hover { color: var(--text-1); }
+.segmented > button[aria-pressed="true"] {
+  background: var(--surface-4);
+  color: var(--text-1);
+  box-shadow: inset 0 1px 0 rgb(246 241 234 / 0.08);
+}
+.segmented--num > button { font-family: var(--font-num); font-size: 11px; }
+.segmented--compact { display: inline-grid; }
+.segmented--compact > button { min-height: 28px; padding: 0 10px; font-size: 11px; }
+@media (pointer: coarse) {
+  .segmented > button, .segmented--compact > button { min-height: 40px; }
+}
+
+/* ── App frame ──────────────────────────────────────────────────────────── */
+/* A fixed-height frame with scrolling inside it, so tabs whose charts fill the
+   screen have a definite height to fill. dvh, never vh. */
+.app-shell {
+  position: relative;
+  display: flex;
+  gap: var(--frame);
+  height: 100dvh;
+  padding: var(--frame);
+  overflow: hidden;
+}
+.app-column { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--frame); }
+/* Padding pulled back by the margin: room for focus outlines that the overflow
+   clip would otherwise cut. */
+.app-main { flex: 1; min-height: 0; margin: -4px; padding: 4px; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
+.app-main > * { flex: none; }
+.app-main > .tab-panel { flex: 1; min-height: 0; animation: fadeUp var(--dur-slow) var(--ease) backwards; }
+
+.app-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 18px;
+  flex: none;
+  padding: 8px 8px 0;
+  border-top: 1px solid var(--line-1);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-4);
+}
+.app-footer-links { display: flex; gap: 18px; }
+.app-footer a, .footer-feedback-link { position: relative; color: inherit; transition: color var(--dur-fast) var(--ease); }
+.app-footer a::before, .footer-feedback-link::before { content: ''; position: absolute; inset: -11px -6px; }
+.app-footer a:hover, .footer-feedback-link:hover { color: var(--text-2); }
+.footer-feedback-link { padding: 0; background: none; font-size: inherit; font-weight: 400; }
+
+/* ── Tab bar ────────────────────────────────────────────────────────────── */
+.app-header { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; }
+.tab-bar {
+  flex: 1;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  background: var(--surface-1);
+}
+.tab-bar-scroll {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border-radius: var(--r-control);
+}
+html[data-surface="app"] .tab-bar-scroll { scrollbar-width: none; }
+.tab-bar-scroll::-webkit-scrollbar { display: none; }
+/* Fade only the side that has more to scroll to (useEdgeFade.js), so the tab at
+   either end of the row is never dimmed. */
+.tab-bar-scroll[data-fade="end"]   { mask: linear-gradient(90deg, black 85%, transparent); }
+.tab-bar-scroll[data-fade="start"] { mask: linear-gradient(90deg, transparent, black 15%); }
+.tab-bar-scroll[data-fade="both"]  { mask: linear-gradient(90deg, transparent, black 15% 85%, transparent); }
+.app-tab-btn {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--r-control);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-3);
+  white-space: nowrap;
+  transition: background var(--dur) var(--ease), color var(--dur-fast) var(--ease);
+}
+html[data-surface="app"] .app-tab-btn:focus-visible { outline-offset: -2px; }
+.app-tab-btn:hover { color: var(--text-1); }
+.app-tab-btn[aria-current="page"] {
+  background: var(--surface-4);
+  color: var(--text-1);
+  box-shadow: inset 0 1px 0 rgb(246 241 234 / 0.08);
+}
+.app-tab-btn[aria-disabled="true"] { color: var(--text-3); opacity: 0.5; cursor: not-allowed; }
+.tab-underline {
+  position: absolute;
+  left: 0;
+  bottom: 5px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--gradient-underline);
+  pointer-events: none;
+  transition: transform var(--dur) var(--ease), width var(--dur) var(--ease);
+}
+
+.header-account-actions, .header-export-actions { display: flex; align-items: center; gap: 8px; }
+.app-header .btn-outline, .app-header .btn-quiet { min-height: 50px; }
+.sidebar-hamburger, .header-account-indicator, .header-feedback-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 50px;
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  background: var(--surface-1);
+  color: var(--text-2);
+}
+.header-account-indicator, .header-feedback-btn { display: none; }
+.header-account-indicator[data-signed-in] { color: var(--accent); }
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-control);
+  background: var(--surface-3);
+  font-family: var(--font-label);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-1);
+}
+
+.export-menu { position: relative; display: flex; }
+.export-menu-panel {
+  z-index: 500;
+  min-width: 190px;
+  padding: 4px;
+  background: var(--surface-4);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  animation: fadeIn var(--dur-fast) linear;
+}
+.export-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  text-align: left;
+  white-space: nowrap;
+}
+.export-menu-item:hover, .export-menu-item:focus-visible { background: rgb(246 241 234 / 0.06); color: var(--text-1); }
+
+/* ── Sidebar ────────────────────────────────────────────────────────────── */
+/* Off-canvas drawer below 1024px, a resizable column from there up. */
+aside.sidebar-shell {
+  position: fixed;
+  inset: 8px auto 8px 8px;
+  z-index: 550;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(320px, calc(100vw - 40px));
+  padding: 6px;
+  background: var(--surface-1);
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-shell);
+  transform: translateX(calc(-100% - 16px));
+  visibility: hidden;
+  transition: transform var(--dur) var(--ease), visibility 0s var(--dur);
+}
+aside.sidebar-shell.sidebar-open { transform: none; visibility: visible; transition-delay: 0s; }
+.sidebar-brand { display: flex; align-items: center; gap: 10px; flex: none; padding: 12px 14px 10px; }
+.sidebar-brand a { display: flex; align-items: center; gap: 10px; min-width: 0; transition: color var(--dur-fast) var(--ease); }
+.sidebar-brand a:hover { color: var(--accent-hover); }
+.sidebar-brand .heading { color: inherit; line-height: 1; }
+.sidebar-brand .label { margin-left: auto; flex: none; }
+.sidebar-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--r-section);
+}
+.sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  flex: none;
+  min-width: 0;
+  padding: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-1);
+  border-top-color: var(--line-top);
+  border-radius: var(--r-section);
+}
+.field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.field-hint { font-size: 11px; line-height: 1.45; color: var(--text-3); }
+.sidebar-actions, .sidebar-export-actions { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.sidebar-account-actions { display: none; }
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  background: rgb(0 0 0 / 0.55);
+  animation: fadeIn var(--dur) linear;
+}
+.sidebar-resize-handle {
+  position: absolute;
+  top: 22px;
+  bottom: 22px;
+  right: -9px;
+  width: 6px;
+  border-radius: 3px;
+  cursor: col-resize;
+  transition: background var(--dur-fast) var(--ease);
+}
+.sidebar-resize-handle:hover { background: var(--accent-line); }
+@media (pointer: coarse), (max-width: 1023px) {
+  .sidebar-resize-handle { display: none; }
+}
+@media (max-width: 1023px) {
+  .header-export-actions { display: none; }
+}
+@media (min-width: 1024px) {
+  aside.sidebar-shell {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+    flex: none;
+    width: var(--sidebar-width);
+    transform: none;
+    visibility: visible;
+    transition: none;
+  }
+  .sidebar-hamburger, .sidebar-backdrop, .sidebar-export-actions { display: none; }
+}
+
+html[data-surface="app"] .run-btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; }
+
+.money-input { display: flex; align-items: center; padding-left: 12px; background: var(--surface-3); border: 1px solid var(--line-2); border-radius: var(--r-input); }
+.money-input > span { font-family: var(--font-num); font-size: 13px; color: var(--text-3); }
+html[data-surface="app"] .money-input > input { flex: 1; padding-left: 8px; border: 0; background: none; }
+html[data-surface="app"] .money-input > input:focus-visible { outline: none; }
+.money-input:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.weight-row { display: flex; flex-direction: column; gap: 6px; }
+.weight-row-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.weight-row-head .num { font-size: 12px; color: var(--text-2); }
+.weight-row-scale { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--text-3); }
+/* The last holding takes whatever is left, so it has a bar, not a slider. */
+.weight-auto { display: flex; align-items: center; height: 18px; }
+.weight-auto::before {
+  content: '';
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--text-4) var(--fill), var(--surface-4) var(--fill));
+}
+
+.saved-portfolio {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--surface-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-input);
+  transition: border-color var(--dur-fast) var(--ease);
+}
+.saved-portfolio:hover { border-color: var(--line-strong); }
+.saved-portfolio-load { flex: 1; min-width: 0; padding: 0; background: none; border-radius: 4px; text-align: left; }
+.saved-portfolio-load::before { content: ''; position: absolute; inset: 0; }
+.saved-portfolio > :not(.saved-portfolio-load) { position: relative; }
+
+/* ── Metric cards ───────────────────────────────────────────────────────── */
+.metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr)); gap: 10px; }
+.metric {
+  min-width: 0;
+  padding: 5px;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-metric);
+  background: rgb(246 241 234 / 0.025);
+}
+.metric-inner {
+  container-type: inline-size;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+  padding: 14px 16px;
+  border-top: 1px solid var(--line-top);
+  border-radius: 13px;
+  background: var(--surface-2);
+}
+.metric-inner > * { min-width: 0; }
+.metric-value {
+  overflow: hidden;
+  font-family: var(--font-num);
+  font-feature-settings: "tnum", "zero";
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(18px, 13cqi, 32px);
+  font-weight: 300;
+  line-height: 1.2;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+  color: var(--text-1);
+}
+.metric-value.sm { font-size: clamp(15px, 9cqi, 20px); font-weight: 400; line-height: 1.3; letter-spacing: -0.04em; }
+.metric-value[data-tone="loss"] { color: var(--loss); }
+.metric-value[data-tone="caution"] { color: var(--caution); }
+/* Always two lines tall, so cards in a row line up whatever their sub says and
+   don't change size between loading, empty and loaded. */
+.metric-sub {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-height: 2lh;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-3);
+}
+
+/* ── Insight box ────────────────────────────────────────────────────────── */
+.insight { padding: 12px 16px; border: 1px solid var(--line-2); border-radius: 12px; background: rgb(246 241 234 / 0.03); }
+.insight[data-tone="caution"] { background: var(--caution-wash); border-color: var(--caution-line); }
+.insight[data-tone="loss"]    { background: rgb(224 85 90 / 0.08); border-color: rgb(224 85 90 / 0.22); }
+.insight[data-tone="accent"]  { background: var(--accent-wash); border-color: rgb(79 216 160 / 0.18); }
+.insight-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.insight[data-tone="caution"] .label { color: var(--caution); }
+.insight[data-tone="loss"] .label    { color: var(--loss); }
+.insight[data-tone="accent"] .label  { color: var(--accent); }
+.insight-body { max-width: 68ch; margin-top: 6px; font-size: 13px; line-height: 1.55; color: var(--text-2); }
+.insight-body strong { font-weight: 500; color: var(--text-1); }
+
+.notice { padding: 12px 16px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface-2); font-size: 13px; color: var(--text-2); }
+
+/* ── Before the first run ───────────────────────────────────────────────── */
+.start { display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px 8px; overflow-y: auto; text-align: center; }
+.start p { max-width: 46ch; font-size: 14px; font-weight: 300; line-height: 1.6; color: var(--text-2); text-wrap: pretty; }
+.start .heading { font-size: 28px; }
+.start-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; list-style: none; }
+
+/* ── Dashboard ──────────────────────────────────────────────────────────── */
+.dashboard { height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.dashboard > * { flex: none; }
+.pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.rise { animation: fadeUp var(--dur-slow) var(--ease) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
+
+.hero { padding: 6px; border: 1px solid var(--line-1); border-radius: var(--r-hero); background: rgb(246 241 234 / 0.03); }
+.hero-panel { container-type: inline-size; position: relative; overflow: hidden; border-radius: 20px; background: var(--gradient-signature); }
+.hero-contours { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero-content {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  min-height: 290px;
+  padding: 34px 36px;
+}
+.hero-main { flex: 1 1 320px; min-width: 0; max-width: 560px; }
+.hero-main .label { color: rgb(246 241 234 / 0.75); }
+.hero-value {
+  margin-top: 12px;
+  font-size: clamp(48px, 12cqi, 92px);
+  font-weight: 200;
+  line-height: 0.95;
+  letter-spacing: -0.07em;
+  color: var(--text-1);
+}
+.hero-value .unit { margin-left: 0.06em; font-size: 0.6em; color: rgb(246 241 234 / 0.6); }
+.hero-main p { margin-top: 14px; max-width: 46ch; font-size: 17px; font-weight: 300; line-height: 1.5; color: rgb(246 241 234 / 0.84); text-wrap: pretty; }
+.hero-main p .num { font-weight: 400; letter-spacing: -0.04em; }
+.hero-facts {
+  flex: 0 1 250px;
+  min-width: min(230px, 100%);
+  padding: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: rgb(12 9 8 / 0.35);
+  backdrop-filter: blur(14px);
+}
+.hero-facts dl { display: grid; gap: 10px; padding: 14px 16px; border-radius: 10px; background: rgb(246 241 234 / 0.05); font-size: 12px; }
+.hero-facts dl > div { display: flex; justify-content: space-between; gap: 24px; min-width: 0; }
+.hero-facts dt { flex: none; color: rgb(246 241 234 / 0.78); }
+.hero-facts dd { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-1); }
+@container (max-width: 560px) {
+  .hero-content { gap: 20px; min-height: 0; padding: 24px 20px 20px; }
+  .hero-main { flex-basis: 100%; }
+  .hero-main p { font-size: 15px; }
+  .hero-facts { flex-basis: 100%; }
+}
+
+.dashboard-split { display: flex; flex-wrap: wrap; gap: 10px; }
+.dashboard-split__main { flex: 3 1 440px; min-width: 0; display: flex; }
+.dashboard-split__main > * { flex: 1; }
+.dashboard-split__side { flex: 1 1 250px; min-width: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.dashboard-split__side > * { flex: 1 1 240px; }
+@media (max-width: 520px) {
+  .dashboard-split__main { flex-basis: 100%; }
+}
+
+.chart-card { display: flex; flex-direction: column; gap: 14px; }
+.chart-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.chart-card-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-width: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11px; color: var(--text-3); }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.legend-line { flex: none; width: 18px; border-top: 2px solid currentColor; }
+.legend-line[data-dash] { border-top: 1.5px dashed currentColor; }
+/* Sized by min-height + flex, never by the text around it. The absolute child
+   gives Recharts a definite height to measure. */
+.chart-box { position: relative; flex: 1 1 auto; min-height: 240px; min-width: 0; overflow: hidden; }
+.chart-fill { position: absolute; inset: 0; }
+.chart-box--sm { min-height: 130px; }
+.chart-empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 0 12px; text-align: center; font-size: 12px; color: var(--text-3); }
+.chart-empty .num { font-size: 20px; color: var(--text-2); }
+.chart-area-fade { animation: fadeIn var(--dur-slow) var(--ease) var(--dur-draw) backwards; }
+
+.gauge { display: flex; flex-direction: column; gap: 10px; }
+.gauge svg { display: block; width: 100%; max-width: 230px; margin: 0 auto; }
+.gauge-verdict { text-align: center; }
+.verdict { font-family: var(--font-display); font-size: 28px; font-weight: 300; line-height: 1.2; letter-spacing: -0.02em; color: var(--text-1); }
+.gauge-verdict .num { margin-top: 4px; font-size: 11px; color: var(--text-3); }
+.worst-drop { font-size: 12px; color: var(--text-3); }
+.worst-drop .num { font-weight: 500; }
+
+.sector-rows { display: grid; gap: 10px; }
+.sector-row { display: grid; grid-template-columns: minmax(0, 220px) minmax(60px, 1fr) 44px; align-items: center; gap: 14px; font-size: 12px; color: var(--text-2); }
+.sector-row .num { text-align: right; color: var(--text-1); }
+.sector-bar { height: 6px; background: var(--surface-3); }
+.sector-bar > span { display: block; height: 100%; background: var(--text-2); }
+.sector-bar > span[data-kind="unavailable"] { background: var(--caution); }
+.sector-bar > span[data-kind="unclassified"] { background: var(--text-4); }
+@media (max-width: 520px) {
+  .sector-row { grid-template-columns: minmax(0, 1fr) 44px; gap: 4px 14px; }
+  .sector-bar { grid-row: 2; grid-column: 1 / -1; }
+}
+
+/* Rendered through a portal on document.body. */
+html[data-surface="app"] .card.chart-fullscreen-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  width: 100vw;
+  height: 100dvh;
+  min-height: 0;
+  border-radius: 0;
+  background: var(--surface-2);
+}
+
+/* ── Stock drawer ───────────────────────────────────────────────────────── */
+.drawer-backdrop { position: fixed; inset: 0; z-index: 599; background: rgb(0 0 0 / 0.45); transition: opacity var(--dur) var(--ease); }
+.drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 600;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(340px, 100vw);
+  padding: 6px;
+  overflow-y: auto;
+  background: var(--surface-1);
+  border-left: 1px solid var(--line-2);
+  border-radius: 20px 0 0 20px;
+  transition: transform var(--dur) var(--ease);
+}
+/* 20px shell, 6px padding. */
+.drawer .sidebar-section { gap: 10px; border-radius: 14px; }
+.drawer-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 6px 0; border-bottom: 1px solid var(--line-1); font-size: 12px; color: var(--text-3); }
+.drawer-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.drawer-row .num { font-weight: 500; color: var(--text-1); }
+
+/* ── Dialogs ────────────────────────────────────────────────────────────── */
+.dialog-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; padding: 16px; background: rgb(0 0 0 / 0.6); }
+.dialog { padding: 24px; background: var(--surface-2); border: 1px solid var(--line-2); border-top-color: var(--line-top); border-radius: var(--r-card); }
+
+/* ── Layout classes for tabs that haven't been rebuilt yet ───────────────
+   Carried over from v1. Grid templates live here rather than inline so the
+   compact-viewport block below can override them. */
+.montecarlo-metrics-row > * { flex: 1 1 150px; min-width: 0; }
+.frontier-bottom-row > *    { flex: 1 1 260px; min-width: 0; }
+.return-histogram-stats-row > * { flex: 1 1 88px; min-width: 0; }
+.backtest-strategy-row > *  { flex: 1 1 150px; min-width: 0; }
+@media (max-width: 501px) {
+  /* Keeps the benchmark beside Your Portfolio when the row wraps to two. */
+  .backtest-strategy-row > *:nth-child(2) { order: 3; }
+  .backtest-strategy-row > *:nth-child(3) { order: 2; }
+}
+.backtest-chart-card, .montecarlo-chart-card, .frontier-chart-card, .frontier-canvas-wrapper { min-height: 0; }
+.ra-grid-2col, .compare-summary-row, .valuation-risk-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.ra-grid-3col { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.compare-ab-row { display: grid; grid-template-columns: 1fr 80px 1fr; grid-template-areas: "a label b"; }
+.compareb-config-row { grid-template-columns: 1fr 1fr 1fr auto; }
+.compareb-weight-row { grid-template-columns: repeat(var(--compareb-weight-cols, 1), minmax(0, 1fr)); }
+
+/* ── Compact viewport: a phone in either orientation ─────────────────────
+   Same condition as COMPACT_VIEWPORT_QUERY in lib/breakpoints.js. Media
+   queries can't read custom properties, so keep the two in sync by hand. */
+@media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
+  .header-account-actions, .footer-feedback-link { display: none; }
+  .header-account-indicator, .header-feedback-btn { display: flex; }
+  .sidebar-account-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+  .ra-grid-2col, .ra-grid-3col, .compare-summary-row, .compareb-config-row,
+  .compareb-weight-row, .valuation-risk-grid { grid-template-columns: minmax(0, 1fr); }
+  .compare-ab-row { grid-template-columns: 1fr 1fr; grid-template-areas: "label label" "a b"; row-gap: 2px; column-gap: 12px; }
+
+  .backtest-chart-card   { min-height: 280px; }
+  .montecarlo-chart-card { min-height: 440px; }
+  .frontier-chart-card   { min-height: 450px; }
+  .backtest-returns-table { table-layout: fixed; }
+}
+
+/* ── Reduced motion: opacity only ───────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .rise, .app-main > .tab-panel { animation-name: fadeIn; }
+  .rise { animation-delay: 0s; }
+  .chart-area-fade { animation: none; }
+  .tab-underline, aside.sidebar-shell, .drawer { transition: none; }
+  .icon-swap > svg { transition: opacity var(--dur-fast) linear; }
+  .icon-swap > svg[data-off] { filter: none; transform: none; }
+}

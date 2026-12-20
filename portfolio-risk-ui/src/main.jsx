@@ -1,6 +1,6 @@
-import { StrictMode, lazy, Suspense } from 'react'
+import { StrictMode, lazy, Suspense, useLayoutEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import ScrollManager from './components/ScrollManager.jsx'
 // react, not /next — this is Vite, not Next.js. The Vercel dashboard's
 // setup instructions default to the Next.js import; that one silently
@@ -58,9 +58,26 @@ function AppLoading() {
   )
 }
 
+// The app and the site pages share one stylesheet but not one design system:
+// index.css scopes the app's rules to data-surface="app", site.css scopes the
+// site pages' to "site". Set before the first render so neither paints with
+// the other's styles, then kept in step with client-side navigation.
+const APP_PATHS = ['/app', '/style-preview']
+const applySurface = pathname => {
+  document.documentElement.dataset.surface = APP_PATHS.includes(pathname.replace(/\/+$/, '')) ? 'app' : 'site'
+}
+applySurface(window.location.pathname)
+
+function Surface() {
+  const { pathname } = useLocation()
+  useLayoutEffect(() => applySurface(pathname), [pathname])
+  return null
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
+      <Surface />
       <ScrollManager />
       <Suspense fallback={<AppLoading />}>
         <Routes>

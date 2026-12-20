@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import axios from 'axios'
+import './app-fonts.css'
 import Sidebar from './components/Sidebar'
 import Logo from './components/Logo'
 import Dashboard from './pages/Dashboard'
