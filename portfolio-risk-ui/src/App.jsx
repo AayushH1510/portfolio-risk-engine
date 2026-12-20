@@ -5,7 +5,7 @@ import './app-fonts.css'
 import Sidebar from './components/Sidebar'
 import Logo from './components/Logo'
 import Dashboard, { DashboardSkeleton } from './pages/Dashboard'
-import RiskAnalysis from './pages/RiskAnalysis'
+import RiskAnalysis, { RiskAnalysisSkeleton } from './pages/RiskAnalysis'
 import MonteCarlo from './pages/MonteCarlo'
 import Frontier from './pages/Frontier'
 import Valuation from './pages/Valuation'
@@ -422,8 +422,8 @@ export default function App() {
             ? <BusyNotice onRetry={retryRun} />
             : <div className="notice" role="alert">{error}</div>)}
 
-          {loading && (activeTab === 'dashboard' ? (
-            <div className="tab-panel"><DashboardSkeleton /></div>
+          {loading && (activeTab === 'dashboard' || activeTab === 'risk' ? (
+            <div className="tab-panel">{activeTab === 'dashboard' ? <DashboardSkeleton /> : <RiskAnalysisSkeleton />}</div>
           ) : (
             <div className="start tab-panel" role="status">
               <SpinnerIcon size={24} stroke={1.5} style={{ color: 'var(--text-3)' }} />
@@ -451,7 +451,7 @@ export default function App() {
             <div className="tab-panel">
               <ErrorBoundary resetKey={activeTab}>
               {activeTab === 'dashboard'  && <Dashboard  data={data} run={run} onTickerClick={openDrawer} sectorData={sectorData} sectorLoading={sectorLoading} heavyError={heavyError} heavyLoading={heavyLoading} />}
-              {activeTab === 'risk'       && <RiskAnalysis data={data} tickers={tickers} weights={weights} portfolioValue={analysis.portfolioValue} onTickerClick={openDrawer} onStressTestLoaded={setStressTestData} />}
+              {activeTab === 'risk'       && <RiskAnalysis data={data} run={run} tickers={tickers} weights={weights} portfolioValue={analysis.portfolioValue} onTickerClick={openDrawer} onStressTestLoaded={setStressTestData} />}
               {activeTab === 'montecarlo' && <MonteCarlo  data={data} heavyLoading={heavyLoading} heavyError={heavyError} heavyRateLimited={heavyRateLimited} onRetryHeavy={retryHeavy} />}
               {activeTab === 'frontier'   && <Frontier    data={data} tickers={tickers} weights={weights} heavyLoading={heavyLoading} heavyError={heavyError} heavyRateLimited={heavyRateLimited} onRetryHeavy={retryHeavy} />}
               {activeTab === 'valuation'  && <Valuation   tickers={tickers} onTickerClick={openDrawer} onValuationLoaded={setValuationData} />}

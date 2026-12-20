@@ -102,7 +102,7 @@ export function useAnalysis() {
       const res = await axios.post(`${API}/api/analyse-summary`, payload)
       setData(res.data)
       setHasRun(true)
-      setRun({ tickers, weights, portfolioValue, period: customDates ? null : period })
+      setRun({ tickers, weights, portfolioValue, rollingWindow, period: customDates ? null : period })
       onSuccess?.()
 
       // Not awaited — the summary render above already happened. Fires

@@ -122,12 +122,9 @@ html[data-surface="app"] {
   --signal-positive-soft-rgb: 201, 191, 179;
   --signal-negative: var(--loss);
   --signal-negative-rgb: 224, 85, 90;
-  --signal-negative-strong: var(--loss);
-  --signal-negative-strong-rgb: 224, 85, 90;
   --signal-caution: var(--caution);
   --signal-caution-rgb: 217, 164, 65;
   --signal-caution-wash: var(--caution-wash);
-  --black-rgb: 0, 0, 0;
 
   --font-primary: var(--font-body);
   --font-mono: var(--font-num);
@@ -482,7 +479,7 @@ html[data-surface="app"] input[type="range"] {
 .app-main > * { flex: none; }
 .app-main > .tab-panel { flex: 1; min-height: 0; animation: fadeUp var(--dur-slow) var(--ease) backwards; }
 /* Its cards rise one by one instead. */
-.app-main > .tab-panel:has(> .dashboard) { animation: none; }
+.app-main > .tab-panel:has(> .dashboard, > .tab-page) { animation: none; }
 
 .app-footer {
   display: flex;
@@ -526,9 +523,9 @@ html[data-surface="app"] .tab-bar-scroll { scrollbar-width: none; }
 .tab-bar-scroll::-webkit-scrollbar { display: none; }
 /* Fade only the side that has more to scroll to (useEdgeFade.js), so the tab at
    either end of the row is never dimmed. */
-.tab-bar-scroll[data-fade="end"]   { mask: linear-gradient(90deg, black 85%, transparent); }
-.tab-bar-scroll[data-fade="start"] { mask: linear-gradient(90deg, transparent, black 15%); }
-.tab-bar-scroll[data-fade="both"]  { mask: linear-gradient(90deg, transparent, black 15% 85%, transparent); }
+.tab-bar-scroll[data-fade="end"], .scroll-x[data-fade="end"] { mask: linear-gradient(90deg, black 85%, transparent); }
+.tab-bar-scroll[data-fade="start"], .scroll-x[data-fade="start"] { mask: linear-gradient(90deg, transparent, black 15%); }
+.tab-bar-scroll[data-fade="both"], .scroll-x[data-fade="both"] { mask: linear-gradient(90deg, transparent, black 15% 85%, transparent); }
 .app-tab-btn {
   flex: none;
   min-height: 40px;
@@ -764,6 +761,9 @@ html[data-surface="app"] .money-input > input:focus-visible { outline: none; }
   .metric-grid > :nth-child(3n + 1):nth-last-child(2),
   .metric-grid > :nth-child(3n + 1):nth-last-child(2) + * { grid-column: span 3; }
   .metric-grid > :nth-child(3n + 1):last-child { grid-column: 1 / -1; }
+  /* Exactly four: 2 + 2, not 3 + 1. */
+  .metric-grid > :first-child:nth-last-child(4),
+  .metric-grid > :first-child:nth-last-child(4) ~ * { grid-column: span 3; }
 }
 @container metric-row (min-width: 860px) {
   .metric-grid { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
@@ -812,6 +812,10 @@ html[data-surface="app"] .money-input > input:focus-visible { outline: none; }
   .metric-grid > :nth-child(3n + 1):nth-last-child(2) + * .metric-value { font-size: clamp(22px, calc(12.4cqi - 3.35px), 32px); }
   .metric-grid > :nth-child(3n + 1):nth-last-child(2) .metric-value.sm,
   .metric-grid > :nth-child(3n + 1):nth-last-child(2) + * .metric-value.sm { font-size: clamp(15px, calc(7.73cqi - 2.1px), 20px); }
+  .metric-grid > :first-child:nth-last-child(4) .metric-value,
+  .metric-grid > :first-child:nth-last-child(4) ~ * .metric-value { font-size: clamp(22px, calc(12.4cqi - 3.35px), 32px); }
+  .metric-grid > :first-child:nth-last-child(4) .metric-value.sm,
+  .metric-grid > :first-child:nth-last-child(4) ~ * .metric-value.sm { font-size: clamp(15px, calc(7.73cqi - 2.1px), 20px); }
 }
 .metric-value[data-tone="loss"] { color: var(--loss); }
 .metric-value[data-tone="caution"] { color: var(--caution); }
@@ -831,6 +835,8 @@ html[data-surface="app"] .money-input > input:focus-visible { outline: none; }
 /* ── Insight box ────────────────────────────────────────────────────────── */
 .insight { margin-top: 8px; padding: 12px 16px; border: 1px solid var(--line-2); border-radius: 12px; background: rgb(246 241 234 / 0.03); }
 .chart-card > .insight, .card > .insight:first-child { margin-top: 0; }
+/* Figures picked out in insight text never break, even after the minus sign. */
+.insight strong { white-space: nowrap; }
 .insight[data-tone="caution"] { background: var(--caution-wash); border-color: var(--caution-line); }
 .insight[data-tone="loss"]    { background: rgb(224 85 90 / 0.08); border-color: rgb(224 85 90 / 0.22); }
 .insight[data-tone="accent"]  { background: var(--accent-wash); border-color: rgb(79 216 160 / 0.18); }
@@ -850,8 +856,8 @@ html[data-surface="app"] .money-input > input:focus-visible { outline: none; }
 .start-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; list-style: none; }
 
 /* ── Dashboard ──────────────────────────────────────────────────────────── */
-.dashboard { height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-.dashboard > * { flex: none; }
+.dashboard, .tab-page { height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.dashboard > *, .tab-page > * { flex: none; }
 .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .rise { animation: fadeUp var(--dur-slow) var(--ease) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
 
@@ -920,6 +926,7 @@ html[data-surface="app"] .money-input > input:focus-visible { outline: none; }
 .legend-item { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .legend-line { flex: none; width: 18px; border-top: 2px solid currentColor; }
 .legend-line[data-dash] { border-top: 1.5px dashed currentColor; }
+.legend-line[data-dot] { border-top: 1.5px dotted currentColor; }
 /* Sized by min-height + flex, never by the text around it. The absolute child
    gives Recharts a definite height to measure. */
 .chart-box { position: relative; flex: 1 1 auto; min-height: 240px; min-width: 0; overflow: hidden; }
@@ -941,12 +948,13 @@ html[data-surface="app"] .money-input > input:focus-visible { outline: none; }
 .sector-row { display: grid; grid-template-columns: minmax(0, 220px) minmax(60px, 1fr) 44px; align-items: center; gap: 14px; font-size: 12px; color: var(--text-2); }
 .sector-row .num { text-align: right; color: var(--text-1); }
 .sector-bar { height: 6px; background: var(--surface-3); }
-.sector-bar > span { display: block; height: 100%; background: var(--text-2); }
-.sector-bar > span[data-kind="unavailable"] { background: var(--caution); }
-.sector-bar > span[data-kind="unclassified"] { background: var(--text-4); }
+.sector-bar > span { display: block; height: 100%; background: var(--text-1); }
+.sector-row[data-kind="unavailable"] > span:first-child { color: var(--text-3); }
+.sector-empty { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-3); }
+.sector-empty .num { color: var(--text-2); }
 @media (max-width: 520px) {
   .sector-row { grid-template-columns: minmax(0, 1fr) 44px; gap: 4px 14px; }
-  .sector-bar { grid-row: 2; grid-column: 1 / -1; }
+  .sector-bar, .sector-empty { grid-row: 2; grid-column: 1 / -1; }
 }
 
 /* Rendered through a portal on document.body. */
@@ -993,7 +1001,6 @@ html[data-surface="app"] .card.chart-fullscreen-expanded {
    compact-viewport block below can override them. */
 .montecarlo-metrics-row > * { flex: 1 1 150px; min-width: 0; }
 .frontier-bottom-row > *    { flex: 1 1 260px; min-width: 0; }
-.return-histogram-stats-row > * { flex: 1 1 120px; min-width: 0; }
 .backtest-strategy-row > *  { flex: 1 1 150px; min-width: 0; }
 @media (max-width: 501px) {
   /* Keeps the benchmark beside Your Portfolio when the row wraps to two. */
@@ -1001,8 +1008,7 @@ html[data-surface="app"] .card.chart-fullscreen-expanded {
   .backtest-strategy-row > *:nth-child(3) { order: 2; }
 }
 .backtest-chart-card, .montecarlo-chart-card, .frontier-chart-card, .frontier-canvas-wrapper { min-height: 0; }
-.ra-grid-2col, .compare-summary-row, .valuation-risk-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.ra-grid-3col { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.compare-summary-row, .valuation-risk-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .compare-ab-row { display: grid; grid-template-columns: 1fr 80px 1fr; grid-template-areas: "a label b"; }
 .compareb-config-row { grid-template-columns: 1fr 1fr 1fr auto; }
 .compareb-weight-row { grid-template-columns: repeat(var(--compareb-weight-cols, 1), minmax(0, 1fr)); }
@@ -1015,7 +1021,7 @@ html[data-surface="app"] .card.chart-fullscreen-expanded {
   .header-account-indicator, .header-feedback-btn { display: flex; }
   .sidebar-account-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
-  .ra-grid-2col, .ra-grid-3col, .compare-summary-row, .compareb-config-row,
+  .compare-summary-row, .compareb-config-row,
   .compareb-weight-row, .valuation-risk-grid { grid-template-columns: minmax(0, 1fr); }
   .compare-ab-row { grid-template-columns: 1fr 1fr; grid-template-areas: "label label" "a b"; row-gap: 2px; column-gap: 12px; }
 
@@ -1034,3 +1040,54 @@ html[data-surface="app"] .card.chart-fullscreen-expanded {
   .icon-swap > svg { transition: opacity var(--dur-fast) linear; }
   .icon-swap > svg[data-off] { filter: none; transform: none; }
 }
+
+/* ── Shared states and pieces (Risk Analysis and later tabs) ─────────────── */
+/* Empty and error states inside a card: a dash and one line, at the height of
+   the metric row they replace, so the card keeps its size. */
+.state-box { display: grid; place-content: center; justify-items: center; gap: 4px; min-height: 128px; padding: 12px; text-align: center; font-size: 13px; color: var(--text-2); }
+.state-box .num { font-size: 20px; }
+/* A state laid over an invisible copy of the loaded layout: same size in every state. */
+.state-frame { position: relative; }
+.state-ghost { visibility: hidden; }
+.stress-body { display: flex; flex-direction: column; gap: 14px; }
+.state-over { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; }
+.state-over > .state-box { flex: 1; }
+.state-note { margin-top: 10px; font-size: 12px; color: var(--text-3); }
+.card-note { max-width: 68ch; font-size: 12px; line-height: 1.5; color: var(--text-3); }
+.split-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 10px; }
+.split-2 > .card { min-width: 0; }
+
+/* Two small figures beside a card heading. */
+.stat-inline { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.stat-inline > div { display: grid; gap: 2px; }
+.stat-inline dd { font-size: 17px; font-weight: 400; color: var(--text-1); white-space: nowrap; }
+.stat-inline dd[data-tone="caution"] { color: var(--caution); }
+.stat-inline dd[data-tone="loss"] { color: var(--loss); }
+
+/* Sideways scrolling inside a card; the edge mask is with .tab-bar-scroll's. */
+.scroll-x { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; min-width: 0; }
+.scroll-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.data-table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 12px; color: var(--text-2); }
+.data-table th { padding: 0 12px 8px 0; text-align: left; font-family: var(--font-label); font-size: 10px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-3); white-space: nowrap; }
+.data-table td { padding: 9px 12px 9px 0; border-top: 1px solid var(--line-1); vertical-align: top; }
+.data-table td.num { white-space: nowrap; color: var(--text-1); }
+.data-table .num-col { text-align: right; }
+.data-table-note { margin-top: 2px; font-size: 11px; color: var(--text-3); }
+
+/* Correlation matrix: cells keep their size and the table scrolls instead. */
+.corr-table { margin-inline: auto; border-collapse: separate; border-spacing: 3px; }
+.corr-table th { padding: 0 6px 4px; font-weight: 400; white-space: nowrap; }
+.corr-table tbody th { padding: 0 8px 0 0; text-align: right; }
+.corr-table td { min-width: 56px; height: 38px; padding: 0 8px; border-radius: 6px; text-align: center; font-size: 12px; white-space: nowrap; }
+.corr-scale { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-3); }
+.corr-scale-bar { width: 96px; height: 6px; border-radius: 3px; }
+
+/* Daily returns histogram (canvas). */
+.histogram { display: grid; gap: 14px; min-width: 0; }
+.histogram-canvas { position: relative; min-width: 0; }
+.histogram-canvas canvas { display: block; width: 100%; height: 100%; }
+.histogram-tooltip { position: absolute; z-index: 10; min-width: 140px; pointer-events: none; }
+.tooltip-value { font-size: 13px; font-weight: 500; color: var(--text-1); }
+/* Scenario names are words, not figures: let them wrap rather than cut off. */
+.stress-card .label-line { white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }

@@ -1,101 +1,97 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { errorMessage } from '../lib/errorMessage'
 import { isRateLimitError } from '../lib/rateLimit'
-import MetricTooltip from './MetricTooltip'
+import { EMPTY, fmtDate, fmtInt, fmtMoney, fmtMoneyFull, fmtPct, isNum } from '../lib/format'
 import BusyNotice from './BusyNotice'
-import { fmtMoney, fmtMoneyFull, fmtPct } from '../lib/format'
+import InsightBox from './InsightBox'
+import MetricCard, { MetricCardSkeleton, MetricRow } from './MetricCard'
+import MetricTooltip from './MetricTooltip'
+import ScrollX from './ScrollX'
 
-// The backend's catch-all message for an unexpected server error — see
-// api.py's GENERIC_ERROR_DETAIL. Swapped for a more actionable instruction
-// here specifically, since "try again" with no guidance on how is a dead
-// end for a component whose only action is an automatic re-fetch on mount.
+// The backend's catch-all message for an unexpected server error (api.py's
+// GENERIC_ERROR_DETAIL), swapped for something the reader can act on.
 const GENERIC_BACKEND_ERROR = 'Something went wrong processing your request. Please try again.'
-
 const API = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
+// The API sends each window as "2008-09-01 to 2009-03-31".
+const fmtPeriod = text => String(text ?? '').replace(/\d{4}-\d{2}-\d{2}/g, fmtDate)
+const recovery = days => (days == null ? 'Not yet' : `${fmtInt(days)} day${days === 1 ? '' : 's'}`)
 
-function ScenarioCard({ scenario, portfolioValue }) {
-  const { name, period, portfolio_return, worst_day, recovery_days, excluded_tickers } = scenario
-  const noData = portfolio_return == null
-
-  const lossColor = portfolio_return < -0.3 ? 'var(--signal-negative)' : portfolio_return < -0.1 ? 'var(--caution)' : 'var(--text-1)'
-  const recoveryText = recovery_days == null
-    ? 'and hasn’t recovered yet'
-    : `taking ${recovery_days} day${recovery_days === 1 ? '' : 's'} to recover`
-
+function Cards({ scenarios, portfolioValue }) {
   return (
-    <div className="card" style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div>
-        <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)' }}>
-          {name}
-        </div>
-        <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', marginTop: 2 }}>
-          {period}
-        </div>
+    <MetricRow>
+        {scenarios.map(s => {
+          const ret = s.portfolio_return
+          const dollars = isNum(ret) && isNum(portfolioValue) ? portfolioValue * ret : null
+          return (
+            <MetricCard
+              key={s.name}
+              label={s.name}
+              value={fmtPct(ret)}
+              tone={ret < 0 ? 'bad' : 'neutral'}
+              title={isNum(dollars) ? fmtMoneyFull(dollars) : undefined}
+              sub={isNum(ret) ? `${fmtMoney(dollars)} on ${fmtMoney(portfolioValue)}` : 'No price data for this window'}
+            />
+          )
+        })}
+    </MetricRow>
+  )
+}
+
+// The three windows the backend replays, with stand-in figures. Every state that isn't the
+// result lays its message over an invisible copy of this, so the card never changes size.
+const GHOST = [
+  { name: '2008 Financial Crisis', period: '2008-09-01 to 2009-03-31', portfolio_return: -0.42, worst_day: -0.089, recovery_days: 378 },
+  { name: 'COVID Crash', period: '2020-02-01 to 2020-03-31', portfolio_return: -0.27, worst_day: -0.115, recovery_days: 118 },
+  { name: '2022 Rate Shock', period: '2022-01-01 to 2022-12-31', portfolio_return: -0.33, worst_day: -0.049, recovery_days: 411 },
+]
+
+function Framed({ portfolioValue, children }) {
+  return (
+    <div className="state-frame">
+      <div className="state-ghost stress-body" aria-hidden="true" inert="">
+        <Cards scenarios={GHOST} portfolioValue={portfolioValue ?? 10000} />
+        <Details scenarios={GHOST} />
       </div>
-
-      {noData ? (
-        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-          No historical data available for this portfolio in this window.
-        </div>
-      ) : (
-        <>
-          <div>
-            <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)', marginBottom: 2 }}>
-              Portfolio loss
-            </div>
-            <div style={{ fontSize: 22, fontWeight: 700, fontFamily: 'var(--font-mono)', color: lossColor, lineHeight: 1.1 }}>
-              {fmtPct(portfolio_return)}
-            </div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', marginTop: 2 }} title={fmtMoneyFull(portfolioValue * portfolio_return)}>
-              {fmtMoney(portfolioValue * portfolio_return)}
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <div>
-              <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)', marginBottom: 2 }}>
-                Worst day
-              </div>
-              <div style={{ fontSize: 14, fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--signal-negative)' }}>
-                {fmtPct(worst_day)}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)', marginBottom: 2 }}>
-                Recovery
-              </div>
-              <div style={{ fontSize: 14, fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
-                {recovery_days == null ? 'Not yet' : `${recovery_days}d`}
-              </div>
-            </div>
-          </div>
-
-          <div style={{ fontSize: 10, color: 'var(--text-muted)', lineHeight: 1.5 }}>
-            In {name}, your exact portfolio would have lost{' '}
-            <strong style={{ color: 'rgba(var(--text-primary-rgb),0.7)' }}>{fmtPct(portfolio_return)}</strong>, with its worst single day at{' '}
-            <strong style={{ color: 'rgba(var(--text-primary-rgb),0.7)' }}>{fmtPct(worst_day)}</strong>, {recoveryText}.
-          </div>
-
-          {excluded_tickers?.length > 0 && (
-            <div style={{ fontSize: 10, color: 'var(--text-muted)', lineHeight: 1.4 }}>
-              Excludes {excluded_tickers.join(', ')} - no data for this period
-            </div>
-          )}
-        </>
-      )}
+      <div className="state-over">{children}</div>
     </div>
   )
 }
 
+function Details({ scenarios }) {
+  return (
+    <ScrollX label="Stress test details">
+      <table className="data-table">
+        <thead>
+          <tr><th>Scenario</th><th>Window</th><th className="num-col">Worst day</th><th className="num-col">Recovery</th></tr>
+        </thead>
+        <tbody>
+          {scenarios.map(s => (
+            <tr key={s.name}>
+              <td>
+                {s.name}
+                {s.excluded_tickers?.length > 0 && <div className="data-table-note">Excludes {s.excluded_tickers.join(', ')}: no data then</div>}
+              </td>
+              <td className="num">{fmtPeriod(s.period)}</td>
+              <td className="num num-col" style={s.worst_day < 0 ? { color: 'var(--loss)' } : undefined}>{fmtPct(s.worst_day)}</td>
+              <td className="num num-col">{isNum(s.portfolio_return) ? recovery(s.recovery_days) : EMPTY}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </ScrollX>
+  )
+}
+
+// Replays the portfolio through three crises (POST /api/stress-test): one
+// card per scenario with the loss, then the details. Fetches for itself.
 export default function StressTest({ tickers, weights, portfolioValue, onStressTestLoaded }) {
   const [scenarios, setScenarios] = useState(null)
-  const [loading, setLoading]     = useState(false)
-  const [error, setError]         = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
   const [rateLimited, setRateLimited] = useState(false)
-  // Bumped by "Try again" to re-run the same request; nothing else changes it.
-  const [attempt, setAttempt]     = useState(0)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!tickers?.length) return
@@ -105,70 +101,45 @@ export default function StressTest({ tickers, weights, portfolioValue, onStressT
     axios.post(`${API}/api/stress-test`, { tickers, weights, portfolio_value: portfolioValue })
       .then(res => {
         setScenarios(res.data.scenarios)
-        // Additive only — this component's own state/behaviour above is
-        // unchanged either way. Lifts a copy up to App.jsx (ultimately for
-        // the Full report PDF export, which has no API access of its own)
-        // purely so that export can read a result this tab already fetched,
-        // without this component needing to know anything about exports.
-        // App.jsx clears its own copy on every new Run Analysis, so a stale
-        // result here can't outlive the portfolio that produced it even
-        // though this component's local `scenarios` state would (tab
-        // remounts only on tab-switch, not on Run Analysis).
+        // A copy for App.jsx, which the Full report PDF reads.
         onStressTestLoaded?.(res.data.scenarios)
       })
       .catch(e => {
         setRateLimited(isRateLimitError(e))
-        const msg = errorMessage(e, 'Failed to load stress test scenarios')
-        setError(msg === GENERIC_BACKEND_ERROR ? 'Please refresh the page and try again.' : msg)
+        const msg = errorMessage(e, 'The stress test could not be loaded.')
+        setError(msg === GENERIC_BACKEND_ERROR ? 'The stress test could not be loaded. Refresh the page to try again.' : msg)
       })
       .finally(() => setLoading(false))
   }, [tickers.join(','), weights.join(','), attempt])
 
-  return (
-    <div className="card" style={{ padding: '14px 16px' }}>
-      <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)', marginBottom: 12 }}>
-        <MetricTooltip metricKey="stress_test">Stress test - historical scenarios</MetricTooltip>
+  let body
+  if (loading) {
+    body = (
+      <div role="status" aria-label="Running the historical scenarios">
+        <MetricRow>{[1, 2, 3].map(i => <MetricCardSkeleton key={i} />)}</MetricRow>
+        <p className="state-note">Running the historical scenarios. This can take up to a minute.</p>
       </div>
+    )
+  } else if (error) {
+    body = rateLimited ? <BusyNotice onRetry={() => setAttempt(a => a + 1)} /> : <div className="state-box">{error}</div>
+  } else if (!scenarios) {
+    body = <div className="state-box"><span className="num">{EMPTY}</span>Run the analysis to replay the crises.</div>
+  } else if (!scenarios.length) {
+    body = <div className="state-box"><span className="num">{EMPTY}</span>None of the crisis windows have price data for these holdings.</div>
+  }
+  body = body
+    ? <Framed portfolioValue={portfolioValue}>{body}</Framed>
+    : <div className="stress-body"><Cards scenarios={scenarios} portfolioValue={portfolioValue} /><Details scenarios={scenarios} /></div>
 
-      {loading && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <svg className="spin" width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <circle cx="12" cy="12" r="10" stroke="var(--signal-positive)" strokeWidth="3" strokeDasharray="40 20" />
-          </svg>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Running historical scenarios...</div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              Running the full simulation, this can take up to a minute.
-            </div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              Taking longer than usual? A quick refresh usually does the trick.
-            </div>
-          </div>
-        </div>
-      )}
-
-      {error && rateLimited && (
-        <BusyNotice onRetry={() => setAttempt(a => a + 1)} />
-      )}
-
-      {error && !rateLimited && (
-        <div style={{ fontSize: 12, color: 'var(--signal-negative)' }}>{error}</div>
-      )}
-
-      {scenarios && (
-        // gridTemplateColumns lives in CSS (.ra-grid-3col, index.css), not
-        // inline — an inline style always wins over a stylesheet rule
-        // regardless of media-query match, so the compact-viewport override
-        // there couldn't reach it otherwise (same reasoning as RiskAnalysis's
-        // own .ra-grid-2col rows). Three independent cards, not a table —
-        // stacked full-width below 768px rather than horizontal-scrolled or
-        // carouselled, per RESPONSIVE_AUDIT.md.
-        <div className="ra-grid-3col" style={{ display: 'grid', gap: 10 }}>
-          {scenarios.map(s => (
-            <ScenarioCard key={s.name} scenario={s} portfolioValue={portfolioValue} />
-          ))}
-        </div>
-      )}
-    </div>
+  return (
+    <section className="card chart-card stress-card" aria-label="Stress test">
+      <h2 className="heading"><MetricTooltip metricKey="stress_test">Stress test</MetricTooltip></h2>
+      <InsightBox
+        label="Why stress testing matters"
+        text="Backtested returns show how your portfolio performs in normal conditions. Stress tests show what happens when markets panic: your exact weights, replayed through three real crises."
+        priority="secondary"
+      />
+      {body}
+    </section>
   )
 }
