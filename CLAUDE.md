@@ -56,6 +56,7 @@ Portfolio Risk Analysis Engine/
         │   ├── StockDrawer.jsx     # Slide-in panel — price, 30-trading-day chart, fundamentals
         │   ├── MetricCard.jsx      # Metric card and its skeleton
         │   ├── InsightBox.jsx, RiskGauge.jsx, ReturnHistogram.jsx, SectorChart.jsx
+        │   ├── FinalValueHistogram.jsx  # Monte Carlo final values (canvas)
         │   ├── Segmented.jsx       # Segmented control (period, weight mode, chart mode)
         │   ├── TickerLink.jsx      # Clickable ticker that opens the drawer
         │   ├── ScrollX.jsx         # Horizontal scroll with the edge mask (wide tables, matrices)
@@ -70,6 +71,8 @@ Portfolio Risk Analysis Engine/
         │   ├── recentChange.js     # Drawer chart data from the analysis response
         │   ├── corrColor.js        # Correlation cell colours (oklch ramp, 4.5:1 text)
         │   ├── canvasLabels.js     # Round axis ticks and non-colliding canvas labels
+        │   ├── histogramCanvas.js  # Shared binning and drawing for both histograms
+        │   ├── monteCarlo.js       # Fan bands, final values and the Monte Carlo insight text
         │   ├── exportPdfReport.js, exportFullReportPdf.js, pdfReportShared.js, reportCharts.js
         │   └── *.test.js           # node --test src/lib/*.test.js
         ├── dev/stressFixture.js    # Extreme values for layout checks (dev only)
@@ -115,7 +118,9 @@ Portfolio Risk Analysis Engine/
 - `rolling_volatility`, `rolling_sharpe`
 - `correlation_matrix`
 - `efficient_frontier` — 5,000 simulated portfolios (CAGR-based)
-- `monte_carlo` — 1,000 paths with Cholesky correlation
+- `monte_carlo` (and `_base`, `_bear`, `_bull`) — 1,000 simulations with Cholesky correlation:
+  `percentile_bands` (per-day 5/25/50/75/95), `final_values` (all 1,000), `p5/p50/p95_final`,
+  chances of profit and of a 10% loss, and a 300-path sample in `all_paths`
 - `benchmark_cumulative` — S&P 500 comparison
 - `portfolio_returns` — daily return series
 
@@ -200,7 +205,7 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
 ## What's been built ✅
 
 - All 8 tabs working: Dashboard, Risk Analysis, Monte Carlo, Efficient Frontier, Valuation, Compare, Backtest, Learn
-- Design system v2: tokens, shell, shared components, the Dashboard and Risk Analysis. The other
+- Design system v2: tokens, shell, shared components, the Dashboard, Risk Analysis and Monte Carlo. The other
   tabs use the v2 colours, formatter and chart theme but keep their v1 layouts.
 - Sector exposure chart, stress test, backtest, Treynor and Information ratios, CSV export
 - Stock detail drawer (quote, last 30 trading days from the analysis data, fundamentals)
@@ -209,7 +214,7 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
 - Risk gauge
 - Returns histogram (canvas — VaR/CVaR lines, normal curve overlay)
 - Efficient frontier (canvas — 5,000 dots, animated optimal marker, hover tooltips)
-- Monte Carlo (Recharts — fan of 1,000 paths, percentile bands)
+- Monte Carlo (Recharts fan of percentile bands, canvas histogram of final values)
 - Correlation matrix (auto-scales for 3–5 tickers)
 - Diversification score on Dashboard (dynamic second metrics row)
 - VaR/CVaR at 95% and 99% on Risk Analysis tab
