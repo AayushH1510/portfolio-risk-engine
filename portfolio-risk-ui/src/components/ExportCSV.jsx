@@ -1,7 +1,9 @@
 import { getBenchmarkLabel } from '../lib/benchmarks'
+import { fmtPct, fmtRatio, fmtScore, toPlain } from '../lib/format'
+import { DownloadIcon } from './Icons'
 
-const fmt  = v => v != null ? `${(v * 100).toFixed(1)}%` : 'N/A'
-const fmtN = v => v != null ? v.toFixed(2) : 'N/A'
+const fmt  = v => toPlain(fmtPct(v))
+const fmtN = v => toPlain(fmtRatio(v))
 
 function csvEscape(val) {
   const s = String(val ?? '')
@@ -36,7 +38,7 @@ function buildCSV(data) {
   lines.push(csvRow(['CVaR 99%',             fmt(vc99?.cvar_pct)]))
   lines.push(csvRow(['Beta',                 fmtN(ba?.beta)]))
   lines.push(csvRow(['Alpha',                fmt(ba?.alpha)]))
-  lines.push(csvRow(['Diversification Score', ds ? `${ds.score}/100` : 'N/A']))
+  lines.push(csvRow(['Diversification Score', toPlain(fmtScore(ds?.score))]))
 
   // ── Section 2: Daily Returns ───────────────────────────────────────────
   lines.push('')
@@ -87,25 +89,8 @@ export default function ExportCSV({ data, tickers, weights }) {
   if (!data) return null
 
   return (
-    <button
-      onClick={() => runExportCSV({ data, tickers, weights })}
-      style={{
-        display: 'flex', alignItems: 'center', gap: 6,
-        fontSize: 'var(--text-body-sm)', fontWeight: 'var(--weight-medium)', padding: '6px 14px',
-        border: 'var(--border-default)', fontFamily: 'var(--font-primary)',
-        background: 'transparent',
-        color: 'var(--text-primary)', cursor: 'pointer',
-        transition: 'all var(--duration-fast) var(--ease-standard)', letterSpacing: '0.02em',
-      }}
-      onMouseEnter={e => { e.currentTarget.style.background = 'var(--surface-elevated)'; e.currentTarget.style.borderColor = 'var(--line-emphasis)' }}
-      onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'var(--line-hairline)' }}
-    >
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-        <polyline points="7 10 12 15 17 10"/>
-        <line x1="12" y1="15" x2="12" y2="3"/>
-      </svg>
-      Export CSV
+    <button type="button" className="btn-quiet" onClick={() => runExportCSV({ data, tickers, weights })}>
+      <DownloadIcon size={14} />Export CSV
     </button>
   )
 }

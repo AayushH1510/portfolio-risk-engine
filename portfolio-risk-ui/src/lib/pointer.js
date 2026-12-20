@@ -18,3 +18,8 @@ export const supportsHover = typeof window !== 'undefined' && window.matchMedia(
 // drag, per `.tab-bar-scroll`'s own touch-scroll support). Gates App.jsx's
 // wheel-to-horizontal-scroll handler on the header tab bar.
 export const supportsFinePointer = typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches
+
+// Read when an animation is about to start, so a change of setting applies to
+// the next one without a reload.
+export const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches

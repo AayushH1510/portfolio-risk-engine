@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { fmtDate } from '../lib/format'
+import { ChevronIcon, CloseIcon } from './Icons'
 
 export default function SavedPortfolios({
   portfolios,
@@ -28,165 +30,69 @@ export default function SavedPortfolios({
     setSaving(false)
   }
 
-  const fmt = (iso) => {
-    if (!iso) return ''
-    const d = new Date(iso)
-    if (isNaN(d.getTime())) return ''
-    return `${d.getDate()} ${d.toLocaleString('en', { month: 'short' })} ${d.getFullYear()}`
-  }
-
   return (
-    <div style={{ marginBottom: 18 }}>
-
-      {/* Header */}
-      <div
+    <section className="sidebar-section" style={{ gap: 10 }}>
+      <button
+        type="button"
+        className="section-toggle"
         onClick={() => setExpanded(v => !v)}
-        style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          cursor: 'pointer', marginBottom: expanded ? 8 : 0,
-        }}
+        aria-expanded={expanded}
       >
-        <div style={{
-          fontSize: 10, fontWeight: 700, letterSpacing: '0.08em',
-          textTransform: 'uppercase', color: 'var(--text-muted)',
-        }}>
-          Saved portfolios
-          {portfolios.length > 0 && (
-            <span style={{
-              marginLeft: 6, fontSize: 9, fontWeight: 700,
-              padding: '1px 5px',
-              background: 'rgba(var(--signal-positive-rgb),0.15)',
-              color: 'var(--signal-positive)',
-            }}>
-              {portfolios.length}
-            </span>
-          )}
-        </div>
-        <span style={{ fontSize: 9, color: 'var(--text-muted)', transition: 'transform 0.15s', display: 'inline-block', transform: expanded ? 'rotate(180deg)' : 'none' }}>▼</span>
-      </div>
+        <span className="label">Saved portfolios{portfolios.length > 0 && ` (${portfolios.length})`}</span>
+        <ChevronIcon size={12} stroke={1.5} style={{ transform: expanded ? 'rotate(180deg)' : undefined }} />
+      </button>
 
       {expanded && (
         <>
-          {/* Save current button */}
           {!saving ? (
-            <button
-              onClick={() => setSaving(true)}
-              style={{
-                width: '100%', padding: '6px 0',
-                fontSize: 11, fontWeight: 600, letterSpacing: '0.04em',
-                background: 'transparent',
-                border: '1px dashed rgba(var(--signal-positive-rgb),0.4)',
-                color: 'var(--signal-positive)', cursor: 'pointer',
-                marginBottom: portfolios.length > 0 ? 8 : 0,
-                transition: 'all 0.15s',
-              }}
-              onMouseEnter={e => e.currentTarget.style.background = 'rgba(var(--signal-positive-rgb),0.08)'}
-              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-            >
+            <button type="button" className="btn-dashed" onClick={() => setSaving(true)}>
               + Save current portfolio
             </button>
           ) : (
-            <div style={{ marginBottom: portfolios.length > 0 ? 8 : 0 }}>
+            <div className="field">
               <input
                 autoFocus
+                aria-label="Portfolio name"
                 value={saveName}
                 onChange={e => setSaveName(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') handleSave(); if (e.key === 'Escape') setSaving(false) }}
-                placeholder="Portfolio name..."
-                style={{ marginBottom: 5, fontSize: 12 }}
+                placeholder="Portfolio name"
               />
-              <div style={{ display: 'flex', gap: 5 }}>
-                <button
-                  onClick={handleSave}
-                  disabled={!saveName.trim()}
-                  style={{
-                    flex: 1, padding: '5px 0', fontSize: 10,
-                    fontWeight: 700, letterSpacing: '0.05em',
-                    background: saveName.trim() ? 'var(--signal-positive)' : 'var(--surface-elevated)',
-                    color: saveName.trim() ? 'var(--surface-canvas)' : 'var(--text-muted)',
-                    border: 'var(--border-default)',
-                    cursor: saveName.trim() ? 'pointer' : 'not-allowed',
-                  }}
-                >
-                  Save
-                </button>
-                <button
-                  onClick={() => setSaving(false)}
-                  style={{
-                    flex: 1, padding: '5px 0', fontSize: 10,
-                    fontWeight: 600, background: 'var(--surface-elevated)',
-                    color: 'var(--text-muted)', border: 'var(--border-default)',
-                    cursor: 'pointer',
-                  }}
-                >
-                  Cancel
-                </button>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                <button type="button" className="btn-outline btn-sm" onClick={handleSave} disabled={!saveName.trim()}>Save</button>
+                <button type="button" className="btn-quiet btn-sm" onClick={() => setSaving(false)}>Cancel</button>
               </div>
             </div>
           )}
 
-          {/* Saved list */}
           {portfolios.length === 0 && !saving && (
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontStyle: 'italic', padding: '4px 0' }}>
-              No saved portfolios yet
-            </div>
+            <div className="field-hint">No saved portfolios yet</div>
           )}
 
           {portfolios.map(p => (
-            <div
-              key={p.id}
-              style={{
-                background: 'var(--surface-elevated)',
-                border: 'var(--border-default)',
-                
-                padding: '8px 10px',
-                marginBottom: 5,
-                cursor: 'pointer',
-                transition: 'border-color 0.12s',
-              }}
-              onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--signal-positive)'}
-              onMouseLeave={e => {
-                if (confirmDelete !== p.id) e.currentTarget.style.borderColor = 'var(--line-hairline)'
-              }}
-              onClick={() => onLoad(p)}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {p.name}
-                  </div>
-                  <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                    {p.tickers.join(', ')} · {p.period}
-                  </div>
-                  <div style={{ fontSize: 9, color: 'var(--text-muted)', marginTop: 2 }}>
-                    {fmt(p.savedAt)}
-                  </div>
+            <div key={p.id} className="saved-portfolio">
+              <button type="button" className="saved-portfolio-load" onClick={() => onLoad(p)}>
+                <div className="label-line" style={{ fontSize: 13, color: 'var(--text-1)' }} title={p.name}>{p.name}</div>
+                <div className="num label-line" style={{ marginTop: 2, fontSize: 11, color: 'var(--text-3)' }} title={p.tickers.join(', ')}>
+                  {p.tickers.join(', ')} · {p.period}
                 </div>
+                <div className="field-hint num">{fmtDate(p.savedAt ?? p.created_at)}</div>
+              </button>
 
-                {/* Delete button */}
-                {confirmDelete === p.id ? (
-                  <div style={{ display: 'flex', gap: 4, flexShrink: 0 }} onClick={e => e.stopPropagation()}>
-                    <button
-                      onClick={() => { onDelete(p.id); setConfirmDelete(null) }}
-                      style={{ fontSize: 9, padding: '2px 6px', background: 'rgba(var(--signal-negative-rgb),0.2)', color: 'var(--signal-negative)', border: '1px solid rgba(var(--signal-negative-rgb),0.4)', cursor: 'pointer', fontWeight: 700 }}
-                    >Delete</button>
-                    <button
-                      onClick={() => setConfirmDelete(null)}
-                      style={{ fontSize: 9, padding: '2px 6px', background: 'var(--surface-elevated)', color: 'var(--text-muted)', border: 'var(--border-default)', cursor: 'pointer' }}
-                    >Keep</button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={e => { e.stopPropagation(); setConfirmDelete(p.id) }}
-                    style={{ fontSize: 11, padding: '0 4px', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', flexShrink: 0, lineHeight: 1, marginLeft: 6 }}
-                    title="Delete"
-                  >×</button>
-                )}
-              </div>
+              {confirmDelete === p.id ? (
+                <div style={{ display: 'grid', gap: 4 }}>
+                  <button type="button" className="btn-quiet btn-sm" style={{ color: 'var(--loss)' }} onClick={() => { onDelete(p.id); setConfirmDelete(null) }}>Delete</button>
+                  <button type="button" className="btn-quiet btn-sm" onClick={() => setConfirmDelete(null)}>Keep</button>
+                </div>
+              ) : (
+                <button type="button" className="btn-icon" aria-label={`Delete ${p.name}`} onClick={() => setConfirmDelete(p.id)}>
+                  <CloseIcon size={10} />
+                </button>
+              )}
             </div>
           ))}
         </>
       )}
-    </div>
+    </section>
   )
 }

@@ -16,6 +16,10 @@ const FOCUSABLE_SELECTOR = 'a[href], button:not([disabled]), input:not([disabled
 // element and won't release it until `active` goes false.
 export default function useOverlay(active, containerRef, onClose) {
   const previouslyFocusedRef = useRef(null)
+  // Through a ref, so an onClose that changes on every render doesn't re-run
+  // the effect below and pull focus back to the first control mid-typing.
+  const onCloseRef = useRef(onClose)
+  useEffect(() => { onCloseRef.current = onClose })
 
   useEffect(() => {
     if (!active) return
@@ -29,7 +33,7 @@ export default function useOverlay(active, containerRef, onClose) {
 
     const handleKeydown = (e) => {
       if (e.key === 'Escape') {
-        onClose?.()
+        onCloseRef.current?.()
         return
       }
       if (e.key !== 'Tab') return
@@ -50,5 +54,5 @@ export default function useOverlay(active, containerRef, onClose) {
       document.body.style.overflow = prevBodyOverflow
       previouslyFocusedRef.current?.focus?.()
     }
-  }, [active, containerRef, onClose])
+  }, [active, containerRef])
 }

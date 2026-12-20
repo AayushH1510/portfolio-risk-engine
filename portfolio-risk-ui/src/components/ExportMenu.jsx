@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { runExportCSV } from './ExportCSV'
+import { ChevronIcon, DownloadIcon } from './Icons'
 
 // Combined "Export" trigger for the desktop header — replaces separate
 // Export PDF / Export CSV buttons there (RESPONSIVE_AUDIT.md's 1280px
@@ -108,20 +109,14 @@ export default function ExportMenu({ data, tickers, weights, portfolioValue, sec
     <div className="export-menu" ref={wrapperRef}>
       <button
         ref={triggerRef}
-        className="export-menu-trigger"
+        className="btn-quiet"
         onClick={toggleOpen}
         aria-haspopup="true"
         aria-expanded={open}
       >
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-          <polyline points="7 10 12 15 17 10"/>
-          <line x1="12" y1="15" x2="12" y2="3"/>
-        </svg>
+        <DownloadIcon size={14} />
         Export
-        <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ marginLeft: 2 }}>
-          <polyline points="6 9 12 15 18 9"/>
-        </svg>
+        <ChevronIcon size={12} />
       </button>
 
       {open && coords && (
@@ -136,11 +131,7 @@ export default function ExportMenu({ data, tickers, weights, portfolioValue, sec
             role="menuitem"
             onClick={runPdfAndClose}
           >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-              <polyline points="7 10 12 15 17 10"/>
-              <line x1="12" y1="15" x2="12" y2="3"/>
-            </svg>
+            <DownloadIcon size={14} />
             Summary PDF
           </button>
           <button
@@ -149,11 +140,7 @@ export default function ExportMenu({ data, tickers, weights, portfolioValue, sec
             role="menuitem"
             onClick={runFullReportAndClose}
           >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-              <polyline points="7 10 12 15 17 10"/>
-              <line x1="12" y1="15" x2="12" y2="3"/>
-            </svg>
+            <DownloadIcon size={14} />
             Full report PDF
           </button>
           <button
@@ -162,11 +149,7 @@ export default function ExportMenu({ data, tickers, weights, portfolioValue, sec
             role="menuitem"
             onClick={() => runAndClose(runExportCSV)}
           >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-              <polyline points="7 10 12 15 17 10"/>
-              <line x1="12" y1="15" x2="12" y2="3"/>
-            </svg>
+            <DownloadIcon size={14} />
             CSV Data
           </button>
         </div>

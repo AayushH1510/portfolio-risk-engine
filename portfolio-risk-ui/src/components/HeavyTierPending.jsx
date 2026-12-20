@@ -5,45 +5,27 @@
 // manual refresh needed, since it's just a normal prop update from
 // useAnalysis once setData(fullResponse) runs.
 import BusyNotice from './BusyNotice'
+import { SpinnerIcon } from './Icons'
 
 export default function HeavyTierPending({ label, error, rateLimited, onRetry }) {
-  if (error && rateLimited) {
-    return (
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', padding: 24,
-      }}>
-        <div style={{ width: '100%', maxWidth: 420 }}>
-          <BusyNotice onRetry={onRetry} />
-        </div>
-      </div>
-    )
-  }
+  const frame = { display: 'grid', placeContent: 'center', justifyItems: 'center', gap: 8, height: '100%', padding: 24, textAlign: 'center' }
 
   if (error) {
     return (
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%',
-        flexDirection: 'column', gap: 8, textAlign: 'center', padding: 24,
-      }}>
-        <div style={{ fontSize: 13, color: 'var(--signal-negative)' }}>{error}</div>
+      <div style={frame}>
+        {rateLimited
+          ? <div style={{ maxWidth: 420 }}><BusyNotice onRetry={onRetry} /></div>
+          : <div role="alert" style={{ maxWidth: '52ch', fontSize: 13, color: 'var(--text-2)' }}>{error}</div>}
       </div>
     )
   }
 
   return (
-    <div style={{
-      display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%',
-      flexDirection: 'column', gap: 12, textAlign: 'center', padding: 24,
-    }}>
-      <svg className="spin" width="28" height="28" viewBox="0 0 24 24" fill="none">
-        <circle cx="12" cy="12" r="10" stroke="var(--signal-positive)" strokeWidth="3" strokeDasharray="40 20" />
-      </svg>
-      <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{label}</div>
-      <div style={{ fontSize: 11, color: 'var(--text-muted)', opacity: 0.7 }}>
-        Running the full simulation, this can take up to a minute.
-      </div>
-      <div style={{ fontSize: 11, color: 'var(--text-muted)', opacity: 0.7 }}>
-        Taking longer than usual? A quick refresh usually does the trick.
+    <div style={frame} role="status">
+      <SpinnerIcon size={24} stroke={1.5} style={{ color: 'var(--text-3)', marginBottom: 8 }} />
+      <div style={{ fontSize: 14, color: 'var(--text-1)' }}>{label}</div>
+      <div style={{ maxWidth: '46ch', fontSize: 12, color: 'var(--text-3)' }}>
+        Running the full simulation, this can take up to a minute. Taking longer? A quick refresh usually does the trick.
       </div>
     </div>
   )

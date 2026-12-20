@@ -1,508 +1,347 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  AreaChart, Area, LineChart, Line, ComposedChart,
-  XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine,
+  Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
-import MetricCard from '../components/MetricCard'
+import MetricCard, { MetricCardSkeleton } from '../components/MetricCard'
 import RiskGauge from '../components/RiskGauge'
 import InsightBox from '../components/InsightBox'
 import SectorChart from '../components/SectorChart'
 import FirstResultCallout from '../components/FirstResultCallout'
 import MetricTooltip from '../components/MetricTooltip'
+import Segmented from '../components/Segmented'
+import TickerLink from '../components/TickerLink'
+import CountUp from '../components/CountUp'
+import HeroContours from '../components/HeroContours'
+import { ChartTooltip, SquareMarker } from '../components/ChartParts'
+import { CollapseIcon, ExpandIcon } from '../components/Icons'
 import useOverlay from '../hooks/useOverlay'
-import useCompactViewport from '../hooks/useCompactViewport'
 import { getBenchmarkLabel, getBenchmarkPhrase } from '../lib/benchmarks'
-import { computeYDomain } from '../lib/chartDomain'
+import {
+  AREAS, CHART_MARGIN, CURSOR, GRID, SERIES, X_AXIS, Y_AXIS, ZERO_LINE, dateTickFor, drawIn, holdingSeries, pctAxis,
+} from '../lib/chartTheme'
+import {
+  EMPTY, fmtDate, fmtInt, fmtMoney, fmtMoneyFull, fmtPct, fmtRatio, fmtScore, isNum, splitUnit,
+} from '../lib/format'
 
-// Distinct hues for the Portfolio Growth chart's "By Holding" mode — one
-// line per ticker, differentiated by hue rather than dash pattern (dashing
-// more than 2-3 lines gets unreadable). Deliberately skips
-// --signal-positive/--signal-negative/--signal-caution as ticker colors:
-// those carry a "good/bad/warning" meaning everywhere else in the app, and
-// a ticker landing on one arbitrarily would read as a value judgment it
-// doesn't deserve. Cycles via modulo past the 5-ticker cap just as a safety
-// net, not because more than 5 is expected.
-const TICKER_COLORS = [
-  'var(--chart-blue)',
-  'var(--chart-teal)',
-  'var(--chart-highlight)',
-  'var(--signal-caution)',
-  'var(--signal-negative)',
-]
-const colorForTicker = (i) => TICKER_COLORS[i % TICKER_COLORS.length]
-
-const fmt  = v => `${(v * 100).toFixed(1)}%`
-const fmtD = v => `$${v.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
-const fmtDec = v => `$${Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
-
-const CHART_STYLE = {
-  background: 'transparent',
-  fontSize: 11,
-  fontFamily: 'var(--font-mono)',
+const PERIOD_PHRASES = {
+  '1M': 'over the last month', '3M': 'over the last 3 months', '6M': 'over the last 6 months',
+  '1Y': 'over the last year', '3Y': 'over the last 3 years', '5Y': 'over the last 5 years',
 }
 
-const AXIS_STYLE = { fill: 'var(--text-muted)', fontSize: 10 }
+const capitalise = s => s[0].toUpperCase() + s.slice(1)
 
-// Clickable ticker symbol — opens the Stock Drawer. Same pattern as
-// Sidebar's TickerLabel and Valuation's TickerLink (dotted underline, hover
-// arrow); this one sits inline in the "By Holding" legend, which has no
-// competing click handler of its own, but stopPropagation is kept for
-// consistency with the other two.
-function TickerLink({ ticker, onClick }) {
-  const [hovered, setHovered] = useState(false)
+// Below this a drawdown rounds to 0.0% and "fell 0.0%" would be nonsense.
+const NO_DRAWDOWN = 0.0005
+
+function HeroSentence({ dd, value, when }) {
+  if (!isNum(dd)) return "There isn't enough price history in this window to measure a drawdown."
+  if (Math.abs(dd) < NO_DRAWDOWN) return `${capitalise(when)}, your portfolio never fell meaningfully below its peak.`
+  const loss = dd * value
   return (
-    <span
-      onClick={e => { e.stopPropagation(); onClick?.(ticker) }}
-      title="Click to view stock details"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        fontWeight: 700, fontFamily: 'var(--font-mono)',
-        color: hovered ? 'var(--signal-positive)' : 'var(--text-muted)',
-        cursor: 'pointer',
-        display: 'inline-flex', alignItems: 'center', gap: 3,
-        paddingBottom: 1,
-        borderBottom: hovered
-          ? '1.5px solid var(--signal-positive)'
-          : '1.5px dashed rgba(var(--signal-positive-rgb),0.4)',
-        transition: 'color 0.15s, border-color 0.15s',
-        userSelect: 'none',
-      }}
-    >
-      {ticker}
-      <svg width="7" height="7" viewBox="0 0 8 8" fill="none" style={{ opacity: hovered ? 1 : 0.5, transition: 'opacity 0.15s' }}>
-        <path d="M1.5 4H6.5M4 1.5L6.5 4L4 6.5" stroke="var(--signal-positive)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
-      </svg>
-    </span>
+    <>
+      At its worst point {when}, your portfolio fell <span className="num">{fmtPct(Math.abs(dd))}</span> from its peak.
+      {Math.abs(loss) >= 0.5 && (
+        <>
+          {' '}On <span className="num" title={fmtMoneyFull(value)}>{fmtMoney(value)}</span>, that
+          is <span className="num" title={fmtMoneyFull(loss)}>{fmtMoney(loss)}</span>.
+        </>
+      )}
+    </>
   )
 }
 
-function CustomTooltip({ active, payload, label, prefix = '', pct = false }) {
-  if (!active || !payload?.length) return null
+function Hero({ dd, run, period, benchmark }) {
+  const when = PERIOD_PHRASES[run.period]
+    ?? (run.period ? `since ${fmtDate(period.start)}` : `between ${fmtDate(period.start)} and ${fmtDate(period.end)}`)
+  const label = `Max drawdown · ${run.tickers.join(' / ')} · ${run.period ?? 'Custom dates'}`
+  const [figure, unit] = splitUnit(isNum(dd) && Math.abs(dd) >= NO_DRAWDOWN ? fmtPct(dd) : isNum(dd) ? fmtPct(0) : EMPTY)
+
   return (
-    <div style={{
-      background: 'var(--surface-elevated)', border: 'var(--border-emphasis)',
-      padding: '8px 12px', fontSize: 'var(--text-body-sm)', fontFamily: 'var(--font-primary)',
-    }}>
-      <div style={{ color: 'var(--text-muted)', marginBottom: 4 }}>{label}</div>
-      {payload.map((p, i) => (
-        <div key={i} style={{ color: p.color || 'var(--text-primary)', fontWeight: 600 }}>
-          {p.name}: {pct ? fmt(p.value) : `${prefix}${p.value?.toFixed(2)}`}
+    <section className="hero rise" aria-label="Max drawdown">
+      <div className="hero-panel">
+        <HeroContours />
+        <div className="hero-content">
+          <div className="hero-main">
+            <div className="label label-line" title={label}>{label}</div>
+            <div className="hero-value num">{figure}{unit && <span className="unit">{unit}</span>}</div>
+            <p><HeroSentence dd={dd} value={run.portfolioValue} when={when} /></p>
+          </div>
+          <div className="hero-facts">
+            <dl>
+              <div><dt>Holdings</dt><dd className="num">{run.tickers.length}</dd></div>
+              <div><dt>Value</dt><dd className="num" title={fmtMoneyFull(run.portfolioValue)}>{fmtMoney(run.portfolioValue)}</dd></div>
+              <div><dt>Benchmark</dt><dd title={benchmark}>{benchmark}</dd></div>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// The return summary under the growth chart. Every clause follows the sign of
+// its own number, so it can't say "grew at −5%" or "beat by −1%".
+function returnInsight({ ret, vsBenchmark, benchmarkPhrase, mc, heavyError }) {
+  if (!isNum(ret)) return { tone: 'neutral', text: "There isn't enough data in this window to work out a return." }
+
+  const flat = Math.abs(ret) < 0.0005
+  let text = flat
+    ? 'Your portfolio ended this window where it started'
+    : `Your portfolio ${ret > 0 ? 'grew at' : 'lost'} <strong>${fmtPct(Math.abs(ret))} a year</strong>`
+  if (isNum(vsBenchmark)) {
+    const points = fmtRatio(Math.abs(vsBenchmark) * 100, { digits: 1 })
+    text += points === '0.0'
+      ? `, level with ${benchmarkPhrase}`
+      : `, <strong>${points} points</strong> ${vsBenchmark > 0 ? 'ahead of' : 'behind'} ${benchmarkPhrase}`
+  }
+  text += '. '
+  text += isNum(mc?.p50_final)
+    ? `Median 1-year projection: <strong>${fmtMoney(mc.p50_final)}</strong> (${fmtPct(mc.prob_profit, { digits: 0 })} chance of profit).`
+    : heavyError
+      ? "The 1-year projection couldn't be loaded."
+      : 'The 1-year projection appears here once the simulation finishes.'
+
+  return { tone: ret < 0 && !flat ? 'bad' : vsBenchmark < 0 ? 'warning' : 'neutral', text }
+}
+
+const term = (key, label) => <MetricTooltip metricKey={key}>{label}</MetricTooltip>
+const loss = v => (v < 0 ? 'bad' : 'neutral')
+const watch = on => (on ? 'warning' : 'neutral')
+
+function MetricRow({ items, offset, small }) {
+  return (
+    <div className="metric-grid">
+      {items.map((m, i) => (
+        <div key={m.key} className="metric-cell rise" style={{ '--i': offset + i }} data-tour={m.tour}>
+          <MetricCard
+            label={term(m.key, m.label)}
+            value={<CountUp value={m.value} format={m.format} dimUnit={m.dimUnit} />}
+            title={m.title}
+            tone={m.tone}
+            sub={m.sub}
+            small={small}
+          />
         </div>
       ))}
     </div>
   )
 }
 
-export default function Dashboard({ data, tickers, weights, portfolioValue, onTickerClick, sectorData, sectorLoading }) {
+function ChartEmpty({ children }) {
+  return <div className="chart-empty"><span className="num">{EMPTY}</span>{children}</div>
+}
+
+export default function Dashboard({ data, run, onTickerClick, sectorData, sectorLoading, heavyError }) {
   const [growthMode, setGrowthMode] = useState('combined')
-
-  // Reactive, not computed once — same real-capability-detection pattern as
-  // Sidebar's isNarrow check (matchMedia, not a resize listener), keyed to
-  // --breakpoint-phone (768px) rather than --breakpoint-tablet. Width-only
-  // is deliberate here and only here: SectorChart's label column needs to
-  // know whether the CARD itself is narrow, which tracks literal viewport
-  // width even at a reflowed landscape phone (852x393 stacks to a single
-  // column, but that column is ~820px wide — plenty of room for the
-  // desktop-style fixed label column, no need for the narrow-card
-  // treatment there). Do not reuse this for anything tied to the compact-
-  // viewport CSS rules below (min-height:64px etc.) — see isCompactViewport
-  // and its own history with this exact card grid for why that's a
-  // different question with a different answer.
-  const [isPhone, setIsPhone] = useState(() =>
-    typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
-  )
-  useEffect(() => {
-    const mql = window.matchMedia('(max-width: 767px)')
-    const handler = (e) => setIsPhone(e.matches)
-    mql.addEventListener('change', handler)
-    return () => mql.removeEventListener('change', handler)
-  }, [])
-
-  // Distinct from isPhone above, and NOT interchangeable with it — two
-  // real, different questions that happen to often agree. A phone rotated
-  // to landscape (A54: 852x393) has a width well past 767px but is still
-  // a phone, and it's exactly the orientation where expanding a wide time
-  // series pays off most, so the growth-chart expand control needs the
-  // dual-axis answer. Row1's MetricCards (small={isCompactViewport} below)
-  // need it too, for a reason discovered the hard way: index.css's
-  // .dashboard-grid__row1 .card height:64px is itself gated on this same
-  // dual-axis condition, and previously row1 passed small={isPhone}
-  // (width-only) — at 852x393 that CSS 64px constraint was active while
-  // isPhone was false, so MetricCard rendered its large variant (22px
-  // value, 14px padding, ~70px of content) inside a box tuned for the
-  // small variant (18px/12px, ~62px) — confirmed by direct screenshot: the
-  // label's top sliver visibly clipped off, exactly as reported. Whatever
-  // JS decision feeds a size that a compact-viewport-gated CSS rule then
-  // constrains must be driven by that same dual-axis condition, or the two
-  // can disagree at exactly this orientation. COMPACT_VIEWPORT_QUERY
-  // (lib/breakpoints.js) is the single source for this condition — CSS
-  // can't import it (media conditions can't read custom properties), so
-  // index.css's "Compact viewport" block hand-writes the same 767 literal
-  // and points back at that module in its banner comment. The live
-  // useState+matchMedia subscription itself lives in useCompactViewport
-  // (hooks/) — RiskAnalysis.jsx and Backtest.jsx need the identical pattern
-  // and duplicating it a third time was the exact "one fact, N copies" bug
-  // shape this project keeps tripping on elsewhere.
-  const isCompactViewport = useCompactViewport()
-
-  // Expand/collapse is a plain request, not gated on viewport — the button
-  // is now shown at every width (previously phone/landscape-phone only, via
-  // isCompactViewport), so there's no longer a "no way to have triggered
-  // this on desktop" case to guard against by deriving it from viewport
-  // size.
-  const [expandRequested, setExpandRequested] = useState(false)
-  const isGrowthExpanded = expandRequested
+  const [expanded, setExpanded] = useState(false)
   const growthCardRef = useRef(null)
-  useOverlay(isGrowthExpanded, growthCardRef, () => setExpandRequested(false))
+  useOverlay(expanded, growthCardRef, useCallback(() => setExpanded(false), []))
 
-  if (!data) return null
+  const cum = data?.cumulative_returns
+  const bench = data?.benchmark_cumulative
+  const perTicker = data?.per_ticker_cumulative_returns
+  const ddSeries = data?.drawdown_series
+  const tickers = run?.tickers
 
-  const { annualised_return: ret, annualised_volatility: vol,
-          sharpe_ratio: sharpe, sortino_ratio: sortino,
-          max_drawdown: dd, var_cvar, beta_alpha: ba,
-          cumulative_returns: cum, benchmark_cumulative: bench,
-          per_ticker_cumulative_returns: perTicker,
-          drawdown_series: ddSeries, period,
-          diversification_score: divScore } = data
+  const canShowByHolding = !!perTicker && !!tickers?.every(t => perTicker[t])
+  const byHolding = canShowByHolding && growthMode === 'byHolding'
 
-  const benchmarkLabel  = getBenchmarkLabel(data.benchmark)
-  const benchmarkPhrase = getBenchmarkPhrase(data.benchmark)
+  const growth = useMemo(() => (cum?.dates ?? []).map((date, i) => ({
+    date,
+    portfolio: cum.values[i],
+    ...(bench && { benchmark: bench.values[i] }),
+    ...(canShowByHolding && Object.fromEntries(tickers.map(t => [t, perTicker[t].values[i]]))),
+  })), [cum, bench, perTicker, tickers, canShowByHolding])
+  const drawdown = useMemo(
+    () => (ddSeries?.dates ?? []).map((date, i) => ({ date, drawdown: ddSeries.values[i] })), [ddSeries])
 
-  const medianFinal = data.monte_carlo?.p50_final
-  const profitProb  = data.monte_carlo?.prob_profit
+  if (!data || !run) return null
 
-  const growthData = cum.dates.map((d, i) => {
-    const row = { date: d.slice(5), portfolio: cum.values[i] }
-    if (bench?.values[i] != null) row.benchmark = bench.values[i]
-    return row
+  const {
+    annualised_return: ret, annualised_volatility: vol, sharpe_ratio: sharpe, sortino_ratio: sortino,
+    max_drawdown: dd, var_cvar: vc, beta_alpha: ba, period, diversification_score: div,
+  } = data
+
+  const hasBenchmark = !!data.benchmark
+  const benchmarkLabel = hasBenchmark ? getBenchmarkLabel(data.benchmark) : 'None'
+  const noBeta = hasBenchmark ? 'Not enough shared history' : 'Pick a benchmark to see this'
+
+  const primary = [
+    { key: 'annual_return', label: 'Annual return', value: ret, format: fmtPct, tone: loss(ret),
+      sub: ba ? `${benchmarkLabel} returned ${fmtPct(ba.benchmark_return)}` : 'Compound rate per year' },
+    { key: 'volatility', label: 'Volatility', value: vol, format: fmtPct, tone: watch(vol >= 0.35), sub: 'Size of typical swings, per year' },
+    { key: 'sharpe_ratio', label: 'Sharpe ratio', value: sharpe, format: fmtRatio, tone: watch(sharpe < 1), sub: 'Above 1.0 is good', tour: 'sharpe-card' },
+    { key: 'sortino_ratio', label: 'Sortino ratio', value: sortino, format: fmtRatio, tone: watch(sortino < 1), sub: 'Counts downside swings only' },
+    { key: 'max_drawdown', label: 'Max drawdown', value: dd, format: fmtPct, tone: loss(dd), sub: 'Largest fall from a peak' },
+  ]
+  const secondary = [
+    { key: 'var_95', label: 'VaR 95%', value: vc?.var_dollar, format: fmtMoney, title: fmtMoneyFull(vc?.var_dollar), tone: loss(vc?.var_dollar),
+      sub: 'One day in 20 is worse than this' },
+    { key: 'cvar_95', label: 'CVaR 95%', value: vc?.cvar_dollar, format: fmtMoney, title: fmtMoneyFull(vc?.cvar_dollar), tone: loss(vc?.cvar_dollar),
+      sub: 'Average loss on those days' },
+    { key: 'diversification_score', label: 'Diversification', value: div?.score, format: fmtScore, dimUnit: true, tone: watch(div?.score < 40),
+      sub: div ? `${div.label} · avg corr ${fmtRatio(div.avg_pairwise_corr)} · ${period.n_years}yr window` : 'Needs at least two holdings' },
+    { key: 'beta', label: 'Beta', value: ba?.beta, format: fmtRatio, tone: watch(ba?.beta > 1.5), sub: ba ? `${benchmarkLabel} = 1.00` : noBeta },
+    { key: 'alpha', label: 'Alpha', value: ba?.alpha, format: fmtPct, tone: loss(ba?.alpha), sub: ba ? 'Return per year beyond its market risk' : noBeta },
+  ]
+
+  const insight = returnInsight({
+    ret, vsBenchmark: ba ? ret - ba.benchmark_return : null,
+    benchmarkPhrase: getBenchmarkPhrase(data.benchmark), mc: data.monte_carlo, heavyError,
   })
 
-  // "By Holding" mode — one cumulative-return series per ticker, from the
-  // new per_ticker_cumulative_returns field. Falls back gracefully (toggle
-  // just won't render) if a response is ever missing it.
-  const canShowByHolding = !!perTicker && tickers.every(tk => perTicker[tk])
-  const holdingData = canShowByHolding
-    ? perTicker[tickers[0]].dates.map((d, i) => {
-        const row = { date: d.slice(5) }
-        tickers.forEach(tk => { row[tk] = perTicker[tk].values[i] })
-        if (bench?.values[i] != null) row.benchmark = bench.values[i]
-        return row
-      })
-    : []
-
-  const ddData = ddSeries.dates.map((d, i) => ({
-    date: d.slice(5), drawdown: ddSeries.values[i],
-  }))
-
-  // Tightened Y-axis domains — see computeYDomain's comment. Same domain
-  // for the inline and expanded growth chart (both render from this exact
-  // JSX, see growthCardEl below) — a thin band in the middle of empty
-  // space is a legibility problem at the inline card's ~65px plot height
-  // too, not just the fullscreen view. Gated on isCompactViewport OR
-  // isGrowthExpanded, not applied universally: the inline desktop chart
-  // keeps its original 'auto' domain byte-for-byte (isCompactViewport still
-  // false there), but the fullscreen-expanded view now needs the tight
-  // domain at every width, desktop included, once desktop could reach it
-  // too — without this, the expanded chart's line would sit in a thin band
-  // in the middle of a much taller box instead of filling it.
-  const growthYDomain = (isCompactViewport || isGrowthExpanded)
-    ? computeYDomain(growthData, bench ? ['portfolio', 'benchmark'] : ['portfolio'])
-    : ['auto', 'auto']
-  const holdingYDomain = (isCompactViewport || isGrowthExpanded)
-    ? computeYDomain(holdingData, bench ? [...tickers, 'benchmark'] : tickers)
-    : ['auto', 'auto']
-
-  const sharpeColor = sharpe > 2 ? 'good' : sharpe > 1 ? 'good' : sharpe > 0 ? 'warning' : 'bad'
-  const ddColor     = Math.abs(dd) < 0.15 ? 'good' : Math.abs(dd) < 0.30 ? 'warning' : 'bad'
-  const retColor    = ret > 0.15 ? 'good' : ret > 0 ? 'warning' : 'bad'
-
-  // Same class of bug as vsBenchmarkHtml below — "Portfolio grew at -53.6%/yr"
-  // is a contradiction when the return is negative. retColor above already
-  // goes 'bad' (red) for ret <= 0, so the box's border/label are correct as-is;
-  // this only fixes the wording itself.
-  const retHtml = ret > 0
-    ? `Portfolio grew at <strong>${fmt(ret)}/yr</strong>.`
-    : `Portfolio fell <strong>${fmt(Math.abs(ret))}/yr</strong>.`
-
-  // "Beat the S&P 500 by -0.9%" is a contradiction — a negative gap means
-  // the portfolio lagged, not "beat by a negative amount". Word and colour
-  // this clause off the sign of the gap itself (not retColor above, which
-  // tracks the portfolio's own absolute return and can disagree with it —
-  // e.g. +8%/yr against a +10%/yr benchmark is retColor 'warning' but still
-  // genuinely underperformed). Amber, not red: lagging the index isn't the
-  // same severity as an actual risk warning like high drawdown.
-  const vsBenchmark = ba ? ret - ba.benchmark_return : null
-  const vsBenchmarkHtml = vsBenchmark == null ? '' : vsBenchmark > 0
-    ? ` Beat ${benchmarkPhrase} by <strong style="color:var(--signal-positive)">${fmt(vsBenchmark)}</strong>.`
-    : ` Underperformed ${benchmarkPhrase} by <strong style="color:var(--signal-caution)">${fmt(Math.abs(vsBenchmark))}</strong>.`
-
-  // Diversification score tone
-  const divTone  = !divScore ? 'neutral'
-    : divScore.score >= 70 ? 'good'
-    : divScore.score >= 40 ? 'warning'
-    : 'bad'
-
-  // Second row: VaR, CVaR, Diversification, Beta (if available), Alpha (if available)
-  // Dynamic columns based on what's available
-  const secondRowItems = [
-    { label: 'VaR 95%',  metricKey: 'var_95',  value: `-${fmtDec(var_cvar.var_dollar)}`,  tone: 'bad',    small: true },
-    { label: 'CVaR 95%', metricKey: 'cvar_95', value: `-${fmtDec(var_cvar.cvar_dollar)}`, tone: 'bad',    small: true },
-    divScore ? { label: 'Diversification', metricKey: 'diversification_score', value: `${divScore.score}/100`, tone: divTone, small: true, sub: `${divScore.label} · avg corr ${divScore.avg_pairwise_corr.toFixed(2)} · ${period.n_years}yr window` } : null,
-    ba ? { label: 'Beta',  metricKey: 'beta',  value: ba.beta.toFixed(2),  tone: ba.beta > 1.5 ? 'warning' : 'neutral', small: true } : null,
-    ba ? { label: 'Alpha', metricKey: 'alpha', value: fmt(ba.alpha),        tone: ba.alpha > 0 ? 'good' : 'bad',         small: true } : null,
-  ].filter(Boolean)
-
-  // Built once here, referenced twice below (normal grid slot vs. portalled
-  // fullscreen) — not duplicated JSX. It has to be a portal rather than
-  // just a CSS class swap on the in-place element: App.jsx wraps every
-  // tab's content in a `.fade-up` div whose mount animation
-  // (`animation: fadeUp 0.3s ease forwards`, index.css) leaves a resting
-  // `transform: translateY(0)` after it finishes — and per the CSS spec,
-  // ANY computed transform value other than the keyword `none` (including
-  // an at-rest identity translate) makes that element a new containing
-  // block for fixed-position descendants, so a plain position:fixed here
-  // would resolve its `inset:0` against .fade-up's box instead of the
-  // viewport (confirmed empirically: getBoundingClientRect() landed at
-  // .fade-up's own position, not (0,0), even though getComputedStyle
-  // correctly reported position:fixed/inset:0). MetricTooltip.jsx already
-  // solves the same family of problem (there, <main>'s overflow:hidden
-  // clipping a popover) the same way — portal to document.body, which has
-  // no such ancestor. Don't "fix" this by reaching for position:fixed
-  // again on some other wrapper; the .fade-up transform issue applies to
-  // any descendant, anywhere in tab content, not just here.
-  const growthCardEl = (
-    <div
-        ref={growthCardRef}
-        className={`dashboard-grid__growth card${isGrowthExpanded ? ' chart-fullscreen-expanded' : ''}`}
-        style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column' }}
-      >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 8 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>
-                Portfolio growth
-              </div>
-              {canShowByHolding && (
-                <div style={{ display: 'flex', gap: 6 }}>
-                  {['combined', 'byHolding'].map(m => (
-                    <button key={m} onClick={() => setGrowthMode(m)} style={{
-                      padding: '3px 8px', fontSize: 10,
-                      fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase',
-                      background: growthMode === m ? 'var(--signal-positive)' : 'var(--surface-elevated)',
-                      color: growthMode === m ? 'var(--surface-canvas)' : 'var(--text-muted)',
-                      border: 'var(--border-default)', transition: 'all 0.15s',
-                    }}>
-                      {m === 'combined' ? 'Combined' : 'By Holding'}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {/* Growth only — not drawdown, not the gauge. This is the one
-                  chart that gains from more room, especially By Holding
-                  mode where several series compress into an unreadable band
-                  at the card's normal height. Shown at every width now, not
-                  just compact viewport — .chart-expand-btn's own hairline
-                  border is already visible at rest, not hover-only (see that
-                  class's comment: a touch device has no hover state, so
-                  desktop just gets the same always-discoverable affordance
-                  phone already had, not a new one). */}
-              <button
-                onClick={() => setExpandRequested(v => !v)}
-                className="chart-expand-btn"
-                aria-label={isGrowthExpanded ? 'Collapse chart' : 'Expand chart to full screen'}
-                title={isGrowthExpanded ? 'Collapse' : 'Expand'}
-              >
-                {isGrowthExpanded ? '✕' : '⤢'}
-              </button>
-            </div>
-            <div style={{ display: 'flex', gap: 10, fontSize: 10, flexWrap: 'wrap' }}>
-              {growthMode === 'combined' ? (
-                <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--text-muted)' }}>
-                  <span style={{ width: 20, height: 2, background: 'var(--signal-positive)', display: 'inline-block' }} />
-                  Your portfolio
-                </span>
-              ) : (
-                tickers.map((tk, i) => (
-                  <span key={tk} style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--text-muted)' }}>
-                    <span style={{ width: 20, height: 2, background: colorForTicker(i), display: 'inline-block' }} />
-                    <TickerLink ticker={tk} onClick={onTickerClick} />
-                  </span>
-                ))
-              )}
-              {bench && (
-                <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--text-muted)' }}>
-                  <span style={{ width: 20, height: 2, display: 'inline-block', opacity: 0.6, borderBottom: '2px dashed var(--text-muted)' }} />
-                  {benchmarkLabel}
-                </span>
-              )}
-            </div>
-          </div>
-          {/* overflow:'hidden' is a deliberate containment backstop, not
-              incidental — see the touch-tooltip-overflow postmortem
-              (RESPONSIVE_AUDIT.md) for why this can't just rely on
-              Recharts' own clamping. Confirmed harmless to the normal
-              (correctly-positioned) tooltip in every width/mode tested;
-              it only ever engages as a backstop. */}
-          <div style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
-            {sectorLoading ? (
-              <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                <svg className="spin" width="20" height="20" viewBox="0 0 24 24" fill="none">
-                  <circle cx="12" cy="12" r="10" stroke="var(--signal-positive)" strokeWidth="3" strokeDasharray="40 20" />
-                </svg>
-                <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Loading chart…</div>
-              </div>
-            ) : growthMode === 'combined' ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={growthData} style={CHART_STYLE} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
-                  <XAxis dataKey="date" tick={AXIS_STYLE} tickLine={false} axisLine={false} interval="preserveStartEnd" />
-                  <YAxis domain={growthYDomain} tickFormatter={v => `${(v*100).toFixed(0)}%`} tick={AXIS_STYLE} tickLine={false} axisLine={false} width={42} />
-                  <ReferenceLine y={0} stroke="rgba(var(--text-primary-rgb),0.1)" strokeDasharray="4 4" />
-                  <Tooltip content={<CustomTooltip pct />} />
-                  <Area type="monotone" dataKey="portfolio" stroke="var(--signal-positive)" strokeWidth={1.5} fill="var(--signal-positive)" fillOpacity={0.08} dot={false} name="Portfolio" />
-                  {bench && <Line type="monotone" dataKey="benchmark" stroke="var(--text-muted)" strokeWidth={1.5} strokeDasharray="5 4" dot={false} name={benchmarkLabel} />}
-                </ComposedChart>
-              </ResponsiveContainer>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={holdingData} style={CHART_STYLE} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
-                  <XAxis dataKey="date" tick={AXIS_STYLE} tickLine={false} axisLine={false} interval="preserveStartEnd" />
-                  <YAxis domain={holdingYDomain} tickFormatter={v => `${(v*100).toFixed(0)}%`} tick={AXIS_STYLE} tickLine={false} axisLine={false} width={42} />
-                  <ReferenceLine y={0} stroke="rgba(var(--text-primary-rgb),0.1)" strokeDasharray="4 4" />
-                  <Tooltip content={<CustomTooltip pct />} />
-                  {tickers.map((tk, i) => (
-                    <Line key={tk} type="monotone" dataKey={tk} stroke={colorForTicker(i)} strokeWidth={1.5} dot={false} name={tk} />
-                  ))}
-                  {bench && <Line type="monotone" dataKey="benchmark" stroke="var(--text-muted)" strokeWidth={1.5} strokeDasharray="5 4" dot={false} name={benchmarkLabel} />}
-                </ComposedChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-
-          <InsightBox
-            label="Return"
-            tone={retColor}
-            compact
-            text={`${retHtml}${vsBenchmarkHtml}${
-              // Median 1-year projection comes from Monte Carlo, the heavy
-              // tier — it isn't in the fast summary this tab otherwise
-              // renders from, so say so plainly instead of a misleading
-              // "$0 (0% chance of profit)" for the moment before it arrives.
-              medianFinal != null
-                ? ` Median 1-year projection: <strong>${fmtD(medianFinal)}</strong> (${Math.round((profitProb || 0) * 100)}% chance of profit).`
-                : ' Median 1-year projection: running the full simulation...'
-            }`}
-          />
+  const growthKeys = [...(byHolding ? tickers : ['portfolio']), ...(bench ? ['benchmark'] : [])]
+  const growthCard = (
+    <section
+      ref={growthCardRef}
+      className={`card chart-card${expanded ? ' chart-fullscreen-expanded' : ' rise'}`}
+      style={{ '--i': 4 }}
+      aria-label="Portfolio growth"
+    >
+      <div className="chart-card-head">
+        <div className="chart-card-title">
+          <h2 className="heading">Portfolio growth</h2>
+          {canShowByHolding && (
+            <Segmented
+              compact
+              label="Chart lines"
+              value={growthMode}
+              onChange={setGrowthMode}
+              options={[{ value: 'combined', label: 'Combined' }, { value: 'byHolding', label: 'By holding' }]}
+            />
+          )}
+          <button
+            type="button"
+            className="chart-expand-btn"
+            onClick={() => setExpanded(v => !v)}
+            aria-label={expanded ? 'Close full screen chart' : 'Show chart full screen'}
+          >
+            {expanded ? <CollapseIcon size={12} /> : <ExpandIcon size={12} />}
+          </button>
         </div>
+        <div className="legend">
+          {byHolding ? tickers.map((t, i) => (
+            <span key={t} className="legend-item">
+              <span className="legend-line" style={{ color: holdingSeries(i).stroke }} />
+              <TickerLink ticker={t} onClick={onTickerClick} />
+            </span>
+          )) : (
+            <span className="legend-item">
+              <span className="legend-line" style={{ color: 'var(--text-1)' }} />Your portfolio
+            </span>
+          )}
+          {bench && (
+            <span className="legend-item">
+              <span className="legend-line" data-dash="" style={{ color: 'var(--text-4)' }} />{benchmarkLabel}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="chart-box">
+        {growth.length < 2 ? <ChartEmpty>Not enough days in this window to draw a chart</ChartEmpty> : (
+          <div className="chart-fill">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart key={growthMode} data={growth} margin={CHART_MARGIN}>
+                <CartesianGrid {...GRID} />
+                <XAxis {...X_AXIS} dataKey="date" tickFormatter={dateTickFor(growth)} />
+                <YAxis {...Y_AXIS} {...pctAxis(growth, growthKeys)} />
+                <ReferenceLine {...ZERO_LINE} />
+                <Tooltip isAnimationActive={false} cursor={CURSOR} content={({ label, ...p }) => <ChartTooltip {...p} label={fmtDate(label)} />} />
+                {!byHolding && <Area {...AREAS.portfolio} dataKey="portfolio" className="chart-area-fade" />}
+                {bench && <Line {...SERIES.benchmark} {...drawIn()} dataKey="benchmark" name={benchmarkLabel} activeDot={<SquareMarker />} />}
+                {byHolding
+                  ? tickers.map((t, i) => <Line key={t} {...holdingSeries(i)} {...drawIn()} dataKey={row => row[t]} name={t} activeDot={<SquareMarker />} />)
+                  : <Line {...SERIES.portfolio} {...drawIn()} dataKey="portfolio" name="Your portfolio" activeDot={<SquareMarker />} />}
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </div>
+
+      <InsightBox label="Return" tone={insight.tone} text={insight.text} />
+    </section>
   )
 
   return (
-    <div className="dashboard-grid tab-scroll-root" style={{ height: '100%', overflowY: 'auto' }}>
-
+    <div className="dashboard tab-scroll-root">
       <FirstResultCallout />
 
-      {/* Period pills */}
-      <div className="dashboard-grid__pills" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        {[period.start, period.end, `${period.n_days} days`, `${period.n_years}yr`].map((pill, i) => (
-          <div key={i} style={{
-            fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', letterSpacing: 'var(--tracking-caption)',
-            background: 'var(--surface-elevated)', border: 'var(--border-default)',
-            padding: '3px 8px', color: 'var(--text-muted)',
-            fontFamily: 'var(--font-mono)',
-          }}>
-            {pill}
-          </div>
+      <div className="pill-row">
+        {[fmtDate(period.start), fmtDate(period.end), `${fmtInt(period.n_days)} trading days`, `${period.n_years}yr`].map((p, i) => (
+          <span key={i} className="pill num">{p}</span>
         ))}
       </div>
 
-      {/* Top metrics row — flex-wrap, not grid auto-fit: see
-          .dashboard-grid__row1's own comment in index.css for why (flush
-          last row without reordering or hand-counting a remainder).
-          `small` on each card is the one part of this row that does need a
-          breakpoint (MetricCard's font-size is prop-driven, not CSS-driven),
-          hence the isCompactViewport check above instead of a pure CSS
-          approach here. isCompactViewport, not isPhone: this row's CSS
-          height:64px is itself gated on the dual-axis condition, so the
-          font/padding variant driving how much space the content actually
-          needs has to be gated on the exact same condition — see that
-          state's own comment for the clipping bug this fixes. */}
-      <div className="dashboard-grid__row1" style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-        <MetricCard label={<MetricTooltip metricKey="annual_return">Annual Return</MetricTooltip>}  value={fmt(ret)}           tone={retColor}   sub={ba ? `${fmt(ba.alpha)} alpha` : null} small={isCompactViewport} />
-        <MetricCard label={<MetricTooltip metricKey="volatility">Volatility</MetricTooltip>}     value={fmt(vol)}           tone={vol < 0.2 ? 'good' : vol < 0.35 ? 'warning' : 'bad'} small={isCompactViewport} />
-        <div data-tour="sharpe-card">
-          <MetricCard label={<MetricTooltip metricKey="sharpe_ratio">Sharpe Ratio</MetricTooltip>} value={sharpe.toFixed(2)} tone={sharpeColor} sub="above 1.0 is good" small={isCompactViewport} />
+      <Hero dd={dd} run={run} period={period} benchmark={benchmarkLabel} />
+      <MetricRow items={primary} offset={1} />
+      <MetricRow items={secondary} offset={3} small />
+
+      <div className="dashboard-split">
+        <div className="dashboard-split__main">
+          {/* Full screen goes through a portal: an animated ancestor would
+              otherwise become the containing block of position: fixed. */}
+          {expanded ? createPortal(growthCard, document.body) : growthCard}
         </div>
-        <MetricCard label={<MetricTooltip metricKey="sortino_ratio">Sortino Ratio</MetricTooltip>}  value={sortino.toFixed(2)} tone={sharpeColor} small={isCompactViewport} />
-        <MetricCard label={<MetricTooltip metricKey="max_drawdown">Max Drawdown</MetricTooltip>}   value={fmt(dd)}            tone={ddColor} small={isCompactViewport} />
-      </div>
-
-      {/* Second metrics row — dynamic count (3-5 items depending on data
-          availability), already `small`. flex-wrap, not grid auto-fit — see
-          .dashboard-grid__row1's comment above; this row needs the flush-
-          last-row behavior even more than row1 does, since its count
-          genuinely varies instead of always being 5. Phone width adds
-          margin-top here (CSS, not gap) purely as a visual-hierarchy signal
-          separating this row from the primary one above — see
-          .dashboard-grid__row2 in index.css. */}
-      <div className="dashboard-grid__row2" style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-        {secondRowItems.map(item => (
-          <MetricCard
-            key={item.label}
-            label={item.metricKey
-              ? <MetricTooltip metricKey={item.metricKey}>{item.label}</MetricTooltip>
-              : item.label}
-            value={item.value}
-            tone={item.tone}
-            small={item.small}
-            sub={item.sub}
-          />
-        ))}
-      </div>
-
-      {/* Sector exposure */}
-      <div className="dashboard-grid__sector">
-        <SectorChart sectorData={sectorData} loading={sectorLoading} isPhone={isPhone} />
-      </div>
-
-      {/* Growth chart — the point of the page. Built as growthCardEl above
-          (not inline here) so the exact same JSX can render either in its
-          normal grid slot or through a portal when expanded — see that
-          const's comment for why. */}
-      {isGrowthExpanded ? createPortal(growthCardEl, document.body) : growthCardEl}
-
-      {/* Gauge + drawdown, paired — index.css's .dashboard-right-col swaps
-          their internal order (gauge-first desktop, drawdown-first mobile)
-          without touching anything else on the page. This whole block is
-          last in the mobile stack, matching the outer reorder above. */}
-      <div className="dashboard-grid__right dashboard-right-col">
-        <div className="dashboard-right-col__gauge">
-          <RiskGauge
-            vol={vol}
-            drawdown={dd}
-            varPct={var_cvar.var_pct}
-          />
+        <div className="dashboard-split__side">
+          <RiskGauge vol={vol} drawdown={dd} varPct={vc?.var_pct} />
+          <section className="card chart-card" aria-label="Drawdown">
+            <div className="label label-line">{term('drawdown', 'Drawdown')}</div>
+            <div className="chart-box chart-box--sm">
+              {drawdown.length < 2 ? <ChartEmpty>Not enough days to draw a chart</ChartEmpty> : (
+                <div className="chart-fill">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart data={drawdown} margin={CHART_MARGIN}>
+                      <CartesianGrid {...GRID} />
+                      <XAxis {...X_AXIS} dataKey="date" tickFormatter={dateTickFor(drawdown)} />
+                      <YAxis {...Y_AXIS} {...pctAxis(drawdown, ['drawdown'], 3)} />
+                      <Tooltip isAnimationActive={false} cursor={CURSOR} content={({ label, ...p }) => <ChartTooltip {...p} label={fmtDate(label)} />} />
+                      <Area {...AREAS.loss} dataKey="drawdown" className="chart-area-fade" />
+                      <Line {...SERIES.loss} {...drawIn()} dataKey="drawdown" name="Below peak" activeDot={<SquareMarker />} />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </div>
+            <div className="worst-drop">Worst drop <span className="num" style={dd < 0 ? { color: 'var(--loss)' } : undefined}>{fmtPct(dd)}</span></div>
+          </section>
         </div>
+      </div>
 
-        <div className="dashboard-right-col__drawdown card" style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)', marginBottom: 10 }}>
-            <MetricTooltip metricKey="drawdown">Drawdown</MetricTooltip>
+      <SectorChart sectorData={sectorData} loading={sectorLoading} />
+    </div>
+  )
+}
+
+const bar = (width, height) => <span className="skeleton" style={{ width, height }} />
+
+// The loaded layout with static blocks in place of the data.
+export function DashboardSkeleton() {
+  const row = small => (
+    <div className="metric-grid">
+      {[1, 2, 3, 4, 5].map(i => <MetricCardSkeleton key={i} small={small} />)}
+    </div>
+  )
+  return (
+    <div className="dashboard tab-scroll-root" role="status" aria-label="Running the analysis">
+      <div className="pill-row">{[92, 92, 112, 44].map((w, i) => <span key={i} className="skeleton" style={{ width: w, height: 26, borderRadius: 'var(--r-pill)' }} />)}</div>
+      <div className="hero">
+        <div className="hero-panel" style={{ background: 'var(--surface-2)' }}>
+          <div className="hero-content">
+            <div className="hero-main" style={{ display: 'grid', gap: 16 }}>{bar('60%', 14)}{bar('75%', 80)}{bar('90%', 46)}</div>
           </div>
-          {/* overflow:'hidden' — same containment backstop as the growth
-              chart's wrapper above; see that comment. */}
-          <div style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={ddData} style={CHART_STYLE} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
-                <XAxis dataKey="date" tick={{ ...AXIS_STYLE, fontSize: 9 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
-                <YAxis tickFormatter={v => `${(v*100).toFixed(0)}%`} tick={{ ...AXIS_STYLE, fontSize: 9 }} tickLine={false} axisLine={false} width={36} />
-                <Tooltip content={<CustomTooltip pct />} />
-                <Area type="monotone" dataKey="drawdown" stroke="var(--signal-negative)" strokeWidth={1.5} fill="var(--signal-negative)" fillOpacity={0.08} dot={false} name="Drawdown" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-          <div style={{ fontSize: 11, marginTop: 8 }}>
-            <span style={{ color: 'var(--text-muted)' }}>Worst drop: </span>
-            <span style={{ color: 'var(--signal-negative)', fontWeight: 600, fontFamily: 'var(--font-mono)' }}>{fmt(dd)}</span>
-          </div>
+        </div>
+      </div>
+      {row(false)}
+      {row(true)}
+      <div className="dashboard-split">
+        <div className="dashboard-split__main">
+          <div className="card chart-card"><h2 className="heading">Portfolio growth</h2><div className="chart-box"><div className="chart-fill skeleton" /></div>{bar('100%', 84)}</div>
+        </div>
+        <div className="dashboard-split__side">
+          <div className="card gauge"><div className="label">Risk level</div>{bar('100%', 170)}</div>
+          <div className="card chart-card"><div className="label">Drawdown</div><div className="chart-box chart-box--sm"><div className="chart-fill skeleton" /></div></div>
         </div>
       </div>
     </div>

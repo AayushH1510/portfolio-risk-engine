@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   EMPTY, fmtPct, fmtRatio, fmtMultiple, fmtInt, fmtScore, fmtMoney, fmtMoneyFull,
-  fmtMoneyCompact, fmtPrice, fmtCount, fmtDate, splitUnit, toPlain,
+  fmtMoneyCompact, fmtPrice, fmtCount, fmtDate, fmtMonth, splitUnit, toPlain,
 } from './format.js'
 
 test('missing values are an em dash in every formatter', () => {
@@ -62,6 +62,8 @@ test('toPlain is spreadsheet-safe', () => {
 
 test('dates', () => {
   assert.equal(fmtDate('2026-10-05T12:00:00Z'), '5 Oct 2026')
+  assert.equal(fmtDate('2026-09-11'), '11 Sept 2026')
+  assert.equal(fmtMonth('2026-09-01'), 'Sept 26')
   assert.equal(fmtDate('nope'), '')
   assert.equal(fmtDate(null), '')
 })

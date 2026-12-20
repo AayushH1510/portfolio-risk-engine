@@ -61,49 +61,12 @@ export default function OnboardingTour({ onActiveChange }) {
   const left   = Math.max(8, Math.min(rect.right + 16, window.innerWidth - POPOVER_WIDTH - 8))
 
   return (
-    <div style={{
-      position: 'fixed', top, left, transform: 'translateY(-50%)',
-      zIndex: 999, width: POPOVER_WIDTH,
-      background: 'var(--surface-card)', border: 'var(--border-default)',
-      padding: '14px 16px',
-    }}>
-      {/* Arrow pointing back at the anchor */}
-      <div style={{
-        position: 'absolute', left: -7, top: '50%', transform: 'translateY(-50%)',
-        width: 0, height: 0,
-        borderTop: '7px solid transparent',
-        borderBottom: '7px solid transparent',
-        borderRight: '7px solid var(--surface-card)',
-      }} />
-      <div style={{
-        position: 'absolute', left: -8, top: '50%', transform: 'translateY(-50%)',
-        width: 0, height: 0,
-        borderTop: '8px solid transparent',
-        borderBottom: '8px solid transparent',
-        borderRight: '8px solid var(--line-hairline)',
-        zIndex: -1,
-      }} />
-
-      <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', letterSpacing: 'var(--tracking-caption)', textTransform: 'uppercase', color: 'var(--signal-positive)', fontFamily: 'var(--font-primary)', marginBottom: 6 }}>
-        STEP {step + 1} OF {STEPS.length}
-      </div>
-      <div style={{ fontSize: 13, color: 'var(--text-primary)', lineHeight: 1.5, marginBottom: 14 }}>
-        {STEPS[step].text}
-      </div>
+    <div className="popover" role="status" style={{ position: 'fixed', top, left, transform: 'translateY(-50%)', zIndex: 999, width: POPOVER_WIDTH, padding: '14px 16px' }}>
+      <div className="label">Step {step + 1} of {STEPS.length}</div>
+      <div style={{ margin: '6px 0 14px', fontSize: 13, color: 'var(--text-1)' }}>{STEPS[step].text}</div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <button
-          onClick={finish}
-          style={{ background: 'transparent', color: 'var(--text-muted)', fontSize: 11, fontWeight: 600, padding: 0, textTransform: 'none', letterSpacing: 0 }}
-        >
-          Skip
-        </button>
-        <button
-          onClick={next}
-          className="btn-primary"
-          style={{ width: 'auto', padding: '6px 16px', fontSize: 11 }}
-        >
-          {isLast ? 'Got it' : 'Next'}
-        </button>
+        <button type="button" className="btn-quiet btn-sm" onClick={finish}>Skip</button>
+        <button type="button" className="btn-outline btn-sm" onClick={next}>{isLast ? 'Got it' : 'Next'}</button>
       </div>
     </div>
   )

@@ -82,12 +82,18 @@ export const fmtPrice = v => fmtMoneyFull(v, { digits: 2 })
 // Large counts without a currency, such as share volume: "52.3M".
 export const fmtCount = v => (isNum(v) ? withSign(v, compactText(Math.abs(v)), false) : EMPTY)
 
-// "5 Oct 2026"
-export function fmtDate(iso) {
+function dateText(iso, options) {
   const d = new Date(iso)
   if (!iso || Number.isNaN(d.getTime())) return ''
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  // A date without a time is parsed as UTC midnight, so it has to be read back
+  // as UTC too or it lands on the day before in the Americas.
+  const timeZone = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? 'UTC' : undefined
+  return d.toLocaleDateString('en-GB', { ...options, timeZone })
 }
+// "5 Oct 2026", and the shorter forms for chart axes: "5 Oct", "Oct 26".
+export const fmtDate  = iso => dateText(iso, { day: 'numeric', month: 'short', year: 'numeric' })
+export const fmtDay   = iso => dateText(iso, { day: 'numeric', month: 'short' })
+export const fmtMonth = iso => dateText(iso, { month: 'short', year: '2-digit' })
 
 // Splits a formatted value from its unit so the unit can be set dimmer:
 // "81/100" → ["81", "/100"], "−16.2%" → ["−16.2", "%"].

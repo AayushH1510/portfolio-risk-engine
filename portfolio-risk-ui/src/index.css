@@ -261,6 +261,28 @@ html[data-surface="app"] input[type="range"] {
   white-space: nowrap;
 }
 .unit { color: var(--text-3); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* A label that explains itself on hover or tap (MetricTooltip.jsx). */
+.term {
+  max-width: 100%;
+  padding: 0 0 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+  border-radius: 2px;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  text-decoration: underline dashed var(--accent-line);
+  text-underline-offset: 3px;
+  cursor: help;
+  transition: color var(--dur-fast) var(--ease);
+}
+.term:hover, .term[aria-expanded="true"] { color: var(--accent); }
 
 /* ── Surfaces ───────────────────────────────────────────────────────────── */
 :where(html[data-surface="app"]) .card {
@@ -352,6 +374,10 @@ html[data-surface="app"] input[type="range"] {
   transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 .btn-dashed:hover { border-color: var(--accent); color: var(--accent-hover); }
+.btn-sm { min-height: 36px; padding: 0 12px; border-radius: var(--r-input); font-family: var(--font-body); font-size: 12px; }
+@media (pointer: coarse) { .btn-sm { min-height: 40px; } }
+.btn-quiet[aria-pressed="true"] { background: var(--surface-4); color: var(--text-1); }
+.btn-outline:disabled, .btn-quiet:disabled { opacity: 0.5; }
 .btn-text { padding: 0; background: none; color: var(--accent); }
 .btn-text:hover { color: var(--accent-hover); }
 
@@ -455,6 +481,8 @@ html[data-surface="app"] input[type="range"] {
 .app-main { flex: 1; min-height: 0; margin: -4px; padding: 4px; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
 .app-main > * { flex: none; }
 .app-main > .tab-panel { flex: 1; min-height: 0; animation: fadeUp var(--dur-slow) var(--ease) backwards; }
+/* Its cards rise one by one instead. */
+.app-main > .tab-panel:has(> .dashboard) { animation: none; }
 
 .app-footer {
   display: flex;
@@ -470,6 +498,7 @@ html[data-surface="app"] input[type="range"] {
   color: var(--text-4);
 }
 .app-footer-links { display: flex; gap: 18px; }
+#footer-feedback-slot { display: contents; }
 .app-footer a, .footer-feedback-link { position: relative; color: inherit; transition: color var(--dur-fast) var(--ease); }
 .app-footer a::before, .footer-feedback-link::before { content: ''; position: absolute; inset: -11px -6px; }
 .app-footer a:hover, .footer-feedback-link:hover { color: var(--text-2); }
@@ -636,6 +665,11 @@ aside.sidebar-shell.sidebar-open { transform: none; visibility: visible; transit
 }
 .field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .field-hint { font-size: 11px; line-height: 1.45; color: var(--text-3); }
+.section-toggle { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0; background: none; color: var(--text-3); text-align: left; }
+.section-toggle::before { content: ''; position: absolute; inset: -13px; }
+.section-toggle:hover { color: var(--text-1); }
+.date-selects { display: grid; grid-template-columns: 2fr 2.3fr 2.6fr; gap: 4px; }
+html[data-surface="app"] .date-selects select { padding: 10px 18px 10px 8px; background-position: right 6px center; font-size: 12px; }
 .sidebar-actions, .sidebar-export-actions { display: flex; flex-direction: column; gap: 6px; flex: none; }
 .sidebar-account-actions { display: none; }
 .sidebar-backdrop {
@@ -716,6 +750,7 @@ html[data-surface="app"] .money-input > input:focus-visible { outline: none; }
 
 /* ── Metric cards ───────────────────────────────────────────────────────── */
 .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr)); gap: 10px; }
+.metric-cell { display: grid; min-width: 0; }
 .metric {
   min-width: 0;
   padding: 5px;
@@ -765,7 +800,8 @@ html[data-surface="app"] .money-input > input:focus-visible { outline: none; }
 }
 
 /* ── Insight box ────────────────────────────────────────────────────────── */
-.insight { padding: 12px 16px; border: 1px solid var(--line-2); border-radius: 12px; background: rgb(246 241 234 / 0.03); }
+.insight { margin-top: 8px; padding: 12px 16px; border: 1px solid var(--line-2); border-radius: 12px; background: rgb(246 241 234 / 0.03); }
+.chart-card > .insight, .card > .insight:first-child { margin-top: 0; }
 .insight[data-tone="caution"] { background: var(--caution-wash); border-color: var(--caution-line); }
 .insight[data-tone="loss"]    { background: rgb(224 85 90 / 0.08); border-color: rgb(224 85 90 / 0.22); }
 .insight[data-tone="accent"]  { background: var(--accent-wash); border-color: rgb(79 216 160 / 0.18); }
@@ -830,7 +866,10 @@ html[data-surface="app"] .money-input > input:focus-visible { outline: none; }
 .hero-facts dt { flex: none; color: rgb(246 241 234 / 0.78); }
 .hero-facts dd { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-1); }
 @container (max-width: 560px) {
-  .hero-content { gap: 20px; min-height: 0; padding: 24px 20px 20px; }
+  /* The text runs the full width here, over the gradient's bright side, so
+     the panel is dimmed to keep it above 4.5:1. */
+  .hero-content { gap: 20px; min-height: 0; padding: 24px 20px 20px; background: rgb(12 9 8 / 0.6); }
+  .hero-main .label { color: rgb(246 241 234 / 0.85); }
   .hero-main { flex-basis: 100%; }
   .hero-main p { font-size: 15px; }
   .hero-facts { flex-basis: 100%; }

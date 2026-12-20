@@ -1,4 +1,5 @@
 import { useState, useEffect, useLayoutEffect } from 'react'
+import { CloseIcon } from './Icons'
 
 const STORAGE_KEY      = 'varense_has_seen_first_result'
 const AUTO_DISMISS_MS  = 8000
@@ -42,34 +43,13 @@ export default function FirstResultCallout() {
   const left = Math.max(8, Math.min(rect.left, window.innerWidth - POPOVER_WIDTH - 8))
 
   return (
-    <div style={{
-      position: 'fixed', top: rect.bottom + 10, left,
-      zIndex: 999, width: POPOVER_WIDTH,
-      background: 'var(--surface-card)', border: '1px solid var(--signal-positive)',
-      padding: '12px 14px',
-    }}>
-      <div style={{
-        position: 'absolute', top: -7, left: 24,
-        width: 0, height: 0,
-        borderLeft: '7px solid transparent',
-        borderRight: '7px solid transparent',
-        borderBottom: '7px solid var(--signal-positive)',
-      }} />
+    <div className="popover" role="status" style={{ position: 'fixed', top: rect.bottom + 8, left, zIndex: 400, width: POPOVER_WIDTH }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-        <div style={{ fontSize: 12, color: 'var(--text-primary)', lineHeight: 1.55 }}>
-          <strong style={{ color: 'var(--signal-positive)' }}>This is your Sharpe ratio.</strong>{' '}
+        <div>
+          <span style={{ color: 'var(--text-1)', fontWeight: 500 }}>This is your Sharpe ratio.</span>{' '}
           Above 1.0 means you're being paid well for the risk you're taking.
         </div>
-        <button
-          onClick={dismiss}
-          aria-label="Dismiss"
-          style={{
-            background: 'transparent', color: 'var(--text-muted)',
-            fontSize: 15, fontWeight: 400, padding: 0, lineHeight: 1, flexShrink: 0,
-          }}
-        >
-          ×
-        </button>
+        <button type="button" className="btn-icon" onClick={dismiss} aria-label="Dismiss"><CloseIcon size={10} /></button>
       </div>
     </div>
   )
