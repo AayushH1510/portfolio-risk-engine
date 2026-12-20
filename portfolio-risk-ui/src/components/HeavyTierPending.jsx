@@ -1,6 +1,6 @@
 // Scoped loading/error state for a tab whose data comes from the background
 // /api/analyse-full call, not the fast /api/analyse-summary response the
-// Dashboard renders from immediately. Used by MonteCarlo, Frontier, and
+// Dashboard renders from immediately. Used by Frontier and
 // Backtest — each still renders instantly once heavy data arrives, no
 // manual refresh needed, since it's just a normal prop update from
 // useAnalysis once setData(fullResponse) runs.

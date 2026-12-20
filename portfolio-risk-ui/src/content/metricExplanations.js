@@ -33,6 +33,8 @@ export const metricExplanations = {
   starting_value: "The dollar amount you set for this portfolio at the beginning of the simulation, every simulated path starts from here.",
   median_outcome: "The middle result across all simulated futures, half the simulations did better than this, half did worse. A reasonable single number to anchor expectations around.",
   chance_of_profit: "The percentage of simulated futures where your portfolio ended up worth more than it started, based on this portfolio's actual historical return and risk pattern.",
+  bad_year: "The 5th percentile of the simulated final values: one simulated year in 20 ended at or below this. A plausible bad year, not the worst case.",
+  good_year: "The 95th percentile of the simulated final values: one simulated year in 20 ended at or above this. A plausible good year, not the best case.",
   chance_of_loss: "The percentage of simulated futures where your portfolio lost at least 10% of its value. A useful gut-check for how often a real setback happens, not just the best or average case.",
 
   // Valuation tab — per-ticker fundamentals, distinct from the portfolio-level

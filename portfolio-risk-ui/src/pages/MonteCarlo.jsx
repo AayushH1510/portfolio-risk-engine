@@ -1,224 +1,197 @@
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import {
-  CartesianGrid, LineChart, Line, XAxis, YAxis, Tooltip,
-  ResponsiveContainer, ReferenceLine, Customized,
-} from 'recharts'
-import MetricCard from '../components/MetricCard'
+import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import MetricCard, { MetricRow } from '../components/MetricCard'
 import InsightBox from '../components/InsightBox'
-import HeavyTierPending from '../components/HeavyTierPending'
 import MetricTooltip from '../components/MetricTooltip'
-import useOverlay from '../hooks/useOverlay'
 import Segmented from '../components/Segmented'
-import { ChartTooltip, SquareMarker } from '../components/ChartParts'
+import BusyNotice from '../components/BusyNotice'
+import FinalValueHistogram from '../components/FinalValueHistogram'
+import { ChartEmpty, ChartTooltip, SquareMarker } from '../components/ChartParts'
 import { CollapseIcon, ExpandIcon } from '../components/Icons'
-import { CHART_MARGIN, CURSOR, GRID, SERIES, X_AXIS, Y_AXIS, ZERO_LINE, drawIn, moneyAxis } from '../lib/chartTheme'
-import { fmtInt, fmtMoney, fmtMoneyFull, fmtPct } from '../lib/format'
+import useOverlay from '../hooks/useOverlay'
+import { AREAS, CHART_MARGIN, CURSOR, GRID, SERIES, X_AXIS, Y_AXIS, ZERO_LINE, drawIn, moneyAxis } from '../lib/chartTheme'
+import { EMPTY, fmtInt, fmtMoney, fmtMoneyFull, fmtPct, isNum } from '../lib/format'
+import { chanceText, mcBands, mcFinals, mcInsight } from '../lib/monteCarlo'
 
 const SCENARIOS = [
-  { value: 'bear', label: 'Bear', sub: '−10%/yr headwind' },
-  { value: 'base', label: 'Base', sub: 'historical drift' },
-  { value: 'bull', label: 'Bull', sub: '+10%/yr tailwind' },
+  { value: 'bear', label: 'Bear', sub: '10% a year headwind on each holding' },
+  { value: 'base', label: 'Base', sub: 'each holding keeps its historical drift' },
+  { value: 'bull', label: 'Bull', sub: '10% a year tailwind on each holding' },
 ]
 
-function ScenarioToggle({ scenario, onChange }) {
-  return (
-    <div style={{ flexShrink: 0 }}>
-      <Segmented label="Scenario" options={SCENARIOS} value={scenario} onChange={onChange} />
-      <div style={{ marginTop: 6, fontSize: 11, color: 'var(--text-3)' }}>
-        {SCENARIOS.find(s => s.value === scenario).label} case: {SCENARIOS.find(s => s.value === scenario).sub}
-      </div>
-    </div>
-  )
+// Flat bone bands (DESIGN.md Charts): 5th–95th faint, 25th–75th stronger.
+const OUTER_BAND = { ...AREAS.portfolio, fill: 'rgb(246 241 234 / 0.05)' }
+const INNER_BAND = { ...AREAS.portfolio, fill: 'rgb(246 241 234 / 0.11)' }
+const GOOD_LINE = { ...SERIES.portfolio, strokeDasharray: '5 4' }
+const BAD_LINE = { ...SERIES.loss, strokeDasharray: '5 4' }
+
+// "Now", "3 mo", ... "12 mo" for a year of trading days.
+function monthTicks(lastDay) {
+  const ticks = [0, 1, 2, 3, 4].map(q => Math.round((q / 4) * lastDay))
+  const label = d => (d === 0 ? 'Now' : `${Math.round((d / lastDay) * 12)} mo`)
+  return { ticks, tickFormatter: label }
 }
 
-// Canvas layer that draws the 1,000 faint grey paths
-// Custom Recharts layer — renders sampled paths using the chart's own coordinate system
-function SimulatedPaths({ allPaths, xAxisMap, yAxisMap }) {
-  if (!allPaths || !xAxisMap || !yAxisMap) return null
+const lossTone = (v, start) => (isNum(v) && isNum(start) && v < start ? 'bad' : 'neutral')
 
-  const xAxis = Object.values(xAxisMap)[0]
-  const yAxis = Object.values(yAxisMap)[0]
-  if (!xAxis || !yAxis) return null
-
-  const { scale: xScale } = xAxis
-  const { scale: yScale } = yAxis
-  if (!xScale || !yScale) return null
-
-  const nDays = allPaths[0]?.length - 1 || 252
-  const step  = Math.max(1, Math.floor(allPaths.length / 150))
-
-  const paths = allPaths
-    .filter((_, i) => i % step === 0)
-    .map((path, pi) => {
-      const d = path.map((v, i) => {
-        const x = xScale(i)
-        const y = yScale(v)
-        return `${i === 0 ? 'M' : 'L'}${x},${y}`
-      }).join(' ')
-      return <path key={pi} d={d} stroke="rgb(246 241 234 / 0.06)" strokeWidth="0.7" fill="none" />
-    })
-
-  return <g>{paths}</g>
-}
-
-export default function MonteCarlo({ data, heavyError, heavyRateLimited, onRetryHeavy }) {
+export default function MonteCarlo({ data, heavyLoading, heavyError, heavyRateLimited, onRetryHeavy }) {
   const [scenario, setScenario] = useState('base')
-  // Same hooks-before-early-return placement as Backtest.jsx's/
-  // RiskAnalysis.jsx's identical reasoning: `data` (and `data.monte_carlo`,
-  // gated just below) genuinely toggles within one mounted instance of this
-  // component, so the hooks that drive the fullscreen expand control have
-  // to run every render regardless of which return path fires. Expand/
-  // collapse is a plain request, not gated on viewport — the button is
-  // shown at every width now (previously compact-viewport only).
+  const mc = data?.[`monte_carlo_${scenario}`] || data?.monte_carlo || null
+  const hasMc = !!mc
+
+  // Full screen is a request that only holds while there is a chart to show:
+  // if the simulation disappears (a new run starts) the overlay closes.
   const [expandRequested, setExpandRequested] = useState(false)
-  const isChartExpanded = expandRequested
+  const expanded = expandRequested && hasMc
+  useEffect(() => { if (!hasMc) setExpandRequested(false) }, [hasMc])
   const chartCardRef = useRef(null)
-  useOverlay(isChartExpanded, chartCardRef, () => setExpandRequested(false))
+  useOverlay(expanded, chartCardRef, useCallback(() => setExpandRequested(false), []))
+
+  const bands = useMemo(() => mcBands(mc), [mc])
+  const finals = useMemo(() => mcFinals(mc), [mc])
+  const rows = useMemo(() => (bands ? bands.p50.map((v, i) => ({
+    day: i,
+    p5: bands.p5[i], p50: v, p95: bands.p95[i],
+    outer: [bands.p5[i], bands.p95[i]],
+    inner: bands.p25 ? [bands.p25[i], bands.p75[i]] : undefined,
+  })) : []), [bands])
 
   if (!data) return null
 
-  // Monte Carlo lives in the heavy tier — the summary response Dashboard
-  // renders from doesn't include it yet, /api/analyse-full fills it in in
-  // the background right after. Show a scoped state here instead of
-  // crashing on the missing fields; this re-renders on its own the moment
-  // useAnalysis's background call resolves and replaces `data`.
-  if (!data.monte_carlo) {
-    return <HeavyTierPending label="Loading Monte Carlo simulation..." error={heavyError} rateLimited={heavyRateLimited} onRetry={onRetryHeavy} />
-  }
+  const start = mc?.portfolio_value
+  const { p5_final: p5, p50_final: p50, p95_final: p95, prob_profit: pp, prob_loss_10pct: p10, n_simulations: n } = mc ?? {}
+  const scenarioInfo = SCENARIOS.find(s => s.value === scenario)
 
-  const mc = data[`monte_carlo_${scenario}`] || data.monte_carlo
-  const {
-    percentile_5: p5, percentile_50: p50, percentile_95: p95,
-    p5_final, p50_final, p95_final,
-    prob_profit, prob_loss_10pct, portfolio_value, n_simulations,
-    all_paths,
-  } = mc
+  // Monte Carlo arrives with the slower full analysis. Until it does, every
+  // card keeps its loaded layout and says why it is empty.
+  const pendingText = heavyLoading
+    ? 'Full analysis loading. Monte Carlo appears here when it finishes.'
+    : 'Monte Carlo is not available for this run.'
+  const pendingShort = heavyLoading ? 'Full analysis loading' : 'Not available for this run'
+  const pendingBody = heavyError && !heavyLoading
+    ? (heavyRateLimited ? <BusyNotice onRetry={onRetryHeavy} /> : <ChartEmpty>{heavyError}</ChartEmpty>)
+    : <ChartEmpty>{pendingText}</ChartEmpty>
 
-  const chartData = p50.map((val, i) => ({
-    day: i, p5: p5[i], p50: val, p95: p95[i],
-  }))
+  const change = isNum(p50) && isNum(start) && start ? p50 / start - 1 : null
+  const cards = [
+    {
+      key: 'median_outcome', label: 'Median final value',
+      value: fmtMoney(p50), title: fmtMoneyFull(p50), tone: lossTone(p50, start),
+      sub: `${fmtPct(change, { signed: true })} on ${fmtMoney(start)}`,
+    },
+    { key: 'chance_of_profit', label: 'Chance of profit', value: chanceText(pp) ?? EMPTY, sub: `of ${fmtInt(n)} simulated years` },
+    { key: 'chance_of_loss', label: 'Chance of 10% loss', value: chanceText(p10) ?? EMPTY, sub: 'Ending 10% or more below the start' },
+    { key: 'bad_year', label: 'Bad year · 5th', value: fmtMoney(p5), title: fmtMoneyFull(p5), tone: lossTone(p5, start), sub: '1 year in 20 ends lower' },
+    { key: 'good_year', label: 'Good year · 95th', value: fmtMoney(p95), title: fmtMoneyFull(p95), tone: lossTone(p95, start), sub: '1 year in 20 ends higher' },
+  ]
 
-  const gain    = p50_final - portfolio_value
-  const gainPct = (p50_final / portfolio_value) - 1
-  const tone    = prob_profit > 0.75 ? 'good' : prob_profit > 0.5 ? 'warning' : 'bad'
+  const insight = hasMc ? mcInsight(mc) : { tone: 'neutral', text: pendingText }
+  const lastDay = Math.max(rows.length - 1, 1)
 
-  // Built once here, referenced twice below (normal flex slot vs.
-  // portalled fullscreen) — same reasoning as Backtest.jsx's chartCardEl
-  // (that const's own comment): App.jsx's .fade-up mount-animation wrapper
-  // is a containing block for position:fixed descendants, so a portal to
-  // document.body is required to actually cover the viewport, not a style
-  // choice.
-  const chartCardEl = (
-    <div
+  const chartCard = (
+    <section
       ref={chartCardRef}
-      className={`montecarlo-chart-card card${isChartExpanded ? ' chart-fullscreen-expanded' : ''}`}
-      style={{ padding: '16px', flex: 1, display: 'flex', flexDirection: 'column' }}
+      className={`card chart-card${expanded ? ' chart-fullscreen-expanded' : ''}`}
+      aria-label="Simulated year"
     >
-
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexShrink: 0, flexWrap: 'wrap', gap: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)' }}>
-            {fmtInt(n_simulations)} simulated futures, next 12 months
-          </div>
-          {/* Shown at every width now, not just compact viewport. Same
-              control, reused from Dashboard/Backtest (.chart-expand-btn,
-              index.css), not reimplemented. */}
-          <button
-            onClick={() => setExpandRequested(v => !v)}
-            className="chart-expand-btn"
-            aria-label={isChartExpanded ? 'Collapse chart' : 'Expand chart to full screen'}
-            title={isChartExpanded ? 'Collapse' : 'Expand'}
-          >
-            {isChartExpanded ? <CollapseIcon size={12} /> : <ExpandIcon size={12} />}
-          </button>
+      <div className="chart-card-head">
+        <div className="chart-card-title">
+          <h2 className="heading">Simulated year</h2>
+          {hasMc && (
+            <button
+              type="button"
+              className="chart-expand-btn"
+              onClick={() => setExpandRequested(v => !v)}
+              aria-label={expanded ? 'Close full screen chart' : 'Show chart full screen'}
+            >
+              {expanded ? <CollapseIcon size={12} /> : <ExpandIcon size={12} />}
+            </button>
+          )}
         </div>
         <div className="legend">
-          {[
-            { color: 'var(--loss)', label: 'Bad (5th)', value: p5_final, dash: true },
-            { color: 'var(--text-1)', label: 'Median', value: p50_final },
-            { color: 'var(--caution)', label: 'Good (95th)', value: p95_final, dash: true },
-          ].map(l => (
-            <span key={l.label} className="legend-item">
-              <span className="legend-line" data-dash={l.dash ? '' : undefined} style={{ color: l.color }} />
-              {l.label} <span className="num" title={fmtMoneyFull(l.value)}>{fmtMoney(l.value)}</span>
-            </span>
-          ))}
-          <span className="legend-item">
-            <span className="legend-line" style={{ color: 'rgb(246 241 234 / 0.2)' }} />
-            Simulated paths
-          </span>
+          <span className="legend-item"><span className="legend-line" style={{ color: 'var(--text-1)' }} />Median</span>
+          <span className="legend-item"><span className="legend-line" data-dash="" style={{ color: 'var(--text-1)' }} />Good year, 95th</span>
+          <span className="legend-item"><span className="legend-line" data-dash="" style={{ color: 'var(--loss)' }} />Bad year, 5th</span>
+          <span className="legend-item"><span className="legend-band" style={{ background: 'rgb(246 241 234 / 0.16)' }} />25th to 75th</span>
+          <span className="legend-item"><span className="legend-band" style={{ background: 'rgb(246 241 234 / 0.07)' }} />5th to 95th</span>
         </div>
       </div>
 
-      {/* Chart */}
-      <div style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={chartData} margin={{ ...CHART_MARGIN, bottom: 6 }}>
-            <CartesianGrid {...GRID} />
-            <XAxis
-              {...X_AXIS}
-              dataKey="day"
-              height={42}
-              label={{ value: 'Trading days (252 = 1 year)', position: 'insideBottom', offset: 4, fill: 'var(--text-3)', fontSize: 10 }}
-            />
-            <YAxis {...Y_AXIS} {...moneyAxis(chartData, ['p5', 'p50', 'p95'])} width={54} />
-            <Tooltip isAnimationActive={false} cursor={CURSOR} content={({ label, ...p }) => <ChartTooltip {...p} label={`Day ${label}`} format={fmtMoneyFull} />} />
-            <ReferenceLine {...ZERO_LINE} y={portfolio_value}
-              label={{ value: 'Start', fill: 'var(--text-3)', fontSize: 10, position: 'insideBottomLeft' }} />
-            <Line {...SERIES.loss} strokeDasharray="5 4" {...drawIn()} dataKey="p5" name="Bad scenario" activeDot={<SquareMarker />} />
-            <Line {...SERIES.caution} strokeDasharray="5 4" {...drawIn()} dataKey="p95" name="Good scenario" activeDot={<SquareMarker />} />
-            <Line {...SERIES.portfolio} {...drawIn()} dataKey="p50" name="Median" activeDot={<SquareMarker />} />
-            {all_paths && (
-              <Customized component={<SimulatedPaths allPaths={all_paths} />} />
-            )}
-          </LineChart>
-        </ResponsiveContainer>
+      <div className="chart-box">
+        {!hasMc ? pendingBody : rows.length < 2 ? <ChartEmpty>No simulated paths to draw</ChartEmpty> : (
+          <div className="chart-fill">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={rows} margin={CHART_MARGIN}>
+                <CartesianGrid {...GRID} />
+                <XAxis {...X_AXIS} dataKey="day" type="number" domain={[0, lastDay]} {...monthTicks(lastDay)} interval={0} />
+                <YAxis {...Y_AXIS} {...moneyAxis(rows, ['p5', 'p95'])} width={52} />
+                <Tooltip
+                  isAnimationActive={false}
+                  cursor={CURSOR}
+                  content={({ label, ...p }) => <ChartTooltip {...p} label={`Trading day ${fmtInt(label)}`} format={fmtMoneyFull} />}
+                />
+                <Area {...OUTER_BAND} dataKey="outer" className="chart-area-fade" />
+                {bands.p25 && <Area {...INNER_BAND} dataKey="inner" className="chart-area-fade" />}
+                <ReferenceLine {...ZERO_LINE} y={start} />
+                <Line {...GOOD_LINE} {...drawIn()} dataKey="p95" name="Good year, 95th" activeDot={<SquareMarker />} />
+                <Line {...BAD_LINE} {...drawIn()} dataKey="p5" name="Bad year, 5th" activeDot={<SquareMarker />} />
+                <Line {...SERIES.portfolio} {...drawIn()} dataKey="p50" name="Median" activeDot={<SquareMarker />} />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
+        )}
       </div>
-
-      {/* Secondary: restates numbers already shown in the metric cards
-          above, unlike "Why three scenarios" which explains a control the
-          reader hasn't used yet. */}
-      <InsightBox
-        label="Monte Carlo insight"
-        tone={tone}
-        compact
-        priority="secondary"
-        text={`Based on ${fmtInt(n_simulations)} simulations, <strong>${fmtPct(prob_profit, { digits: 0 })}</strong> of futures end the year profitable. The median outcome is <strong>${fmtMoneyFull(p50_final)}</strong>, a ${gainPct > 0 ? 'gain' : 'loss'} of <strong>${fmtMoneyFull(Math.abs(gain))}</strong>. Good year: <strong>${fmtMoneyFull(p95_final)}</strong>. Bad year: <strong>${fmtMoneyFull(p5_final)}</strong>. ${prob_loss_10pct > 0.2 ? `Note: <strong>${fmtPct(prob_loss_10pct, { digits: 0 })} chance of losing 10%+</strong>. Ensure you can hold through that.` : 'Past performance does not guarantee future results.'}`}
-      />
-    </div>
+      <p className="card-note">
+        Dashed line{isNum(start) ? ` at ${fmtMoney(start)}` : ''}: where every path starts.
+      </p>
+    </section>
   )
 
   return (
-    <div className="tab-scroll-root" style={{ display:'flex', flexDirection:'column', gap:12, height:'100%', overflowY:'auto' }}>
-
-      {/* Why three scenarios — primary: explains the Bear/Base/Bull control
-          directly below it, so it's the one that should default open. */}
+    <div className="tab-page tab-scroll-root">
       <InsightBox
         label="Why three scenarios, not one"
-        compact
         priority="primary"
-        text="Most tools show you one future. This shows you three, the realistic downside, the expected path, and the upside if things go right. See how your exact portfolio holds up before the market decides for you."
+        text="Most tools show one future. This shows three: a headwind, the historical drift and a tailwind. Each runs 1,000 simulated years from your exact weights, with your holdings moving together as they have in the past."
       />
 
-      {/* Scenario toggle */}
-      <ScenarioToggle scenario={scenario} onChange={setScenario} />
-
-      {/* Metrics row — flex-wrap, not grid repeat(4,1fr): see
-          .montecarlo-metrics-row's own comment in index.css. */}
-      <div className="montecarlo-metrics-row" style={{ display:'flex', flexWrap:'wrap', gap:10, flexShrink:0 }}>
-        <MetricCard small label={<MetricTooltip metricKey="starting_value">Starting value</MetricTooltip>}      value={fmtMoney(portfolio_value)} title={fmtMoneyFull(portfolio_value)} tone="neutral" />
-        <MetricCard small label={<MetricTooltip metricKey="median_outcome">Median outcome</MetricTooltip>}      value={fmtMoney(p50_final)} title={fmtMoneyFull(p50_final)} sub={fmtPct(gainPct, { signed: true })} tone={gain > 0 ? 'good' : 'bad'} />
-        <MetricCard small label={<MetricTooltip metricKey="chance_of_profit">Chance of profit</MetricTooltip>}    value={fmtPct(prob_profit, { digits: 0 })} tone={prob_profit > 0.6 ? 'good' : 'warning'} sub={`${fmtInt(n_simulations)} simulations`} />
-        <MetricCard small label={<MetricTooltip metricKey="chance_of_loss">Chance of 10% Loss</MetricTooltip>} value={fmtPct(prob_loss_10pct, { digits: 0 })} tone={prob_loss_10pct < 0.1 ? 'good' : prob_loss_10pct < 0.25 ? 'warning' : 'bad'} />
+      <div className="mc-controls">
+        <Segmented label="Scenario" options={SCENARIOS} value={scenario} onChange={setScenario} />
+        <p className="card-note">{scenarioInfo.label} case: {scenarioInfo.sub}.</p>
       </div>
 
-      {/* Chart — built once above (chartCardEl), rendered either in its
-          normal flex slot or through a portal when expanded. See
-          Backtest.jsx's identical render call for why a portal is required,
-          not a style choice. */}
-      {isChartExpanded ? createPortal(chartCardEl, document.body) : chartCardEl}
+      <MetricRow>
+        {cards.map(c => (
+          <MetricCard
+            key={c.key}
+            label={<MetricTooltip metricKey={c.key}>{c.label}</MetricTooltip>}
+            value={hasMc ? c.value : EMPTY}
+            title={hasMc ? c.title : undefined}
+            tone={hasMc ? c.tone : 'neutral'}
+            sub={hasMc ? c.sub : pendingShort}
+          />
+        ))}
+      </MetricRow>
+
+      <InsightBox label="What this means" tone={insight.tone} text={insight.text} />
+
+      {expanded ? createPortal(chartCard, document.body) : chartCard}
+
+      <section className="card chart-card" aria-label="Where the year ends">
+        <h2 className="heading">Where the year ends</h2>
+        <InsightBox
+          label="How to read this"
+          priority="secondary"
+          text="Each bar counts the simulated years that ended in that range. Red bars ended below where you started. A wide spread means the same portfolio could plausibly end the year in very different places."
+        />
+        <FinalValueHistogram
+          finals={hasMc ? finals : null}
+          start={start}
+          median={p50}
+          pending={hasMc ? null : pendingBody}
+        />
+      </section>
     </div>
   )
 }
