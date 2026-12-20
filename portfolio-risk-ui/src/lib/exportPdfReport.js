@@ -17,7 +17,7 @@ import { getBenchmarkLabel } from './benchmarks'
 // been exactly the kind of drift this file's own tokensToCSSVars was
 // originally written to stop, just with two call sites instead of one. See
 // that module's own header comment for the full reasoning.
-import { fmtInt } from './format'
+import { fmtDate, fmtInt } from './format'
 import { fmt, fmt0, fmtD, fmtN, docTokenCSS, FONT_LINKS, MARK_PATHS, openReportPopup } from './pdfReportShared'
 import { buildAreaSparkline } from './reportCharts'
 
@@ -96,14 +96,14 @@ export function runExportPDF({ data, tickers, weights }) {
       { label:'CVaR 95%',     a: fmt(vc.cvar_pct),   b:`${fmtD(vc.cvar_dollar)} avg` },
       { label:'Max Drawdown', a: fmt(d.max_drawdown), b:'peak to trough' },
       ...(ba ? [
-        { label:'Beta',  a: fmtN(ba.beta),  b:`vs ${benchmarkLabel}` },
-        { label:'Alpha', a: fmt(ba.alpha),  b:"Jensen's" },
+        { label:'Beta',  a: fmtN(ba.beta),  b:`vs ${benchmarkLabel}`, loss: false },
+        { label:'Alpha', a: fmt(ba.alpha),  b:"Jensen's", loss: ba.alpha < 0 },
       ] : []),
     ].map(r => `
       <div class="vr-risk-row" style="display:flex;justify-content:space-between;border-bottom:1px solid var(--doc-hairline)">
         <span style="color:var(--doc-ink-muted);font-size:12px">${r.label}</span>
         <div style="text-align:right">
-          <div style="font-weight:700;color:var(--color-signal-negative);font-family:var(--doc-font-mono);font-size:12px">${r.a}</div>
+          <div style="font-weight:700;color:${r.loss === false ? 'var(--doc-ink)' : 'var(--color-signal-negative)'};font-family:var(--doc-font-mono);font-size:12px">${r.a}</div>
           <div style="font-size:10px;color:var(--doc-ink-muted)">${r.b}</div>
         </div>
       </div>
@@ -142,7 +142,7 @@ export function runExportPDF({ data, tickers, weights }) {
         <div class="vr-header-right" style="text-align:right">
           <div style="font-size:18px;font-weight:700;color:var(--doc-ink);font-family:var(--doc-font-primary)">Varense Portfolio Report</div>
           <div style="font-size:12px;color:var(--doc-ink-secondary);margin-top:4px">${date}</div>
-          <div style="font-size:11px;color:var(--doc-ink-muted);margin-top:5px;font-family:var(--doc-font-mono)">${d.period.start} - ${d.period.end} · ${d.period.n_days} days</div>
+          <div style="font-size:11px;color:var(--doc-ink-muted);margin-top:5px;font-family:var(--doc-font-mono)">${fmtDate(d.period.start)} to ${fmtDate(d.period.end)} · ${d.period.n_days} days</div>
         </div>
       </div>
 
@@ -157,7 +157,7 @@ export function runExportPDF({ data, tickers, weights }) {
           <div class="vr-label" style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--doc-ink-muted)">Portfolio Growth</div>
           <div class="vr-card vr-chart-card" style="background:var(--doc-card);border:1px solid var(--doc-hairline);">
             <div class="vr-chart-meta" style="display:flex;justify-content:space-between;font-size:12px">
-              <span style="color:var(--doc-ink-secondary)">Cumulative return from ${d.period.start}</span>
+              <span style="color:var(--doc-ink-secondary)">Cumulative return from ${fmtDate(d.period.start)}</span>
               <span style="font-weight:700;color:${d.annualised_return > 0 ? 'var(--color-accent-mint)':'var(--color-signal-negative)'};font-family:var(--doc-font-mono)">${fmt(cumVals[cumVals.length-1])} total</span>
             </div>
             ${growthSparkline}

@@ -13,15 +13,14 @@
 import { EMPTY, fmtMoneyCompact, fmtMoneyFull, fmtMultiple, fmtPct, fmtRatio } from './format'
 import tokens from '../../design/tokens.json'
 
-// The reports say "N/A" for a missing value, and their dollar figures are always
-// shown as amounts (the label says whether it is a loss).
+// The reports say "N/A" for a missing value and write every dollar in full.
 const orNA = text => (text === EMPTY ? 'N/A' : text)
 export const fmt     = v => orNA(fmtPct(v))
 export const fmt0    = v => orNA(fmtPct(v, { digits: 0 }))
 export const fmtSign = v => orNA(fmtPct(v, { signed: true }))
 export const fmtN    = v => orNA(fmtRatio(v))
 export const fmtX    = v => orNA(fmtMultiple(v))
-export const fmtD    = v => orNA(fmtMoneyFull(v == null ? v : Math.abs(v)))
+export const fmtD    = v => orNA(fmtMoneyFull(v))
 export const fmtCap  = v => orNA(fmtMoneyCompact(v || null))
 
 // Mirrors scripts/tokens-to-css.mjs's own walk() — same recursive
@@ -101,7 +100,7 @@ export function docTokenCSS() {
   --doc-heat-high: var(--color-signal-negative);
   --doc-heat-mid: var(--color-signal-warning);
   --doc-heat-low: var(--color-accent-mint);
-  --doc-font-primary: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --doc-font-primary: 'Geist Sans', 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --doc-font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;`
 }
 
