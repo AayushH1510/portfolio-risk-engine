@@ -83,15 +83,19 @@ const summary = {
 function monteCarlo(scenario, seed, p5, p50, p95) {
   const rnd = seeded(seed)
   const to = end => Array.from({ length: 253 }, (_, i) => round(VALUE * Math.pow(end / VALUE, i / 252), 2))
+  const all_paths = Array.from({ length: 300 }, () => {
+    const t = rnd()
+    const end = t < 0.5 ? p5 * Math.pow(p50 / p5, t * 2) : p50 * Math.pow(p95 / p50, t * 2 - 1)
+    return to(end).map((v, i) => round(v * (1 + (rnd() - 0.5) * 0.12 * (i ? 1 : 0)), 2))
+  })
+  // Probabilities from the paths themselves, so the cards agree with the histogram.
+  const finals = all_paths.map(p => p[p.length - 1])
+  const share = test => round(finals.filter(test).length / finals.length, 4)
   return {
-    all_paths: Array.from({ length: 300 }, () => {
-      const t = rnd()
-      const end = t < 0.5 ? p5 * Math.pow(p50 / p5, t * 2) : p50 * Math.pow(p95 / p50, t * 2 - 1)
-      return to(end).map((v, i) => round(v * (1 + (rnd() - 0.5) * 0.12 * (i ? 1 : 0)), 2))
-    }),
+    all_paths,
     percentile_5: to(p5), percentile_50: to(p50), percentile_95: to(p95),
     p5_final: p5, p50_final: p50, p95_final: p95,
-    prob_profit: 0.004, prob_loss_10pct: 0.991,
+    prob_profit: share(v => v > VALUE), prob_loss_10pct: share(v => v < VALUE * 0.9),
     portfolio_value: VALUE, n_simulations: 1000, scenario,
   }
 }
@@ -133,7 +137,8 @@ const full = {
   efficient_frontier: frontier(),
   monte_carlo: base,
   monte_carlo_base: base,
-  monte_carlo_bear: monteCarlo('bear', 37, 11.02, 84210.55, 10400000),
+  // Every path loses money: even the best ends below the $10M start.
+  monte_carlo_bear: monteCarlo('bear', 37, 11.02, 84210.55, 8_400_000),
   monte_carlo_bull: monteCarlo('bull', 39, 912.4, 9999999, 412000000),
 }
 
@@ -168,9 +173,13 @@ const stockDetail = ticker => ({
 })
 
 // The response for a request URL, or undefined to let it through.
+// ?fixture=stress&mc=none drops the Monte Carlo block, as when the full
+// analysis never delivers it.
+const withoutMc = () => Object.fromEntries(Object.entries(full).filter(([k]) => !k.startsWith('monte_carlo')))
+
 export function stressResponse(url) {
   if (url.includes('/api/analyse-summary')) return summary
-  if (url.includes('/api/analyse')) return full
+  if (url.includes('/api/analyse')) return new URLSearchParams(globalThis.location?.search).get('mc') === 'none' ? withoutMc() : full
   if (url.includes('/api/fundamentals')) return fundamentals
   if (url.includes('/api/stress-test')) return stressTest
   const detail = url.match(/\/stock-detail\/([^/?]+)/)
