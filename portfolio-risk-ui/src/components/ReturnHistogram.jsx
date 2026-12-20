@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { cssVar } from '../lib/cssVar'
-import { niceTicks, stackLabels } from '../lib/canvasLabels'
+import { BONE_BAR, binValues, drawHistogram, hitTest } from '../lib/histogramCanvas'
 import useCanvasSize from '../hooks/useCanvasSize'
 import { supportsHover } from '../lib/pointer'
 import { EMPTY, fmtInt, fmtMoney, fmtPct, isNum } from '../lib/format'
@@ -11,7 +11,6 @@ import { ChartEmpty } from './ChartParts'
 const N_BINS = 38
 const HEIGHT = 230
 const FONT = '10px'
-const LABEL_ROW = 15
 const pct2 = v => fmtPct(v, { digits: 2 })
 const signed2 = v => fmtPct(v, { digits: 2, signed: true })
 
@@ -39,155 +38,51 @@ export default function ReturnHistogram({ portfolioReturns, varPct, cvarPct, var
   const level = fmtPct(confidence, { digits: 0 })
 
   const draw = useCallback((ctx, W, H) => {
-    ctx.clearRect(0, 0, W, H)
-    if (!stats) return
+    if (!stats) { ctx.clearRect(0, 0, W, H); return }
     const { mean, std, minR, maxR } = stats
-    const num = cssVar('var(--font-num)')
-    ctx.font = `${FONT} ${num}`
-
-    // Marker labels first: how many rows they need sets the top padding.
-    const markers = [
-      isNum(varPct) && { key: 'var', value: varPct, text: `VaR ${pct2(varPct)}`, color: cssVar('var(--loss)'), dash: [5, 4] },
-      isNum(cvarPct) && { key: 'cvar', value: cvarPct, text: `CVaR ${pct2(cvarPct)}`, color: cssVar('var(--caution)'), dash: [2, 3] },
-      { key: 'mean', value: mean, text: `Mean ${signed2(mean)}`, color: cssVar('var(--text-3)'), dash: [3, 4] },
-    ].filter(Boolean)
-
-    const PAD = { right: 8, bottom: 26, left: 34 }
-    const PW = W - PAD.left - PAD.right
-    const toX = v => PAD.left + ((v - minR) / (maxR - minR || 1)) * PW
-    const labels = stackLabels(
-      markers.map(m => ({ ...m, x: toX(m.value), width: ctx.measureText(m.text).width })),
-      { left: 0, right: W, gap: 10 },
-    )
-    const rows = Math.max(1, ...labels.map(l => l.row + 1))
-    PAD.top = rows * LABEL_ROW + 8
-    const PH = H - PAD.top - PAD.bottom
-
-    const binW = (maxR - minR) / N_BINS || 1
-    const bins = Array(N_BINS).fill(0)
-    returns.forEach(r => { bins[Math.min(Math.floor((r - minR) / binW), N_BINS - 1)]++ })
-    const maxCount = Math.max(...bins)
-    const yTicks = niceTicks(0, maxCount, 3).filter(v => Number.isInteger(v) && v > 0)
-    const top = Math.max(maxCount, ...yTicks)
-    const toY = c => PAD.top + (1 - c / top) * PH
-
-    // Gridlines, horizontal only.
-    ctx.strokeStyle = cssVar('var(--line-1)')
-    ctx.lineWidth = 1
-    for (const v of yTicks) {
-      const y = Math.round(toY(v)) + 0.5
-      ctx.beginPath(); ctx.moveTo(PAD.left, y); ctx.lineTo(PAD.left + PW, y); ctx.stroke()
-    }
-
-    // Bars: square corners, a 1px gap between them.
-    const bW = PW / N_BINS
-    const bone = 'rgb(246 241 234 / 0.22)'
+    const binned = binValues(returns, { lo: minR, hi: maxR, count: N_BINS, anchor: varPct })
     const loss = cssVar('var(--loss)')
-    bins.forEach((count, i) => {
-      if (!count) return
-      const mid = minR + (i + 0.5) * binW
-      ctx.fillStyle = isNum(varPct) && mid < varPct ? loss : bone
-      const y = toY(count)
-      ctx.fillRect(PAD.left + i * bW + 0.5, y, Math.max(bW - 1, 1), PAD.top + PH - y)
+    geomRef.current = drawHistogram(ctx, W, H, {
+      binned,
+      font: `${FONT} ${cssVar('var(--font-num)')}`,
+      colors: { line1: cssVar('var(--line-1)'), text3: cssVar('var(--text-3)'), card: cssVar('var(--surface-2)') },
+      // Bins are aligned so the VaR cutoff is a bar edge: a bar is either beyond it or not.
+      barColor: bin => (isNum(varPct) && bin.end <= varPct + 1e-12 ? loss : BONE_BAR),
+      markers: [
+        isNum(varPct) && { key: 'var', value: varPct, text: `VaR ${pct2(varPct)}`, color: loss, dash: [5, 4] },
+        isNum(cvarPct) && { key: 'cvar', value: cvarPct, text: `CVaR ${pct2(cvarPct)}`, color: cssVar('var(--caution)'), dash: [2, 3] },
+        { key: 'mean', value: mean, text: `Mean ${signed2(mean)}`, color: cssVar('var(--text-3)'), dash: [3, 4] },
+      ].filter(Boolean),
+      refValue: 0,
+      // One precision for every label, set by the step: 1% steps read −2%, 0.5% steps −1.5%.
+      tickLabel: (v, step) => fmtPct(v, { digits: step * 100 >= 0.999 ? 0 : step * 100 >= 0.099 ? 1 : 2 }),
+      // Normal curve with the same mean and spread, for comparison.
+      overlay: std > 0 ? (c, { toY, PAD, PW, binWidth }) => {
+        const gauss = x => Math.exp(-0.5 * ((x - mean) / std) ** 2) / (std * Math.sqrt(2 * Math.PI))
+        c.strokeStyle = 'rgb(246 241 234 / 0.35)'
+        c.lineWidth = 1
+        c.beginPath()
+        for (let px = 0; px <= PW; px++) {
+          const v = binned.start + (px / PW) * (binned.end - binned.start)
+          const y = toY(gauss(v) * returns.length * binWidth)
+          if (px === 0) c.moveTo(PAD.left + px, y)
+          else c.lineTo(PAD.left + px, y)
+        }
+        c.stroke()
+      } : undefined,
     })
-
-    // Normal curve with the same mean and spread, for comparison.
-    if (std > 0) {
-      const gauss = x => Math.exp(-0.5 * ((x - mean) / std) ** 2) / (std * Math.sqrt(2 * Math.PI))
-      ctx.strokeStyle = 'rgb(246 241 234 / 0.35)'
-      ctx.lineWidth = 1
-      ctx.beginPath()
-      for (let px = 0; px <= PW; px++) {
-        const v = minR + (px / PW) * (maxR - minR)
-        const y = toY(gauss(v) * returns.length * binW)
-        if (px === 0) ctx.moveTo(PAD.left + px, y)
-        else ctx.lineTo(PAD.left + px, y)
-      }
-      ctx.stroke()
-    }
-
-    // Zero line.
-    if (minR < 0 && maxR > 0) {
-      const x = Math.round(toX(0)) + 0.5
-      ctx.strokeStyle = 'rgb(246 241 234 / 0.16)'
-      ctx.setLineDash([4, 4])
-      ctx.beginPath(); ctx.moveTo(x, PAD.top); ctx.lineTo(x, PAD.top + PH); ctx.stroke()
-      ctx.setLineDash([])
-    }
-
-    // Marker lines, from their label row down through the plot.
-    ctx.textBaseline = 'alphabetic'
-    ctx.textAlign = 'left'
-    for (const l of labels) {
-      const x = Math.round(l.x) + 0.5
-      const labelY = 4 + l.row * LABEL_ROW + 10
-      ctx.strokeStyle = l.color
-      ctx.lineWidth = 1.5
-      ctx.setLineDash(l.dash)
-      ctx.beginPath(); ctx.moveTo(x, labelY + 4); ctx.lineTo(x, PAD.top + PH); ctx.stroke()
-      ctx.setLineDash([])
-    }
-    // Labels last, each on a patch of card colour, so no line runs through one.
-    const cardBg = cssVar('var(--surface-2)')
-    for (const l of labels) {
-      const labelY = 4 + l.row * LABEL_ROW + 10
-      ctx.fillStyle = cardBg
-      ctx.fillRect(l.start - 3, labelY - 11, l.width + 6, 15)
-      ctx.fillStyle = l.color
-      ctx.fillText(l.text, l.start, labelY)
-    }
-
-    // Axis labels: as many round ticks as fit without touching.
-    ctx.fillStyle = cssVar('var(--text-3)')
-    const xTicks = niceTicks(minR, maxR, Math.max(2, Math.floor(PW / 64)))
-    // One precision for every label, set by the step: 1% steps read −2%, 0.5% steps −1.5%.
-    const stepPct = xTicks.length > 1 ? (xTicks[1] - xTicks[0]) * 100 : 1
-    const tickDigits = stepPct >= 0.999 ? 0 : stepPct >= 0.099 ? 1 : 2
-    let lastEnd = -Infinity
-    ctx.textAlign = 'left'
-    for (const v of xTicks) {
-      const text = fmtPct(v, { digits: tickDigits })
-      const w = ctx.measureText(text).width
-      const start = Math.min(Math.max(toX(v) - w / 2, PAD.left - 4), W - w)
-      if (start < lastEnd + 10) continue
-      ctx.fillText(text, start, H - 8)
-      lastEnd = start + w
-    }
-    ctx.textAlign = 'right'
-    for (const v of yTicks) ctx.fillText(fmtInt(v), PAD.left - 6, toY(v) + 3.5)
-
-    geomRef.current = {
-      W, PAD, PW, PH,
-      lines: labels.map(l => ({ key: l.key, x: l.x })),
-      bins: bins.map((count, i) => ({ x: PAD.left + i * bW, width: bW, start: minR + i * binW, end: minR + (i + 1) * binW, count })),
-    }
   }, [stats, returns, varPct, cvarPct])
 
   const setCanvasNode = useCanvasSize(canvasRef, draw)
 
   const pointAt = e => {
-    const g = geomRef.current
     const canvas = canvasRef.current
-    if (!g || !canvas) return null
+    if (!geomRef.current || !canvas) return null
     const rect = canvas.getBoundingClientRect()
-    return { g, mx: e.clientX - rect.left, my: e.clientY - rect.top }
+    return [e.clientX - rect.left, e.clientY - rect.top]
   }
-  const handleMove = e => {
-    const p = pointAt(e)
-    if (!p) return
-    const { g, mx, my } = p
-    if (mx < g.PAD.left || mx > g.PAD.left + g.PW || my > g.PAD.top + g.PH) { setTooltip(null); return }
-    const line = g.lines.find(l => Math.abs(mx - l.x) < 5)
-    if (line) { setTooltip({ kind: line.key, left: line.x, top: my }); return }
-    const bin = g.bins.find(b => mx >= b.x && mx < b.x + b.width)
-    setTooltip(bin?.count ? { kind: 'bar', left: mx, top: my, bin } : null)
-  }
-  const handleTap = e => {
-    const p = pointAt(e)
-    if (!p) return
-    const bin = p.g.bins.find(b => p.mx >= b.x && p.mx < b.x + b.width)
-    setTooltip(bin?.count ? { kind: 'bar', left: p.mx, top: p.my, bin } : null)
-  }
+  const handleMove = e => { const p = pointAt(e); if (p) setTooltip(hitTest(geomRef.current, ...p)) }
+  const handleTap = e => { const p = pointAt(e); if (p) setTooltip(hitTest(geomRef.current, ...p, { lines: false })) }
 
   const tooltipBody = () => {
     switch (tooltip.kind) {
