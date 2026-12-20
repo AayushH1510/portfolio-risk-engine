@@ -57,6 +57,8 @@ Portfolio Risk Analysis Engine/
         │   ├── MetricCard.jsx      # Metric card and its skeleton
         │   ├── InsightBox.jsx, RiskGauge.jsx, ReturnHistogram.jsx, SectorChart.jsx
         │   ├── FinalValueHistogram.jsx  # Monte Carlo final values (canvas)
+        │   ├── FrontierChart.jsx   # Efficient frontier scatter and boundary (canvas)
+        │   ├── HeavyTierPending.jsx  # Loading/missing states for full-analysis data
         │   ├── Segmented.jsx       # Segmented control (period, weight mode, chart mode)
         │   ├── TickerLink.jsx      # Clickable ticker that opens the drawer
         │   ├── ScrollX.jsx         # Horizontal scroll with the edge mask (wide tables, matrices)
@@ -73,6 +75,7 @@ Portfolio Risk Analysis Engine/
         │   ├── canvasLabels.js     # Round axis ticks and non-colliding canvas labels
         │   ├── histogramCanvas.js  # Shared binning and drawing for both histograms
         │   ├── monteCarlo.js       # Fan bands, final values and the Monte Carlo insight text
+        │   ├── frontier.js         # Efficient boundary, Sharpe ramp, weight rows, frontier insight text
         │   ├── exportPdfReport.js, exportFullReportPdf.js, pdfReportShared.js, reportCharts.js
         │   └── *.test.js           # node --test src/lib/*.test.js
         ├── dev/stressFixture.js    # Extreme values for layout checks (dev only)
@@ -205,7 +208,7 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
 ## What's been built ✅
 
 - All 8 tabs working: Dashboard, Risk Analysis, Monte Carlo, Efficient Frontier, Valuation, Compare, Backtest, Learn
-- Design system v2: tokens, shell, shared components, the Dashboard, Risk Analysis and Monte Carlo. The other
+- Design system v2: tokens, shell, shared components, the Dashboard, Risk Analysis, Monte Carlo and Efficient Frontier. The other
   tabs use the v2 colours, formatter and chart theme but keep their v1 layouts.
 - Sector exposure chart, stress test, backtest, Treynor and Information ratios, CSV export
 - Stock detail drawer (quote, last 30 trading days from the analysis data, fundamentals)
@@ -213,7 +216,7 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
 - PDF export (one-page summary and full report)
 - Risk gauge
 - Returns histogram (canvas — VaR/CVaR lines, normal curve overlay)
-- Efficient frontier (canvas — 5,000 dots, animated optimal marker, hover tooltips)
+- Efficient frontier (canvas — 5,000 dots, efficient boundary as the upper hull, labelled markers, hover tooltips)
 - Monte Carlo (Recharts fan of percentile bands, canvas histogram of final values)
 - Correlation matrix (auto-scales for 3–5 tickers)
 - Diversification score on Dashboard (dynamic second metrics row)
