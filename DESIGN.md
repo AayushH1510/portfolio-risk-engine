@@ -1,381 +1,252 @@
-# Varense — Style Reference
-> Warm brown terminal, sharp-edged, typographically compressed
+# Varense: Design System v2
 
-**Theme:** dark
+> Warm espresso instrument. Soft-edged, quietly lit, every number precise.
 
-Varense operates as a precision instrument rendered in warm dark tones. The canvas is a deep brown-black rather than neutral black, giving the interface weight and warmth that pure black cannot. Every edge is sharp: zero border radius, everywhere, without exception. Structure comes entirely from 1px hairlines and disciplined spacing, never from shadows, gradients, or elevation tricks. A single typeface carries every role from 10px captions to 64px display, with aggressive negative tracking compressing headlines into confident blocks. Numbers are always monospace, always tabular. Color appears only as signal, never as decoration, and never more than one accent per element. The result reads as an engineered tool built by someone with taste, not a dashboard assembled from a component library.
+**Theme:** dark only. **Applies to:** the app (`/app`). The landing pages (`/`, `/pro`, `/methodology`) already use the same palette and fonts; v2 brings the app into line with them.
 
----
+v2 replaces v1 entirely. The v1 rules "zero radius everywhere", "no gradients" and "no shadows" are retired. Where any older doc, comment or `CLAUDE.md` line disagrees with this file, this file wins.
 
-## Core Rules
-
-These are non-negotiable and define the system:
-
-1. **Zero border radius.** Every element, every card, every button, every input, every tag. `border-radius: 0`. No exceptions.
-2. **No gradients**, with one narrow exception: a subtle radial vignette is permitted on the page canvas background only, for atmospheric depth (darker at the edges, a faint warm glow toward center, simulating a single light source in the room). This exception exists to make a flat dark canvas read as a physical space rather than a solid fill. It never applies to cards, buttons, inputs, charts, tags, or any other UI component, those remain flat, single-tone surfaces with zero gradient. The vignette must stay subtle enough that it reads as ambient lighting, not as a visible gradient someone would consciously notice.
-3. **No shadows.** Depth comes from surface tone and hairline borders alone.
-4. **One typeface for UI, one for numbers.** No third font.
-5. **Color is signal.** If a color does not carry meaning, it should not be there.
-6. **Hairlines do the structural work.** 1px borders define every boundary.
-
-### Scope: this governs the application, not the landing page
-
-Everything in this document — the Core Rules above and every token below — applies to the **application UI** (`/app` and its components) only. The **landing page** (`/`) intentionally runs a separate, more editorial visual system: Newsreader serif headlines, IBM Plex Sans/Mono, rounded corners, gradients and shadows where they earn their place, and its own warmer palette (`#0C0908` canvas, `#4FD8A0` accent) — specified in full in `portfolio-risk-ui/design/tokens.json` and `design_handoff_varense_landing/README.md`. This is a deliberate split, not drift: the app is an instrument, the landing page is marketing copy for that instrument, and they're allowed to look like different things. Don't "fix" the landing page into compliance with the rules above.
+The reference mockup is `design/reference/dashboard-v2.dc.html`. It shows the look. It does not show the layout rules for real data; those are in **Layout for real data** below, and they matter more than the mockup.
 
 ---
 
-## Tokens — Colors
+## Core rules
 
-### Surfaces
-
-| Name | Value | Token | Role |
-|------|-------|-------|------|
-| Canvas | `#0f0d0b` | `--surface-canvas` | Page background, vignette center `#1a1613` / edges `#0a0908`. |
-| Sidebar | `#161310` | `--surface-sidebar` | Sidebar background, one step above canvas. |
-| Card | `#211e1b` | `--surface-card` | Primary card and panel surface. |
-| Elevated | `#2c2825` | `--surface-elevated` | Hover states, nested cards, input wells. |
-
-> Earlier draft values (`#1d1a18` / `#262321` / `#3d3a39` / `#4d4947`) read as flat and monotone once rendered, insufficient tonal separation between levels. The above values, arrived at through iteration on the live `/style-preview` page, hold real contrast between canvas, sidebar, and card while staying inside the warm-brown family.
-
-### Lines
-
-| Name | Value | Token | Role |
-|------|-------|-------|------|
-| Hairline | `#4d4947` | `--line-hairline` | Default 1px border on card sides/bottom, dividers, table cells. |
-| Hairline Top | `#665f58` | `--line-hairline-top` | Card top edge only, slightly lighter than the other three sides to suggest light catching a physical edge. No shadow used for this effect. |
-| Hairline Emphasis | `#5f5a57` | `--line-emphasis` | Focused inputs, active card edges, hovered rows. |
-| Hairline Faint | `#2e2b29` | `--line-faint` | Chart gridlines, very low-emphasis separators inside dense data. |
-
-### Text
-
-| Name | Value | Token | Role |
-|------|-------|-------|------|
-| Primary | `#f2efec` | `--text-primary` | Headlines, metric values, primary labels. Warm off-white, never pure `#ffffff`. |
-| Secondary | `#a39d98` | `--text-secondary` | Body copy, descriptions, supporting text. |
-| Muted | `#7a736e` | `--text-muted` | Captions, axis labels, timestamps, placeholder text, inactive nav. |
-| Faint | `#5a544f` | `--text-faint` | Disabled states, watermark-level text. |
-
-### Signal
-
-| Name | Value | Token | Role |
-|------|-------|-------|------|
-| Positive | `#52b788` | `--signal-positive` | Gains, favourable metrics, brand accent, active navigation. |
-| Negative | `#e0574f` | `--signal-negative` | Losses, drawdown, VaR/CVaR, risk warnings. |
-| Caution | `#d99a3c` | `--signal-caution` | Moderate risk, elevated volatility, neutral-but-watch states. |
-| Positive Wash | `#52b7881a` | `--signal-positive-wash` | 10% opacity fill behind positive callouts. |
-| Negative Wash | `#e0574f1a` | `--signal-negative-wash` | 10% opacity fill behind risk callouts. |
-| Caution Wash | `#d99a3c1a` | `--signal-caution-wash` | 10% opacity fill behind caution callouts. |
-
-**Rule:** never more than one signal colour per component. A card is positive, negative, or caution, never a mix.
+1. **Colour is signal.** Mint is for interaction only (buttons, links, focus, active state). Loss red is for losses only. Caution amber marks "watch this". Positive figures are bone, not green.
+2. **Depth comes from lighter surfaces, not shadows.** Each layer up is a step lighter. No drop shadows on cards. (One exception: the frosted panel on the hero, which uses `backdrop-filter`, not a shadow.)
+3. **Borders are alpha, never solid hex.** They blend over the smoke background and over each other.
+4. **Nested corners are concentric.** Inner radius = outer radius − padding. Never put a 16px-radius box 4px inside a 16px-radius box.
+5. **One signature gradient.** The amber smoke gradient appears in exactly two places: the hero panel and the active-tab underline. Never on cards, buttons, charts or text.
+6. **Every number is Azeret Mono with tabular figures, and never wraps.**
+7. **Layouts are driven by content, never by fixed heights.** See Layout for real data.
 
 ---
 
-## Surface Texture
+## Tokens
 
-The canvas is not a flat color fill. Two layers of atmosphere sit underneath the UI:
+All colours are authored in OKLCH. Hex in comments is the nearest sRGB value, for reference only.
 
-1. **Film grain.** A pre-rendered, tiling PNG noise texture (not a live SVG `feTurbulence` filter, see postmortem below), 64×64px, generated by `generate_grain.py` with `CONTRAST = 1.0` (no artificial contrast stretch, plain uniform `random.randint(0, 255)` distribution). Applied via a shared `::before` pseudo-element to the page canvas, the sidebar, and every card surface, at final locked opacities:
-   - `--grain-opacity-canvas: 0.02`
-   - `--grain-opacity-surface: 0.012`
-   These values were arrived at by pixel-matching against a known-good reference (the original design exploration page) rather than by eye, stdev and mean-adjacent-pixel-difference measured within ~2-7% of the reference on a clean crop. This is texture, not decoration, it is what makes matte dark surfaces feel physical instead of like a flat CSS `background-color`.
+```css
+:root {
+  /* Surfaces: darkest to lightest. Each step up = closer to the viewer. */
+  --bg:          oklch(0.145 0.008 45);   /* #0C0908 page */
+  --surface-1:   oklch(0.165 0.009 50);   /* sidebar shell, tab bar, segmented tracks */
+  --surface-2:   oklch(0.190 0.010 55);   /* cards, sidebar sections */
+  --surface-3:   oklch(0.225 0.012 55);   /* inputs, chips, wells */
+  --surface-4:   oklch(0.255 0.013 55);   /* active segment, hover rows, popovers */
 
-   **Postmortem, worth reading before touching this again:** the grain was originally built as a live SVG `feTurbulence` filter. This rendered correctly in isolated testing but was invisible in the real app in production for an unrelated reason: the shared `::before` rule used `z-index: -1` on a host element that never established its own stacking context (`position: relative` with no explicit `z-index`, no `transform`, no `isolation`). The pseudo-element escaped to a shared ancestor stacking context and lost a paint-order tiebreak against the host's own background, rendering completely hidden despite every computed style reporting as correct. **The fix was `z-index: -1` → `z-index: 1`** on the grain `::before` rule, it still paints behind real content because it's a `::before` and precedes the host's content in DOM/paint order, the tied z-index value doesn't cause bleed-through. Separately, the SVG filter was also replaced with a pre-rendered PNG tile, since live `feTurbulence` rendering is known to be inconsistent across browser/GPU combinations, this was a real improvement in its own right, independent of the stacking bug. If grain ever silently disappears again on a real page while still working on an isolated test page, check the host element's stacking context first, don't assume it's an opacity or asset problem.
+  /* Text */
+  --text-1:      oklch(0.960 0.010 80);   /* #F6F1EA bone: values, headings */
+  --text-2:      oklch(0.810 0.020 70);   /* #C9BFB3 body, emphasised data */
+  --text-3:      oklch(0.690 0.025 65);   /* #A79A8D labels, captions, axis */
+  --text-4:      oklch(0.610 0.025 65);   /* #8E8175 footer, ≥12px on --bg only */
 
-2. **Canvas vignette.** See the no-gradients exception above. Final locked values, arrived at through iteration on `/style-preview`:
-   - Center color: `#1a1613`
-   - Edge color: `#050403`
-   - Shape: `ellipse 1600px 1400px`, positioned slightly above and right of page-center (~56%/38%)
-   - Edge color reached at 65% of the ellipse's extent (not 85%, not 30%, both were tried and rejected, 85% made it imperceptible in a full-page view, 30% made it read as a visible, distracting glow)
-   - Layered as its own fixed, full-viewport `z-index: 0` overlay, beneath the grain layer, beneath all components. Opaque component backgrounds (sidebar, buttons) sit fully above it and are correctly unaffected.
-   - The sidebar is never let to bleed the vignette through, it stays fully opaque at `--surface-sidebar`. Only card and content-area surfaces get a 10% transparency allowance (`rgba(var(--surface-card-rgb), 0.9)`) so the vignette is visible through them without touching the sidebar's flat, solid read.
+  /* Lines (alpha over bone) */
+  --line-1:      rgb(246 241 234 / 0.06);  /* card edges, gridlines */
+  --line-2:      rgb(246 241 234 / 0.08);  /* inputs, chips, shells */
+  --line-top:    rgb(246 241 234 / 0.11);  /* top edge of cards: light catching an edge */
+  --line-strong: rgb(246 241 234 / 0.14);  /* hero frosted panel, focus-adjacent */
 
-The calibration lesson from this process: judge the vignette against two views together, a full-page screenshot (to confirm it doesn't disappear at normal viewing scale) and a tight crop centered on its brightest point next to an unaffected surface like the sidebar (to confirm it isn't accidentally leaking or, conversely, isn't too strong up close). Either view alone is misleading, subtle effects can look absent in a full page and alarming in a crop.
+  /* Signal */
+  --accent:        oklch(0.800 0.150 163);  /* #4FD8A0 interaction only */
+  --accent-hover:  oklch(0.870 0.110 163);  /* #7FE8BC */
+  --accent-ink:    oklch(0.145 0.008 45);   /* text on --accent */
+  --accent-line:   rgb(79 216 160 / 0.45);
+  --accent-wash:   rgb(79 216 160 / 0.05);
+  --loss:          oklch(0.640 0.180 22);   /* #E0555A */
+  --loss-wash:     rgb(224 85 90 / 0.12);
+  --caution:       oklch(0.760 0.130 80);   /* #D9A441 */
+  --caution-wash:  rgb(217 164 65 / 0.08);
+  --caution-line:  rgb(217 164 65 / 0.18);
+  --series-2:      oklch(0.740 0.090 245);  /* Compare tab second portfolio only */
 
-Both layers are additive and intentionally restrained, someone using the product should feel the depth without being able to point at "the gradient" or "the noise."
+  /* Signature gradient (hero only) */
+  --gradient-signature:
+    radial-gradient(in oklch ellipse 55% 85% at 80% 8%,  oklch(0.74 0.11 68), transparent 62%),
+    radial-gradient(in oklch ellipse 48% 75% at 52% 112%, oklch(0.50 0.10 48), transparent 66%),
+    radial-gradient(in oklch ellipse 38% 60% at 104% 96%, oklch(0.84 0.09 82 / 0.7), transparent 60%),
+    linear-gradient(112deg in oklch, oklch(0.14 0.008 45) 22%, oklch(0.24 0.04 50) 55%, oklch(0.40 0.07 55));
+  --gradient-underline: linear-gradient(90deg in oklch, oklch(0.84 0.09 82), oklch(0.62 0.11 55));
 
-## Tokens — Typography
+  /* Page atmosphere: the landing page's smoke, static */
+  --atmosphere:
+    radial-gradient(in oklch ellipse 900px 420px at 62% -6%, oklch(0.42 0.07 60 / 0.55), transparent 70%),
+    radial-gradient(in oklch ellipse 700px 600px at 102% 70%, oklch(0.32 0.05 55 / 0.45), transparent 70%);
 
-### Primary — Geist
+  /* Radius: outer shells, then insets computed as outer − padding */
+  --r-hero: 26px;   /* hero shell, padding 6 → inner 20 */
+  --r-shell: 22px;  /* sidebar shell, padding 6 → sections 16 */
+  --r-card: 20px;   /* standalone cards */
+  --r-metric: 18px; /* metric shell, padding 5 → inner 13 */
+  --r-section: 16px;
+  --r-control: 12px; /* tab buttons, large buttons inside a 16px bar with 4px padding */
+  --r-input: 10px;
+  --r-seg: 7px;     /* segment inside a 10px track with 3px padding */
+  --r-pill: 999px;
 
-`--font-primary`
+  /* Spacing: 4px base, compact */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
 
-Geist is a neo-grotesque built for technical products. It has the engineered neutrality Swiss design demands without the ubiquity of Inter. Weight 400 carries body and most UI; 500 for labels and nav; 600 reserved for display headlines.
+  /* Type */
+  --font-display: 'Newsreader', Georgia, serif;        /* words only: headings, wordmark, verdicts */
+  --font-body:    'IBM Plex Sans', system-ui, sans-serif;
+  --font-label:   'IBM Plex Mono', ui-monospace, monospace; /* uppercase tracked labels */
+  --font-num:     'Azeret Mono', ui-monospace, monospace;   /* every number */
 
-- **Substitute:** Satoshi, General Sans, Inter
-- **Weights:** 400, 500, 600
-- **Source:** free, `vercel/geist-font`
+  /* Motion */
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 120ms; --dur: 220ms; --dur-slow: 300ms; --dur-draw: 700ms;
+}
+```
 
-### Numeric — Geist Mono
+Fonts are self-hosted (fontsource or files in `public/fonts`), latin subset, `font-display: swap`. Weights: Newsreader 200/300 (+ italic 200), IBM Plex Sans 300/400/500, IBM Plex Mono 400/500, Azeret Mono 200/300/400/500. `--font-num` always with `font-feature-settings: "tnum", "zero"`.
 
-`--font-mono`
+### Type roles
 
-Every number in the application is monospace with tabular figures. Prices, percentages, ratios, dates, tickers. This is what makes a data product feel like an instrument rather than a webpage.
+| Role | Font | Size | Weight | Tracking | Notes |
+|---|---|---|---|---|---|
+| label | label | 10px | 500 | 0.14em | uppercase, `--text-3` |
+| caption | body | 11px | 300–400 | 0 | `--text-3` |
+| body-sm | body | 12–13px | 300–400 | 0 | |
+| body | body | 14–17px | 300 | 0 | |
+| heading | display | 24px | 300 | −0.02em | card titles ("Portfolio growth") |
+| verdict | display | 28px | 300 | −0.02em | "Elevated", "Low correlation" |
+| num-sm | num | 11–13px | 400–500 | 0 | inputs, pills, table cells |
+| num-md | num | fluid, max 20px | 400 | −0.04em | secondary metric values |
+| num-lg | num | fluid, max 32px | 300 | −0.06em | primary metric values |
+| num-hero | num | fluid, max 92px | 200 | −0.07em | the hero figure |
 
-- **Substitute:** JetBrains Mono, IBM Plex Mono
-- **Weights:** 400, 500, 600
-- **OpenType:** `"tnum" on, "zero" on`
-
-### Type Scale
-
-| Role | Size | Weight | Line Height | Tracking | Token |
-|------|------|--------|-------------|----------|-------|
-| caption | 10px | 500 | 1.4 | `0.08em` | `--text-caption` |
-| micro | 11px | 400 | 1.45 | `0.04em` | `--text-micro` |
-| body-sm | 12px | 400 | 1.5 | `0` | `--text-body-sm` |
-| body | 14px | 400 | 1.55 | `-0.005em` | `--text-body` |
-| heading-sm | 18px | 500 | 1.3 | `-0.02em` | `--text-heading-sm` |
-| heading | 24px | 500 | 1.2 | `-0.035em` | `--text-heading` |
-| heading-lg | 32px | 600 | 1.12 | `-0.045em` | `--text-heading-lg` |
-| display | 48px | 600 | 1.04 | `-0.055em` | `--text-display` |
-| display-lg | 64px | 600 | 1.0 | `-0.06em` | `--text-display-lg` |
-
-**Caption uses positive tracking.** All-caps 10px labels need letter-spacing to breathe. Everything 18px and above uses negative tracking, and the larger the size the tighter it gets. This is the signature typographic move.
+Numbers use a true minus sign (−, U+2212), carry their sign and unit, and the unit may be dimmer (`81/100` with `/100` in `--text-3`; the hero `%` at 60% opacity).
 
 ---
 
-## Tokens — Spacing & Shape
+## Layout for real data
 
-**Base unit:** 4px
-**Density:** compact (this is a data product, not a marketing page)
+The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`, `BRK.B`, five tickers, a 4-character Sharpe or a missing value. These rules keep every card clean at any value and any width.
 
-### Spacing Scale
+**Numbers never wrap, never overflow, never squash the layout.**
+- Every number element: `white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 0`.
+- Metric and hero values size to their container, not the viewport. The card is a size container and the value uses `cqi`:
+  ```css
+  .metric        { container-type: inline-size; }
+  .metric-value  { font-size: clamp(18px, 13cqi, 32px); }    /* num-lg */
+  .metric-value.sm { font-size: clamp(15px, 9cqi, 20px); }   /* num-md */
+  .hero-value    { font-size: clamp(48px, 12cqi, 92px); }
+  ```
+  A long value shrinks within the range; it never wraps or spills.
+- Dollar values over 7 characters use compact notation (`−$1.28M`), with the full value in the tooltip. One shared formatter in `src/lib/format.js` handles sign, minus glyph, compact notation and `—` for null. No component formats numbers on its own.
 
-| Token | Value |
-|-------|-------|
-| `--space-1` | 4px |
-| `--space-2` | 8px |
-| `--space-3` | 12px |
-| `--space-4` | 16px |
-| `--space-5` | 20px |
-| `--space-6` | 24px |
-| `--space-8` | 32px |
-| `--space-10` | 40px |
-| `--space-12` | 48px |
-| `--space-16` | 64px |
-| `--space-20` | 80px |
+**Text wraps deliberately or not at all.**
+- Labels: one line, `overflow: hidden; text-overflow: ellipsis`, full text in `title`.
+- Sub-lines under a value: at most two lines (`-webkit-line-clamp: 2`).
+- Insight text and paragraphs wrap freely, with `max-width: 68ch`.
 
-### Border Radius
+**Grids flex to their content, never to fixed heights.**
+- Metric rows: `grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr))`. The row reflows from 5 to 3 to 2 to 1 columns by itself. It is never hard-coded to `repeat(5, 1fr)`.
+- Cards in a row stretch to equal height, and their content stays top-aligned (`align-content: start`). No `height:` on any card; use `min-height` only for chart areas.
+- Every flex or grid child that holds text gets `min-width: 0`.
+- Charts take their height from a `min-height` on their wrapper plus `flex: 1`, never from the text around them.
 
-| Element | Value |
-|---------|-------|
-| **everything** | **0px** |
+**Every data component has four states:** loading (static skeleton blocks in `--surface-3`, no shimmer loop), empty (`—` and a one-line reason), error (a one-line message in `--text-2`, no raw errors), and loaded. A card's size does not change between states.
 
-There is one radius token and its value is zero. This is a defining constraint, not a default to override.
-
-### Borders
-
-| Token | Value |
-|-------|-------|
-| `--border-default` | `1px solid var(--line-hairline)` |
-| `--border-emphasis` | `1px solid var(--line-emphasis)` |
-| `--border-faint` | `1px solid var(--line-faint)` |
-| `--border-signal` | `1px solid var(--signal-*)` |
-
-### Layout
-
-| Token | Value |
-|-------|-------|
-| `--page-max-width` | 1440px |
-| `--sidebar-width` | 260px |
-| `--section-gap` | 48px |
-| `--card-padding` | 16px 20px |
-| `--element-gap` | 12px |
+**Test fixture.** Every component is checked against `src/dev/stressFixture.js`, a full API response with extreme values: five tickers including `BRK.B`, a $10,000,000 portfolio, every metric negative, null beta/alpha, 2-digit and 7-digit dollar values, and a 1-month period. Check at 390, 768, 1280 and 1440px.
 
 ---
 
 ## Components
 
-### Card
-Surface `--surface-card`, `--border-default`, 0 radius, padding `16px 20px`. No shadow. Header label in caption style (10px, 500, uppercase, `0.08em` tracking, `--text-muted`) with `12px` bottom margin. Cards sit directly adjacent with `1px` gaps, or `12px` apart, never both.
+**Page.** `min-height: 100dvh` (never `vh`). Background `var(--atmosphere), var(--bg)`, fixed. Padding 12px; sidebar and main separated by 12px gaps, not hairlines.
 
-### Metric Card
-Extends Card. Label in caption style. Value in `--font-mono`, `heading-lg` size, `--text-primary` by default or a signal colour when the metric carries direction. Optional sub-label in `micro` style, `--text-muted`. When a metric is in a warning or negative state, the card gets a `2px` top border in that signal colour, no fill, no glow.
+**Sidebar shell.** `--surface-1`, `--r-shell`, 6px padding, `1px solid var(--line-1)`. Contains sections on `--surface-2`, `--r-section` (22 − 6), `border: 1px solid var(--line-1)`, `border-top-color: var(--line-top)`, padding 14px. Wordmark: logo mark (from `Logo.jsx`, never redrawn) + "Varense" in display 24px/300 + version in label style.
 
-### Button — Primary
-`--signal-positive` background, `--surface-canvas` text, 0 radius, padding `10px 20px`, `body-sm` size weight 500, tracking `0.02em`, uppercase. No border, no shadow. Hover: brightness increases 8%, no movement, no scale.
+**Card.** `--surface-2`, `--r-card`, `1px solid var(--line-1)`, top edge `--line-top`, padding 20px 22px. Title in heading role.
 
-### Button — Ghost
-Transparent background, `--border-default`, `--text-primary` text, same padding and type as Primary. Hover: border becomes `--line-emphasis`, background becomes `--surface-elevated`.
+**Metric card.** Two layers. The shell is `rgb(246 241 234 / 0.025)` with `--line-1`, `--r-metric`, 5px padding. The inner is `--surface-2`, radius 13px, top edge `--line-top`, padding 14px 16px, `container-type: inline-size`. Inside: label, value (num-lg or num-md), sub. The value colour is `--text-1`, or `--loss` / `--caution` when it carries meaning. No coloured top borders.
 
-### Button — Text
-No border, no background, `--text-secondary`, `body-sm`. Hover: `--text-primary` with a 1px underline offset 4px.
+**Hero.** Shell `--r-hero`, 6px padding, `rgb(246 241 234 / 0.03)`. Inner panel radius 20px, `background: var(--gradient-signature)`, with a static topographic contour SVG overlay (`stroke: rgb(246 241 234 / 0.13)`, 1px) behind the content. Content: label, num-hero value, one sentence in body 17px at 84% bone. The optional frosted panel is `rgb(12 9 8 / 0.35)`, `backdrop-filter: blur(14px)`, `--line-strong`, radius 16 with a 6px inset → 10. Text on the gradient sits on its dark side (left); check 4.5:1 there.
 
-### Input
-`--surface-elevated` background, `--border-default`, 0 radius, padding `10px 12px`, `--font-mono` for anything numeric or ticker-based, `--font-primary` otherwise. Focus: border becomes `--signal-positive`, no glow, no ring.
+**Tab bar.** Track `--surface-1`, radius 16, 4px padding, `--line-2`. Buttons radius 12 (16 − 4), 40px tall, body 13px. Active button: `--surface-4`, `--text-1`, `inset 0 1px 0 rgb(246 241 234 / 0.08)` and a 2px `--gradient-underline` bar inset 14px from each side, 5px from the bottom. Inactive: `--text-3`. On narrow screens the bar scrolls horizontally with the carousel edge mask.
 
-### Tab Bar
-Horizontal row, no background fill. Inactive tabs in `--text-muted`, `body-sm`, weight 500, uppercase, `0.06em` tracking. Active tab in `--text-primary` with a `2px` bottom border in `--signal-positive`. The row itself sits on a `1px` bottom hairline that the active indicator overlaps.
+**Segmented control** (period, weight mode). Track `--surface-1`, radius 10, 3px padding. Segments radius 7. Active segment as for tabs, without the underline.
 
-### Table
-Full-width, `border-collapse: collapse`. Header row: caption style, `--text-muted`, `--border-default` bottom. Body rows: `--border-faint` bottom, `body-sm`, numeric cells in `--font-mono` right-aligned. Row hover: `--surface-elevated`. No zebra striping, no rounded container.
+**Inputs and selects.** `--surface-3`, `--r-input`, `1px solid var(--line-2)`, padding 11px 12px. Tickers and values in `--font-num` 13px. Focus: `outline: 2px solid var(--accent); outline-offset: 2px`.
 
-### Tooltip / Popover
-`--surface-elevated` background, `--border-emphasis`, 0 radius, padding `10px 12px`, max-width `280px`. Body in `body-sm`, `--text-secondary`. Title in `caption` style, `--text-primary`. No arrow, no shadow, the border alone defines it.
+**Range sliders.** `accent-color: var(--accent)`, 18px tall.
 
-### Callout / Insight Block
-Signal wash background (`--signal-*-wash`), `3px` left border in the matching signal colour, no other borders, 0 radius, padding `12px 16px`. Label in caption style in the signal colour. Body in `body-sm`, `--text-secondary`.
+**Chips and carousels** (benchmark picker, any horizontal list). Pills `--r-pill`, 34–40px tall. Selected: bone fill, `--bg` text. Unselected: `--surface-3`, `--line-2`. The scrolling row uses `mask: linear-gradient(90deg, transparent, black 15% 85%, transparent)`, with enough inline padding that the selected chip at either end sits outside the fade.
 
-### Sidebar
-`--surface-canvas` background, `1px` right hairline. Section labels in caption style, `--text-muted`, `20px` top margin. Fixed `260px` width.
+**Buttons.** Primary: `--accent` fill, `--accent-ink` text, label font 13px/500, radius 16 in the sidebar (or 12 inside a 16px track), at least 48px tall. Outline: transparent, `--accent-line` border, `--accent` text. Dashed add-button: `1px dashed var(--accent-line)`, `--accent-wash`. Hover brightens; no movement, no scale.
+
+**Icon swap.** Two icons stacked in one box. The outgoing icon goes to `opacity: 0; filter: blur(4px); transform: scale(0.6)` over `--dur` with `--ease`; the incoming one reverses that. Reduced motion: opacity only. Used for Run analysis (play → check), copy/copied and similar.
+
+**Icons.** Inline stroke SVG only, `stroke: currentColor`. Stroke width matches the adjacent text weight: 300–400 text → 1.5, 500 → 1.75, 600 → 2.
+
+**Insight box.** `--caution-wash` (or the loss or accent wash that matches the message), radius 12, `1px solid` the matching line, padding 12px 16px. Label in label style in the signal colour, body in body-sm `--text-2`, emphasis in `--text-1` weight 500.
+
+**Tooltip and popover.** `--surface-4`, radius 12, `--line-strong`, padding 10px 12px, max-width 280px, fade only.
+
+**Pills** (period summary). `--r-pill`, `rgb(246 241 234 / 0.04)`, `--line-2`, num-sm 11px `--text-3`.
+
+**Footer.** Top hairline `--line-1`, caption in `--text-4`, links inherit colour.
+
+**Stock Drawer.** Slides from the right, `--surface-1` panel with a 20px left radius, sections as sidebar sections.
 
 ---
 
 ## Charts
 
-Charts follow the same rules as everything else: sharp, flat, hairline-defined.
-
-- **Gridlines:** `--line-faint`, 1px, solid. No dashed grids.
-- **Axis labels:** `--font-mono`, 10px, `--text-muted`.
-- **Axis lines:** hidden. Gridlines imply the axis.
-- **Series colours:** `--signal-positive` for the user's portfolio, `--text-muted` for benchmarks, `--signal-caution` for comparison series, `--signal-negative` for drawdown.
-- **Line weight:** 1.5px. No thicker.
-- **Area fills:** flat colour at 8% opacity. **Never a gradient fill.**
-- **Dots:** hidden by default, 3px square (not circle) on hover.
-- **Tooltips:** use the Tooltip component spec above.
-- **Chart containers:** Card spec, no radius, no inner padding beyond `12px`.
+- Gridlines `--line-1`, horizontal only. Axis lines hidden. Axis text `--font-num` 10px `--text-3`.
+- Your portfolio: `--text-1` (bone) 1.5px line, area fill flat `rgb(246 241 234 / 0.06)`. Benchmark: `--text-4` 1.5px dashed `5 4`. Zero line: `rgb(246 241 234 / 0.16)` dashed `4 4`.
+- Drawdown, VaR tails, loss bars: `--loss` line, `--loss-wash` fill.
+- Compare second portfolio: `--series-2`. Comparison or caution series: `--caution`.
+- Chart area fills are flat. The signature gradient never appears inside a chart.
+- Frontier heat ramp: interpolate `in oklch` from `oklch(0.30 0.04 50)` through `oklch(0.62 0.11 55)` to `oklch(0.90 0.06 85)`; optimal marker bone.
+- Risk gauge: four arcs, 10px stroke, from low to high: bone 22%, bone 38%, `--caution`, `--loss`. Bone needle, square pivot. Verdict word below in the verdict role.
+- Markers are 6px squares, not circles. Line caps butt.
+- Tooltips use the Tooltip spec, values in `--font-num`.
 
 ---
 
 ## Motion
 
-Animation is permitted and encouraged on data, not on chrome. The rule: motion should reveal information, never decorate the interface.
+Motion reveals data; it never decorates chrome.
 
-| Element | Animation | Duration | Easing |
-|---------|-----------|----------|--------|
-| Chart line draw-on | Left-to-right path reveal | 700ms | `cubic-bezier(0.4, 0, 0.2, 1)` |
-| Chart area fill | Fade in after line completes | 300ms | `ease-out` |
-| Metric value | Count up from 0 to final value | 600ms | `ease-out` |
-| Card entrance | Fade + 8px upward translate, staggered 40ms per card | 300ms | `ease-out` |
-| Tab switch | Active indicator slides horizontally | 200ms | `cubic-bezier(0.4, 0, 0.2, 1)` |
-| Tooltip | Fade only, no scale, no slide | 120ms | `ease-out` |
-| Drawer | Slide from right | 220ms | `cubic-bezier(0.4, 0, 0.2, 1)` |
+| Element | Animation | Duration |
+|---|---|---|
+| Chart line | draw left to right | 700ms |
+| Chart area | fade in after the line | 300ms |
+| Metric value | count up | 600ms |
+| Cards | fade + rise 8px, stagger 40ms | 300ms |
+| Tab underline | slides between tabs | 220ms |
+| Icon swap | blur-fade as above | 220ms |
+| Tooltip | fade | 120ms |
+| Drawer | slide from right | 220ms |
 
-**Never animate:** hover scale, button press bounce, rotating icons, pulsing glows, looping ambient motion. Respect `prefers-reduced-motion` by disabling all of the above except opacity fades.
-
----
-
-## Do's and Don'ts
-
-### Do
-- Set every `border-radius` to 0. This is the single most defining rule of the system.
-- Use `--font-mono` with tabular figures for every number without exception, prices, percentages, ratios, dates, tickers.
-- Apply negative tracking to everything 18px and up, tightening as size increases. This compression is the typographic signature.
-- Use warm off-white `#f2efec` for primary text, never pure white, it will look cold and detached against the brown canvas.
-- Define every boundary with a 1px hairline. Structure comes from lines, not shadows.
-- Restrict signal colours to elements where direction or risk has actual meaning.
-- Use uppercase with positive tracking (`0.08em`) for all 10px caption labels.
-- Let cards sit tight, this is a data product and density is a feature.
-
-### Don't
-- Don't introduce border radius anywhere, including "just slightly rounded" 2px or 4px values.
-- Don't use gradients, on backgrounds, charts, buttons, or as decorative bands.
-- Don't add box-shadows for depth. Use `--surface-elevated` or a hairline instead.
-- Don't use pure `#000000` or pure `#ffffff` anywhere. The warm palette is the point.
-- Don't apply more than one signal colour to a single component.
-- Don't animate chrome, hover scales, bouncing buttons, and pulsing glows all break the instrument feel.
-- Don't use a third typeface. Geist and Geist Mono cover every role.
-- Don't use circular dots or rounded caps on chart elements, square dots, butt line caps.
-- Don't set positive letter-spacing on anything above 12px.
+Never: hover scale, bounce, pulse, looping shimmer or ambient motion in the app. Under `prefers-reduced-motion`, keep opacity fades only.
 
 ---
 
-## Agent Prompt Guide
+## Accessibility
 
-**Quick Reference**
-- canvas: `#1d1a18` · elevated: `#262321` · card: `#3d3a39`
-- hairline: `#4d4947` · faint line: `#2e2b29`
-- text: `#f2efec` primary · `#a39d98` secondary · `#7a736e` muted
-- positive: `#52b788` · negative: `#e0574f` · caution: `#d99a3c`
-- radius: `0` everywhere · borders: `1px solid` · shadows: none
-- fonts: Geist (UI), Geist Mono (all numbers)
-
-**Example Component Prompts**
-
-1. **Metric Card**: `#3d3a39` background, `1px solid #4d4947` border, 0 radius, padding 16px 20px. Label "SHARPE RATIO" at 10px weight 500 uppercase, letter-spacing 0.08em, colour `#7a736e`. Value "2.52" in Geist Mono 32px weight 600, letter-spacing -0.045em, colour `#f2efec`. No shadow.
-
-2. **Risk Metric Card (negative state)**: Same as Metric Card plus a `2px solid #e0574f` top border. Value colour becomes `#e0574f`. No fill tint, no glow.
-
-3. **Tab Bar**: Horizontal row on a `1px solid #4d4947` bottom border. Inactive tab: 12px weight 500 uppercase, letter-spacing 0.06em, colour `#7a736e`, padding 12px 16px. Active tab: colour `#f2efec` with a `2px solid #52b788` bottom border overlapping the row hairline. Indicator slides 200ms on change.
-
-4. **Chart**: Recharts LineChart, no radius on container. Gridlines `#2e2b29` 1px solid horizontal only. Axis text Geist Mono 10px `#7a736e`, axis lines hidden. Portfolio series `#52b788` 1.5px, benchmark series `#7a736e` 1.5px. Area fill flat `#52b788` at 8% opacity, never a gradient. Dots hidden, 3px squares on hover. Line draws left-to-right over 700ms on mount.
-
-5. **Insight Callout**: Background `#52b7881a`, `3px solid #52b788` left border, no other borders, 0 radius, padding 12px 16px. Label "WHY THIS MATTERS" at 10px weight 500 uppercase letter-spacing 0.08em colour `#52b788`. Body at 12px weight 400 line-height 1.5 colour `#a39d98`.
+- Text contrast 4.5:1 (3:1 at 24px+). `--text-3` is the lowest tone allowed on `--surface-2` and lighter; `--text-4` only on `--bg`.
+- Real `<button>`, `<input>`, `<label>`, `<select>`. Icon-only buttons get `aria-label`. Decorative SVG gets `aria-hidden`.
+- Touch targets at least 40px (44px for primary actions).
+- Focus is always visible: 2px `--accent` outline with a 2px offset.
 
 ---
 
-## Quick Start
+## Do and don't
 
-```css
-:root {
-  /* Surfaces */
-  --surface-canvas:    #1d1a18;
-  --surface-elevated:  #262321;
-  --surface-card:      #3d3a39;
-  --surface-raised:    #4d4947;
+**Do**
+- Build every new surface from the tokens; no raw hex or rgb literals in components except alpha lines.
+- Compute nested radii from the outer radius and padding.
+- Run the stress fixture at all four widths before calling a component done.
 
-  /* Lines */
-  --line-hairline:     #4d4947;
-  --line-emphasis:     #5f5a57;
-  --line-faint:        #2e2b29;
-
-  /* Text */
-  --text-primary:      #f2efec;
-  --text-secondary:    #a39d98;
-  --text-muted:        #7a736e;
-  --text-faint:        #5a544f;
-
-  /* Signal */
-  --signal-positive:       #52b788;
-  --signal-negative:       #e0574f;
-  --signal-caution:        #d99a3c;
-  --signal-positive-wash:  #52b7881a;
-  --signal-negative-wash:  #e0574f1a;
-  --signal-caution-wash:   #d99a3c1a;
-
-  /* Fonts */
-  --font-primary: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono:    'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-
-  /* Type scale */
-  --text-caption:      10px;  --tracking-caption:      0.08em;
-  --text-micro:        11px;  --tracking-micro:        0.04em;
-  --text-body-sm:      12px;  --tracking-body-sm:      0;
-  --text-body:         14px;  --tracking-body:        -0.005em;
-  --text-heading-sm:   18px;  --tracking-heading-sm:  -0.02em;
-  --text-heading:      24px;  --tracking-heading:     -0.035em;
-  --text-heading-lg:   32px;  --tracking-heading-lg:  -0.045em;
-  --text-display:      48px;  --tracking-display:     -0.055em;
-  --text-display-lg:   64px;  --tracking-display-lg:  -0.06em;
-
-  /* Weights */
-  --weight-regular:  400;
-  --weight-medium:   500;
-  --weight-semibold: 600;
-
-  /* Spacing */
-  --space-1: 4px;   --space-2: 8px;   --space-3: 12px;
-  --space-4: 16px;  --space-5: 20px;  --space-6: 24px;
-  --space-8: 32px;  --space-10: 40px; --space-12: 48px;
-  --space-16: 64px; --space-20: 80px;
-
-  /* Shape */
-  --radius: 0;
-  --border-default:  1px solid var(--line-hairline);
-  --border-emphasis: 1px solid var(--line-emphasis);
-  --border-faint:    1px solid var(--line-faint);
-
-  /* Layout */
-  --page-max-width: 1440px;
-  --sidebar-width:  260px;
-  --section-gap:    48px;
-  --card-padding:   16px 20px;
-  --element-gap:    12px;
-
-  /* Motion */
-  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
-  --duration-fast:     120ms;
-  --duration-standard: 220ms;
-  --duration-slow:     300ms;
-  --duration-draw:     700ms;
-}
-```
+**Don't**
+- Put the signature gradient anywhere but the hero and the tab underline.
+- Use green for positive numbers, or mint on anything that isn't interactive.
+- Add drop shadows for depth.
+- Set a fixed height on any box that contains text.
+- Format a number outside `src/lib/format.js`.
+- Use `100vh`.

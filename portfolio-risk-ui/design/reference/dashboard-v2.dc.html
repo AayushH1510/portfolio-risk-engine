@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Varense dashboard, refined</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200;0,6..72,300;1,6..72,200&amp;family=IBM+Plex+Sans:wght@300;400;500&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Azeret+Mono:wght@200;300;400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0C0908}
+a{color:#4FD8A0}a:hover{color:#7FE8BC}
+.mono{font-family:'Azeret Mono',ui-monospace,monospace;font-feature-settings:"tnum","zero"}
+.serif{font-family:'Newsreader',Georgia,serif;font-optical-sizing:auto}
+.lbl{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10px;font-weight:500;letter-spacing:0.14em;text-transform:uppercase;color:oklch(0.66 0.025 65)}
+.swap{position:absolute;inset:0;margin:auto;transition:opacity 220ms cubic-bezier(0.4,0,0.2,1),filter 220ms cubic-bezier(0.4,0,0.2,1),transform 220ms cubic-bezier(0.4,0,0.2,1)}
+.off{opacity:0;filter:blur(4px);transform:scale(0.6)}
+.chips{mask:linear-gradient(90deg,transparent,black 15% 85%,transparent);-webkit-mask:linear-gradient(90deg,transparent,black 15% 85%,transparent);scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+input[type=range]{width:100%;accent-color:oklch(0.80 0.15 163);height:18px;margin:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid oklch(0.80 0.15 163);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.swap{transition:opacity 120ms linear}}
+</style>
+</helmet>
+<div style="min-height: 100dvh; box-sizing: border-box; padding: 12px; font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; font-weight: 300; color: oklch(0.93 0.012 75); background: radial-gradient(in oklch ellipse 900px 420px at 62% -6%, oklch(0.42 0.07 60 / 0.55), transparent 70%), radial-gradient(in oklch ellipse 700px 600px at 102% 70%, oklch(0.32 0.05 55 / 0.45), transparent 70%), #0C0908; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start">
+
+<aside style="flex: 1 1 270px; max-width: 300px; box-sizing: border-box; padding: 6px; border-radius: 22px; background: oklch(0.165 0.009 50); border: 1px solid rgb(246 241 234 / 0.07); display: flex; flex-direction: column; gap: 6px">
+  <div style="padding: 14px 14px 12px; display: flex; align-items: center; gap: 10px">
+    <img src="/_blob/39b2e538268c3bc6a40ee7f53f607a70" alt="" style="width: 28px; height: 20px">
+    <span class="serif" style="font-size: 24px; font-weight: 300; letter-spacing: -0.02em">Varense</span>
+    <span class="mono" style="margin-left: auto; font-size: 10px; letter-spacing: 0.1em; color: oklch(0.66 0.025 65)">V1.3</span>
+  </div>
+
+  <section style="padding: 14px; border-radius: 16px; background: oklch(0.19 0.010 55); border: 1px solid rgb(246 241 234 / 0.06); border-top-color: rgb(246 241 234 / 0.11); display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; justify-content: space-between; align-items: center"><span class="lbl">Saved portfolios</span><span class="mono" style="font-size: 10px; color: oklch(0.66 0.025 65)">▴</span></div>
+    <button style="min-height: 40px; border-radius: 10px; border: 1px dashed rgb(79 216 160 / 0.4); background: rgb(79 216 160 / 0.05); color: oklch(0.80 0.15 163); font-size: 12px; font-weight: 500">+ Save current portfolio</button>
+    <span style="font-size: 12px; font-style: italic; color: oklch(0.66 0.025 65)">No saved portfolios yet</span>
+  </section>
+
+  <section style="padding: 14px; border-radius: 16px; background: oklch(0.19 0.010 55); border: 1px solid rgb(246 241 234 / 0.06); border-top-color: rgb(246 241 234 / 0.11); display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <label class="lbl" for="tk">1. Stocks</label>
+      <input id="tk" class="mono" defaultValue="AAPL, MSFT, GOOGL" style="box-sizing: border-box; width: 100%; padding: 11px 12px; border-radius: 10px; background: oklch(0.225 0.012 55); border: 1px solid rgb(246 241 234 / 0.08); font-size: 13px">
+      <span style="font-size: 11px; color: oklch(0.66 0.025 65)">Comma separated tickers · max 5, works best with 3</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <label class="lbl" for="pv">2. Portfolio value</label>
+      <div style="display: flex; align-items: center; padding: 4px 4px 4px 12px; border-radius: 10px; background: oklch(0.225 0.012 55); border: 1px solid rgb(246 241 234 / 0.08)">
+        <span class="mono" style="font-size: 13px; color: oklch(0.66 0.025 65)">$</span>
+        <input id="pv" class="mono" defaultValue="10,000" style="flex: 1; min-width: 0; padding: 7px 8px; border: 0; background: transparent; font-size: 13px">
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <span class="lbl">3. Weights</span>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: 10px; background: oklch(0.165 0.009 50); border: 1px solid rgb(246 241 234 / 0.06)">
+        <sc-for list="{{modes}}" as="m" hint-placeholder-count="2"><button onClick="{{m.pick}}" style="{{m.style}}">{{m.label}}</button></sc-for>
+      </div>
+      <sc-for list="{{weights}}" as="w" hint-placeholder-count="3">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="display: flex; justify-content: space-between; font-size: 12px"><span class="mono" style="font-weight: 500">{{w.t}} →</span><span class="mono" style="color: oklch(0.81 0.02 70)">{{w.w}}</span></div>
+          <input type="range" min="0" max="100" defaultValue="{{w.v}}" aria-label="{{w.t}} weight">
+        </div>
+      </sc-for>
+      <span class="mono" style="font-size: 11px; color: oklch(0.80 0.15 163)">100% allocated</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span class="lbl">4. Period</span>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: 10px; background: oklch(0.165 0.009 50); border: 1px solid rgb(246 241 234 / 0.06)">
+        <sc-for list="{{periods}}" as="p" hint-placeholder-count="7"><button onClick="{{p.pick}}" style="{{p.style}}">{{p.label}}</button></sc-for>
+      </div>
+      <button style="min-height: 36px; border-radius: 10px; border: 1px solid rgb(246 241 234 / 0.08); background: transparent; font-size: 12px; color: oklch(0.69 0.025 65)">Custom dates</button>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <label class="lbl" for="rw">5. Risk window</label>
+      <select id="rw" style="padding: 11px 12px; border-radius: 10px; background: oklch(0.225 0.012 55); border: 1px solid rgb(246 241 234 / 0.08); font-size: 13px"><option>30d · standard</option><option>60d</option><option>90d</option></select>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span class="lbl">6. Benchmark</span>
+      <div class="chips" style="display: flex; gap: 6px; overflow-x: auto; margin: 0 -14px; padding: 2px 44px">
+        <sc-for list="{{benches}}" as="b" hint-placeholder-count="9"><button onClick="{{b.pick}}" style="{{b.style}}">{{b.label}}</button></sc-for>
+      </div>
+    </div>
+  </section>
+
+  <button onClick="{{run}}" style="display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; border: 0; border-radius: 16px; background: #4FD8A0; color: #0C0908; font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500; letter-spacing: 0.02em">
+    <span style="position: relative; width: 16px; height: 16px; display: inline-block">
+      <svg class="{{playCls}}" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 3.2v9.6L12.5 8z"/></svg>
+      <svg class="{{checkCls}}" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>
+    </span>
+    <span>{{runLabel}}</span>
+  </button>
+</aside>
+
+<main style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+    <nav aria-label="Sections" style="flex: 1; display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 16px; background: oklch(0.165 0.009 50); border: 1px solid rgb(246 241 234 / 0.07)">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="8"><button onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}<span style="{{t.bar}}"></span></button></sc-for>
+    </nav>
+    <button class="mono" style="min-height: 48px; padding: 0 20px; border-radius: 16px; border: 1px solid rgb(79 216 160 / 0.45); background: transparent; color: oklch(0.80 0.15 163); font-size: 12px; font-weight: 500; letter-spacing: 0.1em">SIGN IN</button>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 6px">
+    <sc-for list="{{pills}}" as="p" hint-placeholder-count="4"><span class="mono" style="padding: 5px 10px; border-radius: 999px; background: rgb(246 241 234 / 0.04); border: 1px solid rgb(246 241 234 / 0.08); font-size: 11px; color: oklch(0.69 0.025 65)">{{p}}</span></sc-for>
+  </div>
+
+  <section style="padding: 6px; border-radius: 26px; background: rgb(246 241 234 / 0.03); border: 1px solid rgb(246 241 234 / 0.07)">
+    <div style="position: relative; overflow: hidden; border-radius: 20px; min-height: 290px; padding: 34px 36px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 28px; background: radial-gradient(in oklch ellipse 55% 85% at 80% 8%, oklch(0.74 0.11 68), transparent 62%), radial-gradient(in oklch ellipse 48% 75% at 52% 112%, oklch(0.50 0.10 48), transparent 66%), radial-gradient(in oklch ellipse 38% 60% at 104% 96%, oklch(0.84 0.09 82 / 0.7), transparent 60%), linear-gradient(112deg in oklch, oklch(0.14 0.008 45) 22%, oklch(0.24 0.04 50) 55%, oklch(0.40 0.07 55))">
+      <svg viewBox="0 0 900 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%" fill="none" stroke="rgb(246 241 234 / 0.13)" stroke-width="1">
+<path d="M810 110 L813 117 L811 123 L805 128 L796 132 L788 134 L781 137 L775 139 L768 141 L760 141 L753 140 L745 139 L738 138 L729 137 L720 134 L713 130 L710 123 L713 116 L718 110 L722 105 L724 101 L725 95 L726 89 L729 83 L735 79 L743 77 L752 75 L760 75 L769 75 L777 77 L784 81 L788 86 L790 92 L792 97 L797 100 L803 104Z"/>
+<path d="M866 110 L867 124 L859 136 L844 145 L829 151 L815 157 L803 163 L789 168 L775 171 L760 171 L745 170 L730 169 L713 169 L694 167 L677 160 L667 149 L667 134 L673 121 L682 110 L686 101 L686 91 L685 79 L688 66 L697 56 L711 48 L727 44 L743 41 L760 39 L777 40 L793 45 L805 54 L812 65 L818 75 L826 82 L839 89 L855 98Z"/>
+<path d="M923 110 L918 130 L901 147 L879 160 L859 170 L842 180 L824 190 L804 198 L782 201 L760 201 L738 202 L713 203 L685 204 L656 199 L635 185 L627 165 L631 144 L640 125 L647 110 L646 96 L641 79 L640 60 L648 42 L665 28 L686 18 L710 11 L734 5 L760 3 L785 6 L807 17 L823 32 L834 47 L846 58 L866 66 L890 76 L912 91Z"/>
+<path d="M976 110 L962 136 L937 156 L912 173 L891 189 L870 205 L846 218 L819 226 L789 230 L760 233 L729 237 L693 242 L654 242 L620 230 L598 208 L595 179 L602 151 L610 129 L608 110 L599 90 L591 66 L593 41 L609 19 L634 2 L662 -12 L693 -23 L726 -31 L760 -32 L793 -24 L819 -7 L838 12 L856 27 L880 37 L913 46 L948 61 L972 83Z"/>
+<path d="M1022 110 L999 140 L970 165 L946 187 L924 209 L899 229 L868 244 L833 254 L797 260 L760 268 L719 278 L672 285 L624 280 L587 258 L570 225 L570 189 L576 158 L575 134 L562 110 L546 83 L538 52 L547 22 L571 -4 L603 -25 L638 -42 L675 -57 L717 -66 L760 -63 L799 -48 L829 -26 L854 -7 L883 4 L922 12 L969 23 L1009 45 L1028 76Z"/>
+<path d="M1059 110 L1031 144 L1004 174 L982 202 L958 230 L927 253 L888 270 L847 281 L805 293 L760 309 L708 324 L650 328 L597 313 L562 280 L550 237 L550 197 L548 166 L532 139 L507 110 L487 75 L486 38 L504 3 L535 -26 L572 -51 L612 -74 L658 -92 L709 -98 L760 -88 L803 -67 L838 -45 L873 -31 L917 -25 L973 -19 L1028 -2 L1066 30 L1075 70Z"/>
+<path d="M1089 110 L1063 148 L1041 184 L1020 218 L992 250 L953 276 L908 294 L862 312 L815 333 L760 357 L696 373 L629 369 L576 340 L546 294 L535 246 L529 206 L510 175 L478 146 L445 110 L429 68 L436 25 L463 -14 L499 -48 L539 -80 L586 -107 L642 -124 L703 -124 L760 -107 L807 -84 L850 -67 L898 -62 L960 -61 L1029 -52 L1086 -26 L1115 17 L1112 65Z"/>
+<path d="M1118 110 L1099 153 L1082 194 L1059 234 L1024 270 L978 297 L929 321 L880 348 L826 380 L760 408 L684 419 L613 401 L562 357 L535 303 L521 255 L499 218 L461 188 L416 154 L382 110 L374 61 L390 13 L422 -30 L460 -71 L505 -109 L561 -138 L628 -150 L698 -142 L760 -122 L812 -103 L865 -97 L930 -102 L1009 -103 L1085 -86 L1137 -47 L1153 7 L1141 62Z"/>
+<path d="M1150 110 L1139 158 L1125 206 L1097 250 L1054 287 L1004 319 L954 352 L902 391 L839 432 L760 459 L675 457 L603 421 L555 366 L527 310 L500 267 L458 236 L402 204 L351 162 L322 110 L324 55 L347 2 L380 -48 L419 -96 L471 -138 L540 -164 L619 -169 L695 -155 L760 -137 L819 -130 L886 -139 L969 -151 L1059 -147 L1134 -116 L1175 -63 L1180 0 L1166 58Z"/>
+<path d="M127 340 L124 346 L119 350 L113 354 L108 357 L104 361 L99 363 L93 365 L86 366 L80 367 L73 368 L65 369 L57 369 L50 366 L45 361 L44 355 L46 349 L47 344 L47 340 L45 336 L43 330 L44 325 L47 320 L53 316 L59 314 L65 311 L73 309 L80 309 L87 311 L93 315 L97 319 L101 322 L106 324 L113 326 L121 329 L126 334Z"/>
+<path d="M172 340 L164 351 L154 359 L145 367 L137 374 L128 381 L118 387 L105 390 L93 392 L80 395 L66 398 L50 400 L33 399 L20 392 L13 380 L13 368 L16 357 L16 348 L12 340 L6 331 L3 320 L6 309 L14 300 L25 293 L38 287 L51 282 L65 279 L80 279 L94 285 L104 292 L113 299 L123 304 L136 306 L152 310 L166 317 L173 328Z"/>
+<path d="M212 340 L200 355 L187 368 L176 380 L166 392 L153 402 L136 410 L118 415 L99 419 L80 425 L58 432 L32 434 L9 429 L-7 415 L-14 397 L-13 379 L-13 364 L-18 352 L-28 340 L-37 325 L-39 309 L-31 294 L-18 281 L-2 270 L16 260 L36 252 L58 249 L80 252 L99 261 L115 272 L129 279 L147 283 L170 285 L195 292 L213 305 L218 322Z"/>
+<path d="M248 340 L233 359 L220 377 L209 394 L195 410 L176 423 L154 432 L130 440 L107 449 L80 459 L49 468 L15 468 L-13 456 L-30 435 L-36 410 L-37 389 L-43 372 L-56 357 L-72 340 L-82 319 L-81 298 L-68 278 L-50 261 L-29 246 L-6 232 L21 223 L51 222 L80 229 L104 241 L125 252 L147 257 L176 258 L209 262 L240 274 L258 293 L259 317Z"/>
+      </svg>
+      <div style="position: relative; max-width: 540px">
+        <div class="lbl" style="color: rgb(246 241 234 / 0.7)">Max drawdown · AAPL / MSFT / GOOGL · 1Y</div>
+        <div class="mono" style="margin-top: 12px; font-size: 92px; font-weight: 200; line-height: 0.95; letter-spacing: -0.07em">−16.2<span style="font-size: 56px; color: rgb(246 241 234 / 0.6)">%</span></div>
+        <p style="margin: 14px 0 0; font-size: 17px; line-height: 1.5; color: rgb(246 241 234 / 0.84)">At its worst point this year, your portfolio fell <span class="mono" style="font-weight: 400">16.2%</span> from its peak. On $10,000, that is <span class="mono">−$1,620</span>.</p>
+      </div>
+      <div style="position: relative; padding: 6px; border-radius: 16px; background: rgb(12 9 8 / 0.35); border: 1px solid rgb(246 241 234 / 0.14); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); min-width: 230px">
+        <div style="padding: 14px 16px; border-radius: 10px; background: rgb(246 241 234 / 0.05); display: flex; flex-direction: column; gap: 10px; font-size: 12px">
+          <div style="display: flex; justify-content: space-between; gap: 24px"><span style="color: rgb(246 241 234 / 0.72)">Holdings</span><span class="mono">3</span></div>
+          <div style="display: flex; justify-content: space-between; gap: 24px"><span style="color: rgb(246 241 234 / 0.72)">Value</span><span class="mono">$10,000</span></div>
+          <div style="display: flex; justify-content: space-between; gap: 24px"><span style="color: rgb(246 241 234 / 0.72)">Benchmark</span><span>{{benchName}}</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 10px">
+    <sc-for list="{{row1}}" as="m" hint-placeholder-count="5">
+      <div style="padding: 5px; border-radius: 18px; background: rgb(246 241 234 / 0.025); border: 1px solid rgb(246 241 234 / 0.06)">
+        <div style="{{m.inner}}">
+          <span class="lbl">{{m.label}}</span>
+          <span class="mono" style="{{m.vs}}">{{m.value}}</span>
+          <span style="font-size: 11px; color: oklch(0.66 0.025 65)">{{m.sub}}</span>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 10px">
+    <sc-for list="{{row2}}" as="m" hint-placeholder-count="5">
+      <div style="padding: 5px; border-radius: 18px; background: rgb(246 241 234 / 0.025); border: 1px solid rgb(246 241 234 / 0.06)">
+        <div style="{{m.inner}}">
+          <span class="lbl">{{m.label}}</span>
+          <span class="mono" style="{{m.vs}}">{{m.value}}</span>
+          <span style="font-size: 11px; color: oklch(0.66 0.025 65)">{{m.sub}}</span>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 10px">
+    <section style="flex: 3 1 440px; min-width: 0; padding: 20px 22px; border-radius: 20px; background: oklch(0.19 0.010 55); border: 1px solid rgb(246 241 234 / 0.06); border-top-color: rgb(246 241 234 / 0.11); display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px">
+        <h2 class="serif" style="margin: 0; font-size: 24px; font-weight: 300; letter-spacing: -0.02em">Portfolio growth</h2>
+        <div style="display: flex; gap: 14px; font-size: 11px; color: oklch(0.69 0.025 65)">
+          <span style="display: flex; align-items: center; gap: 6px"><span style="width: 18px; height: 2px; background: #F6F1EA"></span>Your portfolio</span>
+          <span style="display: flex; align-items: center; gap: 6px"><span style="width: 18px; border-top: 1.5px dashed oklch(0.61 0.025 65)"></span>{{benchName}}</span>
+        </div>
+      </div>
+      <div style="display: flex; gap: 10px">
+        <div class="mono" style="display: flex; flex-direction: column; justify-content: space-between; font-size: 10px; color: oklch(0.66 0.025 65); padding: 2px 0 12px"><span>+20%</span><span>+10%</span><span>0%</span><span>−10%</span></div>
+        <svg viewBox="0 0 600 200" preserveAspectRatio="none" role="img" aria-label="Portfolio growth chart, ending at plus 3.5 percent" style="flex: 1; height: 210px">
+          <path d="M0 10H600M0 61.4H600M0 164.3H600" stroke="rgb(246 241 234 / 0.06)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+          <path d="M0 112.9H600" stroke="rgb(246 241 234 / 0.16)" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+          <path d="M0 112.9 L40 97.4 L80 87.1 L120 71.7 L150 82.0 L180 102.6 L210 133.4 L240 148.9 L260 161.7 L290 143.7 L330 128.3 L370 136.0 L410 112.9 L450 105.1 L490 110.3 L530 100.0 L570 102.6 L600 94.9 L600 112.9 L0 112.9Z" fill="rgb(246 241 234 / 0.06)"/>
+          <path d="M0 112.9 L60 102.6 L120 87.1 L180 97.4 L240 112.9 L300 92.3 L360 76.9 L420 66.6 L480 56.3 L540 46.0 L600 35.7" fill="none" stroke="oklch(0.61 0.025 65)" stroke-width="1.5" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>
+          <path d="M0 112.9 L40 97.4 L80 87.1 L120 71.7 L150 82.0 L180 102.6 L210 133.4 L240 148.9 L260 161.7 L290 143.7 L330 128.3 L370 136.0 L410 112.9 L450 105.1 L490 110.3 L530 100.0 L570 102.6 L600 94.9" fill="none" stroke="#F6F1EA" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+        </svg>
+      </div>
+      <div style="padding: 12px 16px; border-radius: 12px; background: rgb(217 164 65 / 0.08); border: 1px solid rgb(217 164 65 / 0.18)">
+        <div class="lbl" style="color: #D9A441">Return</div>
+        <p style="margin: 6px 0 0; font-size: 13px; line-height: 1.55; color: oklch(0.81 0.02 70)">Your portfolio grew at <strong style="font-weight: 500; color: #F6F1EA">3.5% a year</strong>, behind the benchmark over the same window. Median 1-year projection and chance of profit appear here once Monte Carlo finishes.</p>
+      </div>
+    </section>
+
+    <div style="flex: 1 1 250px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+      <section style="padding: 18px 20px; border-radius: 20px; background: oklch(0.19 0.010 55); border: 1px solid rgb(246 241 234 / 0.06); border-top-color: rgb(246 241 234 / 0.11)">
+        <span class="lbl">Risk level</span>
+        <svg viewBox="0 0 200 112" role="img" aria-label="Risk gauge reading elevated" style="display: block; width: 100%; max-width: 230px; margin: 10px auto 0">
+          <path d="M20.0 98.7 A80 80 0 0 1 41.7 45.2" stroke="rgb(246 241 234 / 0.22)" stroke-width="10" fill="none"/>
+          <path d="M45.2 41.7 A80 80 0 0 1 97.5 20.0" stroke="rgb(246 241 234 / 0.38)" stroke-width="10" fill="none"/>
+          <path d="M102.5 20.0 A80 80 0 0 1 154.8 41.7" stroke="#D9A441" stroke-width="10" fill="none"/>
+          <path d="M158.3 45.2 A80 80 0 0 1 180.0 98.7" stroke="#E0555A" stroke-width="10" fill="none"/>
+          <path d="M100 100 L111.6 39.1" stroke="#F6F1EA" stroke-width="2" stroke-linecap="butt"/>
+          <rect x="96" y="96" width="8" height="8" fill="#F6F1EA"/>
+        </svg>
+        <div style="text-align: center"><span class="serif" style="font-size: 28px; font-weight: 300">Elevated</span><div class="mono" style="margin-top: 4px; font-size: 11px; color: oklch(0.66 0.025 65)">vol 21.4% · dd −16.2%</div></div>
+      </section>
+      <section style="padding: 18px 20px; border-radius: 20px; background: oklch(0.19 0.010 55); border: 1px solid rgb(246 241 234 / 0.06); border-top-color: rgb(246 241 234 / 0.11); display: flex; flex-direction: column; gap: 10px">
+        <span class="lbl">Drawdown</span>
+        <svg viewBox="0 0 200 100" preserveAspectRatio="none" role="img" aria-label="Drawdown chart, worst drop minus 16.2 percent" style="width: 100%; height: 96px">
+          <path d="M0 6.0 L15 13.5 L30 8.5 L45 21.0 L60 36.0 L75 26.0 L90 51.0 L105 68.5 L118 87.0 L135 71.0 L150 56.0 L160 61.0 L175 41.0 L190 31.0 L200 27.0 L200 6 L0 6Z" fill="rgb(224 85 90 / 0.12)"/>
+          <path d="M0 6.0 L15 13.5 L30 8.5 L45 21.0 L60 36.0 L75 26.0 L90 51.0 L105 68.5 L118 87.0 L135 71.0 L150 56.0 L160 61.0 L175 41.0 L190 31.0 L200 27.0" fill="none" stroke="#E0555A" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <div style="font-size: 12px"><span style="color: oklch(0.66 0.025 65)">Worst drop </span><span class="mono" style="color: #E0555A; font-weight: 500">−16.2%</span></div>
+      </section>
+    </div>
+  </div>
+</main>
+</div>
+<footer style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 10px 8px 2px; border-top: 1px solid rgb(246 241 234 / 0.06); font-size: 11px; color: oklch(0.61 0.025 65)">
+  <span>Varense · educational tool only. Not financial advice. Past performance does not guarantee future results.</span>
+  <span style="display: flex; gap: 18px"><a href="#" style="color: inherit">Feedback</a><a href="#" style="color: inherit">Privacy</a><a href="#" style="color: inherit">Terms</a></span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: 0, period: 3, bench: 0, mode: 0, ran: false }; }
+  renderVals() {
+    const s = this.state;
+    const seg = (on) => on ? 'background: oklch(0.255 0.013 55); color: #F6F1EA; box-shadow: inset 0 1px 0 rgb(246 241 234 / 0.08);' : 'background: transparent; color: oklch(0.74 0.022 68);';
+    const tabs = ['Dashboard','Risk Analysis','Monte Carlo','Efficient Frontier','Valuation','Compare','Backtest','Learn'];
+    const benches = ['S&P 500 (SPY)','Nasdaq 100 (QQQ)','Total US (VTI)','Gold (GLD)','Silver (SLV)','US Bonds (AGG)','International (VXUS)','Oil (USO)','None'];
+    const inner = 'padding: 14px 16px; border-radius: 13px; background: oklch(0.19 0.010 55); border-top: 1px solid rgb(246 241 234 / 0.09); display: flex; flex-direction: column; gap: 6px; height: 100%; box-sizing: border-box;';
+    const big = 'font-size: 32px; font-weight: 300; line-height: 1.1; letter-spacing: -0.06em;';
+    const sm = 'font-size: 20px; font-weight: 400; letter-spacing: -0.04em; line-height: 1.3;';
+    return {
+      tabs: tabs.map((label, i) => ({ label, pick: () => this.setState({ tab: i }),
+        style: 'position: relative; border: 0; border-radius: 12px; padding: 0 14px; min-height: 40px; font-size: 13px; font-weight: 400; ' + seg(s.tab === i),
+        bar: s.tab === i ? 'position: absolute; left: 14px; right: 14px; bottom: 5px; height: 2px; border-radius: 2px; background: linear-gradient(90deg in oklch, oklch(0.84 0.09 82), oklch(0.62 0.11 55));' : 'display: none' })),
+      modes: ['% Split','$ Amount'].map((label, i) => ({ label, pick: () => this.setState({ mode: i }),
+        style: 'border: 0; border-radius: 7px; min-height: 34px; font-size: 12px; font-weight: 500; ' + seg(s.mode === i) })),
+      weights: [{ t: 'AAPL', w: '34%', v: 34 }, { t: 'MSFT', w: '33%', v: 33 }, { t: 'GOOGL', w: '33% auto', v: 33 }],
+      periods: ['1M','3M','6M','1Y','3Y','5Y','Max'].map((label, i) => ({ label, pick: () => this.setState({ period: i }),
+        style: 'border: 0; border-radius: 7px; min-height: 34px; font-family: IBM Plex Mono, monospace; font-size: 11px; font-weight: 500; ' + seg(s.period === i) })),
+      benches: benches.map((label, i) => ({ label, pick: () => this.setState({ bench: i }),
+        style: 'flex: none; border-radius: 999px; padding: 0 12px; min-height: 34px; font-size: 11px; font-weight: 500; white-space: nowrap; ' + (s.bench === i ? 'background: #F6F1EA; color: #0C0908; border: 1px solid transparent;' : 'background: oklch(0.225 0.012 55); color: oklch(0.81 0.02 70); border: 1px solid rgb(246 241 234 / 0.08);') })),
+      benchName: benches[s.bench].replace(/ \(.*\)/, ''),
+      pills: ['2025-12-19', '2026-12-18', '251 days', '1yr'],
+      row1: [
+        { label: 'Annual return', value: '3.5%', sub: 'CAGR over the window', inner, vs: big },
+        { label: 'Volatility', value: '21.4%', sub: 'Annualised', inner, vs: big },
+        { label: 'Sharpe ratio', value: '−0.05', sub: 'Above 1.0 is good', inner, vs: big + ' color: #D9A441;' },
+        { label: 'Sortino ratio', value: '−0.07', sub: 'Downside risk only', inner, vs: big + ' color: #D9A441;' },
+        { label: 'Max drawdown', value: '−16.2%', sub: 'Peak to trough', inner, vs: big + ' color: #E0555A;' }
+      ],
+      row2: [
+        { label: 'VaR 95%', value: '−$222', sub: 'One bad day in 20', inner, vs: sm + ' color: #E0555A;' },
+        { label: 'CVaR 95%', value: '−$278', sub: 'Average of those days', inner, vs: sm + ' color: #E0555A;' },
+        { label: 'Diversification', value: '81/100', sub: 'Low correlation · avg 0.19', inner, vs: sm },
+        { label: 'Beta', value: '1.12', sub: 'vs S&P 500', inner, vs: sm },
+        { label: 'Alpha', value: '−7.9%', sub: 'Annualised', inner, vs: sm + ' color: #E0555A;' }
+      ],
+      run: () => this.setState({ ran: !s.ran }),
+      runLabel: s.ran ? 'Analysis ready' : 'Run analysis',
+      playCls: s.ran ? 'swap off' : 'swap',
+      checkCls: s.ran ? 'swap' : 'swap off'
+    };
+  }
+}
+</script>
+</body>
+</html>
