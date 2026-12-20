@@ -10,6 +10,7 @@ import { CheckIcon, PlayIcon, SpinnerIcon } from './Icons'
 import useOverlay from '../hooks/useOverlay'
 import { BENCHMARKS } from '../lib/benchmarks'
 import { fmtMoney, fmtMoneyFull, fmtPct } from '../lib/format'
+import { equalWeights, isEvenSplit, wholeDollars, wholePercents } from '../lib/weights'
 import { APP_VERSION } from '../lib/version'
 
 const PERIODS = ['1M', '3M', '6M', '1Y', '3Y', '5Y', 'Max']
@@ -90,14 +91,6 @@ export default function Sidebar({
     month: (new Date().getMonth() + 1).toString().padStart(2, '0'),
     year:  new Date().getFullYear().toString(),
   })
-  const [dollarAmts, setDollarAmts] = useState(() =>
-    tickers.map(() => portfolioValue / tickers.length)
-  )
-
-  useEffect(() => {
-    setDollarAmts(tickers.map(() => portfolioValue / tickers.length))
-  }, [tickers.length, portfolioValue])
-
   useEffect(() => {
     setTickerInput(tickers.join(', '))
   }, [tickers.join(',')])
@@ -138,9 +131,24 @@ export default function Sidebar({
 
   const handleTickerBlur = () => {
     const parsed = tickerInput.split(',').map(t => t.trim().toUpperCase()).filter(Boolean)
-    if (parsed.length > 0) setTickers(parsed.slice(0, 5))
+    if (parsed.length > 0) {
+      setTickers(parsed.slice(0, 5))
+      if (inputMode === 'dollar') setWeightsAll(equalWeights(Math.min(parsed.length, 5)))
+    }
     if (parsed.length > 5) setTickerInput(parsed.slice(0, 5).join(', '))
   }
+
+  // An even split is held as whole percents (34/33/33) until someone asks for
+  // dollars, where it should be even to the dollar.
+  const changeInputMode = mode => {
+    setInputMode(mode)
+    if (mode === 'dollar' && isEvenSplit(weights)) setWeightsAll(equalWeights(tickers.length))
+  }
+
+  // Both read straight from the weights, so the sidebar always shows what the
+  // next run will use.
+  const weightPct  = wholePercents(weights)
+  const dollarAmts = wholeDollars(weights, portfolioValue)
 
   const handlePctChange = (idx, newPct) => {
     const isLast = idx === tickers.length - 1
@@ -176,20 +184,16 @@ export default function Sidebar({
       const lastOther = others[others.length - 1]
       if (lastOther) newAmts[lastOther.i] = Math.max(0, newAmts[lastOther.i] + drift)
     }
-    setDollarAmts(newAmts)
     setWeightsAll(newAmts.map(v => v / portfolioValue))
   }
 
-  const weightPct   = weights.map(w => Math.round(w * 100))
-  const totalDollar = dollarAmts.reduce((a, b) => a + b, 0)
-
-  const weightRow = (i, { text, title, share, slider, scale }) => {
+  const weightRow = (i, { text, share, slider, scale }) => {
     const isLast = i === tickers.length - 1
     return (
       <div key={tickers[i]} className="weight-row">
         <div className="weight-row-head">
           <TickerLink ticker={tickers[i]} onClick={t => onTickerClick?.(t, weights[i])} />
-          <span className="num" title={title}>{text}{isLast && <span className="unit"> auto</span>}</span>
+          <span className="num">{text}{isLast && <span className="unit"> auto</span>}</span>
         </div>
         {isLast
           ? <div className="weight-auto" style={{ '--fill': `${share}%` }} />
@@ -264,7 +268,7 @@ export default function Sidebar({
             <Segmented
               label="Weight mode"
               value={inputMode}
-              onChange={setInputMode}
+              onChange={changeInputMode}
               options={[{ value: 'pct', label: '% Split' }, { value: 'dollar', label: '$ Amount' }]}
             />
 
@@ -282,8 +286,7 @@ export default function Sidebar({
             {inputMode === 'dollar' && (
               <>
                 {tickers.map((_, i) => weightRow(i, {
-                  text: fmtMoney(dollarAmts[i]),
-                  title: fmtMoneyFull(dollarAmts[i]),
+                  text: fmtMoneyFull(dollarAmts[i]),
                   share: (dollarAmts[i] / portfolioValue) * 100,
                   slider: {
                     min: 0, max: portfolioValue,
@@ -299,12 +302,7 @@ export default function Sidebar({
                     </div>
                   ),
                 }))}
-                <div
-                  className="field-hint num"
-                  style={Math.abs(totalDollar - portfolioValue) < 1 ? undefined : { color: 'var(--caution)' }}
-                >
-                  {fmtMoney(totalDollar)} of {fmtMoney(portfolioValue)} allocated
-                </div>
+                <div className="field-hint num">{fmtMoneyFull(portfolioValue)} allocated</div>
               </>
             )}
           </div>
