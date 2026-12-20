@@ -106,13 +106,17 @@ function frontier() {
     const vol = 0.72 + rnd() * 0.9
     return [vol, -0.99 + rnd() * 0.35 * (1.7 - vol)]
   })
+  const vols = pts.map(p => round(p[0], 4))
+  const returns = pts.map(p => round(p[1], 4))
+  const sharpes = pts.map(p => round((p[1] - 0.045) / p[0], 4))
+  // The markers come from the cloud itself, as they do from the API.
+  const best = sharpes.indexOf(Math.max(...sharpes))
+  const low = vols.indexOf(Math.min(...vols))
   return {
-    vols: pts.map(p => round(p[0], 4)),
-    returns: pts.map(p => round(p[1], 4)),
-    sharpes: pts.map(p => round((p[1] - 0.045) / p[0], 4)),
-    max_sharpe_vol: 1.4102, max_sharpe_return: -0.7812, max_sharpe_sharpe: -0.5859,
+    vols, returns, sharpes,
+    max_sharpe_vol: vols[best], max_sharpe_return: returns[best], max_sharpe_sharpe: sharpes[best],
     max_sharpe_weights: Object.fromEntries(TICKERS.map((t, i) => [t, [0.9999, 0.0001, 0, 0, 0][i]])),
-    min_vol_vol: 0.7204, min_vol_return: -0.9312,
+    min_vol_vol: vols[low], min_vol_return: returns[low],
     min_vol_weights: Object.fromEntries(TICKERS.map((t, i) => [t, [0.0003, 0.2, 0.2997, 0.25, 0.25][i]])),
   }
 }
@@ -173,13 +177,21 @@ const stockDetail = ticker => ({
 })
 
 // The response for a request URL, or undefined to let it through.
-// ?fixture=stress&mc=none drops the Monte Carlo block, as when the full
-// analysis never delivers it.
-const withoutMc = () => Object.fromEntries(Object.entries(full).filter(([k]) => !k.startsWith('monte_carlo')))
+// ?fixture=stress&mc=none drops the Monte Carlo block, and &heavy=none
+// everything the full analysis adds (frontier, Monte Carlo, backtest), as
+// when it never arrives.
+const HEAVY = ['efficient_frontier', 'backtest']
+const without = drop => Object.fromEntries(Object.entries(full).filter(([k]) => !drop(k)))
+function fullResponse() {
+  const q = new URLSearchParams(globalThis.location?.search)
+  if (q.get('heavy') === 'none') return without(k => k.startsWith('monte_carlo') || HEAVY.includes(k))
+  if (q.get('mc') === 'none') return without(k => k.startsWith('monte_carlo'))
+  return full
+}
 
 export function stressResponse(url) {
   if (url.includes('/api/analyse-summary')) return summary
-  if (url.includes('/api/analyse')) return new URLSearchParams(globalThis.location?.search).get('mc') === 'none' ? withoutMc() : full
+  if (url.includes('/api/analyse')) return fullResponse()
   if (url.includes('/api/fundamentals')) return fundamentals
   if (url.includes('/api/stress-test')) return stressTest
   const detail = url.match(/\/stock-detail\/([^/?]+)/)
