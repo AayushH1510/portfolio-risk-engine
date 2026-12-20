@@ -26,7 +26,8 @@
 // Backtest), which keeps the plainer "Not run in this session" wording.
 import { getBenchmarkLabel, getBenchmarkPhrase } from './benchmarks'
 import { winner } from './compareMetrics'
-import { fmt, fmtN, fmtD, docTokenCSS, FONT_LINKS, MARK_PATHS, openReportPopup } from './pdfReportShared'
+import { fmtInt } from './format'
+import { fmt, fmt0, fmtCap, fmtD, fmtN, fmtSign, fmtX, docTokenCSS, FONT_LINKS, MARK_PATHS, openReportPopup } from './pdfReportShared'
 import {
   buildAreaSparkline, buildMultiLineSVG, buildMonteCarloBandSVG,
   buildFrontierScatterSVG, buildHistogramSVG,
@@ -99,7 +100,7 @@ function allocRows(items, colorFn) {
     <div class="fr-alloc-row">
       <div style="display:flex;justify-content:space-between;margin-bottom:3px">
         <span style="font-size:11px;font-family:var(--doc-font-mono);color:var(--doc-ink)">${label}</span>
-        <span style="font-size:11px;font-weight:700;color:${colorFn(w)}">${Math.round(w * 100)}%</span>
+        <span style="font-size:11px;font-weight:700;color:${colorFn(w)}">${fmt0(w)}</span>
       </div>
       <div style="height:5px;background:var(--doc-track)"><div style="height:5px;width:${Math.max(w, 0) * 100}%;background:${colorFn(w)}"></div></div>
     </div>
@@ -109,7 +110,7 @@ function allocRows(items, colorFn) {
 // ── Cover ───────────────────────────────────────────────────────────────
 
 function buildCoverSection({ data, tickers, weights, portfolioValue, date }) {
-  const tickerPills = tickers.map((t, i) => `<span class="fr-pill">${t} ${Math.round(weights[i] * 100)}%</span>`).join('')
+  const tickerPills = tickers.map((t, i) => `<span class="fr-pill">${t} ${fmt0(weights[i])}</span>`).join('')
   const benchmarkLabel = data.benchmark ? getBenchmarkLabel(data.benchmark) : null
 
   return `
@@ -172,7 +173,7 @@ function buildDashboardSection({ data, sectorData }) {
       <div class="fr-metric-card-label">Diversification score</div>
       <div style="display:flex;align-items:baseline;gap:10px;margin-top:6px">
         <div style="font-size:26px;font-weight:700;font-family:var(--doc-font-mono);color:${divScore.score >= 70 ? 'var(--color-accent-mint)' : divScore.score >= 40 ? 'var(--color-signal-warning)' : 'var(--color-signal-negative)'}">${divScore.score}/100</div>
-        <div style="font-size:11px;color:var(--doc-ink-secondary);line-height:1.5">${divScore.label}<br/>avg pairwise corr ${divScore.avg_pairwise_corr.toFixed(2)}</div>
+        <div style="font-size:11px;color:var(--doc-ink-secondary);line-height:1.5">${divScore.label}<br/>avg pairwise corr ${fmtN(divScore.avg_pairwise_corr)}</div>
       </div>
     </div>` : ''
 
@@ -278,7 +279,7 @@ function buildRiskSection({ data, stressTestData, portfolioValue }) {
   const corrRows = corr.tickers.map((row, ri) => {
     const cells = corr.values[ri].map(val => {
       const bg = val >= 0.7 ? 'var(--doc-heat-high)' : val >= 0.4 ? 'var(--doc-heat-mid)' : 'var(--doc-heat-low)'
-      return `<td class="fr-corr-cell" style="background:${bg}">${val.toFixed(2)}</td>`
+      return `<td class="fr-corr-cell" style="background:${bg}">${fmtN(val)}</td>`
     }).join('')
     return `<tr><td class="fr-corr-rowlabel">${row}</td>${cells}</tr>`
   }).join('')
@@ -341,8 +342,8 @@ function buildMonteCarloSection({ data }) {
   const metrics = [
     { label: 'Starting value', val: fmtD(mc.portfolio_value) },
     { label: 'Median outcome', val: fmtD(mc.p50_final) },
-    { label: 'Chance of profit', val: `${Math.round(mc.prob_profit * 100)}%`, good: mc.prob_profit > 0.6 },
-    { label: 'Chance of 10% loss', val: `${Math.round(mc.prob_loss_10pct * 100)}%`, good: mc.prob_loss_10pct < 0.25 },
+    { label: 'Chance of profit', val: `${fmt0(mc.prob_profit)}`, good: mc.prob_profit > 0.6 },
+    { label: 'Chance of 10% loss', val: `${fmt0(mc.prob_loss_10pct)}`, good: mc.prob_loss_10pct < 0.25 },
   ]
 
   const chart = buildMonteCarloBandSVG({ p5: mc.percentile_5, p50: mc.percentile_50, p95: mc.percentile_95 })
@@ -350,7 +351,7 @@ function buildMonteCarloSection({ data }) {
   return `
     <section class="fr-page fr-pagebreak">
       ${pageHeader('Monte Carlo')}
-      ${whyBox(`Most tools show you one future. This shows three, the realistic downside, the expected path, and the upside if things go right, based on ${mc.n_simulations.toLocaleString()} simulated years for this exact portfolio.`)}
+      ${whyBox(`Most tools show you one future. This shows three, the realistic downside, the expected path, and the upside if things go right, based on ${fmtInt(mc.n_simulations)} simulated years for this exact portfolio.`)}
       ${group(sectionLabel('Key Outcomes'), metricGrid(metrics))}
       ${group(sectionLabel('Simulated Paths — next 12 months'), `
       <div class="fr-card">
@@ -438,14 +439,6 @@ function buildFrontierSection({ data, tickers, weights }) {
 // until that tab has actually been opened and loaded for the current
 // portfolio.
 
-const fmtX = v => v != null ? `${v.toFixed(1)}x` : 'N/A'
-const fmtCap = v => {
-  if (!v) return 'N/A'
-  if (v >= 1e12) return `$${(v / 1e12).toFixed(1)}T`
-  if (v >= 1e9) return `$${(v / 1e9).toFixed(1)}B`
-  return `$${(v / 1e6).toFixed(0)}M`
-}
-
 function buildValuationSection({ valuationData }) {
   if (!valuationData) {
     return `
@@ -483,9 +476,9 @@ function buildValuationSection({ valuationData }) {
         <td>${fmtX(stock.ps_ratio)}</td>
         <td>${fmtX(stock.ev_ebitda)}</td>
         <td>${fmt(stock.gross_margin)}</td>
-        <td style="color:${revGrowthColor}">${stock.rev_growth != null ? `${stock.rev_growth > 0 ? '+' : ''}${(stock.rev_growth * 100).toFixed(1)}%` : 'N/A'}</td>
+        <td style="color:${revGrowthColor}">${fmtSign(stock.rev_growth)}</td>
         <td>${fmtCap(stock.market_cap)}</td>
-        <td style="font-weight:700;color:${vgColor}">${stock.vg_score != null ? stock.vg_score.toFixed(2) : 'N/A'}</td>
+        <td style="font-weight:700;color:${vgColor}">${fmtN(stock.vg_score)}</td>
       </tr>`
   }).join('')
 

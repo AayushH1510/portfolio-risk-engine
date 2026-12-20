@@ -17,7 +17,8 @@ import { getBenchmarkLabel } from './benchmarks'
 // been exactly the kind of drift this file's own tokensToCSSVars was
 // originally written to stop, just with two call sites instead of one. See
 // that module's own header comment for the full reasoning.
-import { fmt, fmtN, fmtD, docTokenCSS, FONT_LINKS, MARK_PATHS, openReportPopup } from './pdfReportShared'
+import { fmtInt } from './format'
+import { fmt, fmt0, fmtD, fmtN, docTokenCSS, FONT_LINKS, MARK_PATHS, openReportPopup } from './pdfReportShared'
 import { buildAreaSparkline } from './reportCharts'
 
 export function runExportPDF({ data, tickers, weights }) {
@@ -57,7 +58,7 @@ export function runExportPDF({ data, tickers, weights }) {
     `).join('')
 
     const tickerPills = tickers.map((t, i) => `
-      <span style="display:inline-block;background:var(--doc-card);border:1px solid var(--doc-hairline);padding:2px 9px;font-size:11px;font-weight:700;color:var(--doc-ink);font-family:var(--doc-font-mono);margin-right:5px">${t} ${Math.round(weights[i]*100)}%</span>
+      <span style="display:inline-block;background:var(--doc-card);border:1px solid var(--doc-hairline);padding:2px 9px;font-size:11px;font-weight:700;color:var(--doc-ink);font-family:var(--doc-font-mono);margin-right:5px">${t} ${fmt0(weights[i])}</span>
     `).join('')
 
     // Neutral, not a signal — allocation weight isn't a gain, loss, or risk
@@ -68,7 +69,7 @@ export function runExportPDF({ data, tickers, weights }) {
       <div class="vr-alloc-row">
         <div style="display:flex;justify-content:space-between;margin-bottom:4px">
           <span style="font-weight:700;font-family:var(--doc-font-mono);font-size:13px;color:var(--doc-ink)">${t}</span>
-          <span style="font-weight:700;color:var(--doc-ink-secondary);font-size:13px">${Math.round(weights[i]*100)}%</span>
+          <span style="font-weight:700;color:var(--doc-ink-secondary);font-size:13px">${fmt0(weights[i])}</span>
         </div>
         <div style="height:6px;background:var(--doc-track)">
           <div style="height:6px;width:${weights[i]*100}%;background:var(--doc-ink-muted)"></div>
@@ -82,7 +83,7 @@ export function runExportPDF({ data, tickers, weights }) {
       { label:'Median',        val: fmtD(mc.p50_final),                       color:'var(--doc-ink)' },
       { label:'Good year',     val: fmtD(mc.p95_final),                       color:'var(--color-accent-mint)' },
       { label:'Bad year',      val: fmtD(mc.p5_final),                        color:'var(--color-signal-negative)' },
-      { label:'Profit chance', val: `${Math.round(mc.prob_profit*100)}%`,      color: mc.prob_profit > 0.6 ? 'var(--color-accent-mint)' : 'var(--color-signal-warning)' },
+      { label:'Profit chance', val: `${fmt0(mc.prob_profit)}`,      color: mc.prob_profit > 0.6 ? 'var(--color-accent-mint)' : 'var(--color-signal-warning)' },
     ].map(m => `
       <div class="vr-mc-item" style="background:var(--doc-card);border:1px solid var(--doc-hairline);">
         <div style="font-size:9px;color:var(--doc-ink-muted);font-weight:700;text-transform:uppercase;margin-bottom:2px">${m.label}</div>
@@ -116,7 +117,7 @@ export function runExportPDF({ data, tickers, weights }) {
     const corrRows = corr.tickers.map((row, ri) => {
       const cells = corr.values[ri].map((val, ci) => {
         const bg = val >= 0.7 ? 'var(--doc-heat-high)' : val >= 0.4 ? 'var(--doc-heat-mid)' : 'var(--doc-heat-low)'
-        return `<td class="vr-corr-cell" style="text-align:center;font-size:11px;font-family:var(--doc-font-mono);font-weight:600;background:${bg};color:var(--doc-ink)">${val.toFixed(2)}</td>`
+        return `<td class="vr-corr-cell" style="text-align:center;font-size:11px;font-family:var(--doc-font-mono);font-weight:600;background:${bg};color:var(--doc-ink)">${fmtN(val)}</td>`
       }).join('')
       return `<tr><td style="font-size:10px;color:var(--doc-ink-muted);font-family:var(--doc-font-mono);text-align:right;padding-right:8px">${row}</td>${cells}</tr>`
     }).join('')
@@ -173,7 +174,7 @@ export function runExportPDF({ data, tickers, weights }) {
             <div class="vr-card" style="background:var(--doc-card);border:1px solid var(--doc-hairline);">
               ${mc ? `
               <div class="vr-mc-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${mcItems}</div>
-              <div style="margin-top:10px;font-size:10px;color:var(--doc-ink-muted)">Based on ${mc.n_simulations?.toLocaleString() || '1,000'} simulations. Median: ${fmtD(mc.p50_final)} · Good: ${fmtD(mc.p95_final)} · Bad: ${fmtD(mc.p5_final)}</div>` : `
+              <div style="margin-top:10px;font-size:10px;color:var(--doc-ink-muted)">Based on ${fmtInt(mc.n_simulations ?? 1000)} simulations. Median: ${fmtD(mc.p50_final)} · Good: ${fmtD(mc.p95_final)} · Bad: ${fmtD(mc.p5_final)}</div>` : `
               <div style="font-size:11px;color:var(--doc-ink-muted)">Full analysis was still loading when this report was exported. Export again once it finishes to include Monte Carlo.</div>`}
             </div>
           </div>
