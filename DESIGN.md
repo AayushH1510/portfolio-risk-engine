@@ -60,6 +60,13 @@ All colours are authored in OKLCH. Hex in comments is the nearest sRGB value, fo
   --caution-line:  rgb(217 164 65 / 0.18);
   --series-2:      oklch(0.740 0.090 245);  /* Compare tab second portfolio only */
 
+  /* One per holding in "By holding" charts, in portfolio order (see Charts) */
+  --holding-1:     oklch(0.840 0.090 55);   /* light apricot */
+  --holding-2:     oklch(0.740 0.110 265);  /* periwinkle */
+  --holding-3:     oklch(0.640 0.130 95);   /* olive */
+  --holding-4:     oklch(0.930 0.050 325);  /* pale pink */
+  --holding-5:     oklch(0.540 0.090 250);  /* deep blue */
+
   /* Signature gradient (hero only) */
   --gradient-signature:
     radial-gradient(in oklch ellipse 55% 85% at 80% 8%,  oklch(0.74 0.11 68), transparent 62%),
@@ -113,8 +120,8 @@ Fonts are self-hosted (fontsource or files in `public/fonts`), latin subset, `fo
 | heading | display | 24px | 300 | −0.02em | card titles ("Portfolio growth") |
 | verdict | display | 28px | 300 | −0.02em | "Elevated", "Low correlation" |
 | num-sm | num | 11–13px | 400–500 | 0 | inputs, pills, table cells |
-| num-md | num | fluid, max 20px | 400 | −0.04em | secondary metric values |
-| num-lg | num | fluid, max 32px | 300 | −0.06em | primary metric values |
+| num-md | num | fluid, 15–20px | 400 | −0.04em | secondary metric values |
+| num-lg | num | fluid, 22–32px | 300 | −0.06em | primary metric values |
 | num-hero | num | fluid, max 92px | 200 | −0.07em | the hero figure |
 
 Numbers use a true minus sign (−, U+2212), carry their sign and unit, and the unit may be dimmer (`81/100` with `/100` in `--text-3`; the hero `%` at 60% opacity).
@@ -130,12 +137,12 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 - Metric and hero values size to their container, not the viewport. The card is a size container and the value uses `cqi`:
   ```css
   .metric        { container-type: inline-size; }
-  .metric-value  { font-size: clamp(18px, 13cqi, 32px); }    /* num-lg */
-  .metric-value.sm { font-size: clamp(15px, 9cqi, 20px); }   /* num-md */
+  .metric-value  { font-size: clamp(22px, 18.6cqi, 32px); }    /* num-lg */
+  .metric-value.sm { font-size: clamp(15px, 11.6cqi, 20px); }  /* num-md */
   .hero-value    { font-size: clamp(48px, 12cqi, 92px); }
   ```
-  A long value shrinks within the range; it never wraps or spills.
-- Dollar values over 7 characters use compact notation (`−$1.28M`), with the full value in the tooltip. One shared formatter in `src/lib/format.js` handles sign, minus glyph, compact notation and `—` for null. No component formats numbers on its own.
+  `cqi` measures the card's content box, which is about 173px in a five-card row at 1440px, so these reach 32px and 20px there. The longest formatted values are 7 characters and fill at most three quarters of the card.
+- Dollar values over 7 characters use compact notation (`−$1.28M`), with the full value in the tooltip. Two places write them in full: the sidebar's dollar split, whose rows must visibly add up, and the PDF reports. One shared formatter in `src/lib/format.js` handles sign, minus glyph, compact notation and `—` for null. No component formats numbers on its own.
 
 **Text wraps deliberately or not at all.**
 - Labels: one line, `overflow: hidden; text-overflow: ellipsis`, full text in `title`.
@@ -143,7 +150,15 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 - Insight text and paragraphs wrap freely, with `max-width: 68ch`.
 
 **Grids flex to their content, never to fixed heights.**
-- Metric rows: `grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr))`. The row reflows from 5 to 3 to 2 to 1 columns by itself. It is never hard-coded to `repeat(5, 1fr)`.
+- Metric rows follow the width of the row, not the viewport, and never leave a card alone beside a gap. Wrap `.metric-grid` in `.metric-row` (a grid cannot query its own size) and the CSS does the rest, for any number of cards:
+
+  | Row width | Layout | Five cards |
+  |---|---|---|
+  | 860px and up | one line of equal columns (up to 5 cards) | 5 |
+  | 480–859px | 6-column grid, each card spans 2; two left over span 3 each, one left over spans 6 | 3 + 2 |
+  | under 480px | 2 columns; an odd last card spans both | 2 + 2 + 1 |
+
+  Every tab uses this for its metric cards. The wider last-line cards scale their values down so all numbers in a row group stay the same size. Skeletons use the same wrapper.
 - Cards in a row stretch to equal height, and their content stays top-aligned (`align-content: start`). No `height:` on any card; use `min-height` only for chart areas.
 - Every flex or grid child that holds text gets `min-width: 0`.
 - Charts take their height from a `min-height` on their wrapper plus `flex: 1`, never from the text around them.
@@ -156,7 +171,7 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 
 ## Components
 
-**Page.** `min-height: 100dvh` (never `vh`). Background `var(--atmosphere), var(--bg)`, fixed. Padding 12px; sidebar and main separated by 12px gaps, not hairlines.
+**Page.** The app is a fixed frame: `.app-shell` is exactly `100dvh` (never `vh`), the document does not scroll, and the sidebar, the active tab and the drawer each scroll inside it. `dvh` follows the iOS Safari address bar, so the frame resizes when the bar shows or hides and the last row stays reachable. Because the document never scrolls, Safari normally leaves the bar in place. Background `var(--atmosphere), var(--bg)`. Padding 12px; sidebar and main separated by 12px gaps, not hairlines. (Site pages scroll normally.)
 
 **Sidebar shell.** `--surface-1`, `--r-shell`, 6px padding, `1px solid var(--line-1)`. Contains sections on `--surface-2`, `--r-section` (22 − 6), `border: 1px solid var(--line-1)`, `border-top-color: var(--line-top)`, padding 14px. Wordmark: logo mark (from `Logo.jsx`, never redrawn) + "Varense" in display 24px/300 + version in label style.
 
@@ -164,7 +179,7 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 
 **Metric card.** Two layers. The shell is `rgb(246 241 234 / 0.025)` with `--line-1`, `--r-metric`, 5px padding. The inner is `--surface-2`, radius 13px, top edge `--line-top`, padding 14px 16px, `container-type: inline-size`. Inside: label, value (num-lg or num-md), sub. The value colour is `--text-1`, or `--loss` / `--caution` when it carries meaning. No coloured top borders.
 
-**Hero.** Shell `--r-hero`, 6px padding, `rgb(246 241 234 / 0.03)`. Inner panel radius 20px, `background: var(--gradient-signature)`, with a static topographic contour SVG overlay (`stroke: rgb(246 241 234 / 0.13)`, 1px) behind the content. Content: label, num-hero value, one sentence in body 17px at 84% bone. The optional frosted panel is `rgb(12 9 8 / 0.35)`, `backdrop-filter: blur(14px)`, `--line-strong`, radius 16 with a 6px inset → 10. Text on the gradient sits on its dark side (left); check 4.5:1 there.
+**Hero.** Shell `--r-hero`, 6px padding, `rgb(246 241 234 / 0.03)`. Inner panel radius 20px, `background: var(--gradient-signature)`, with a static topographic contour SVG overlay (`stroke: rgb(246 241 234 / 0.13)`, 1px) behind the content. Content: label, num-hero value, one sentence in body 17px at 84% bone. The optional frosted panel is `rgb(12 9 8 / 0.35)`, `backdrop-filter: blur(14px)`, `--line-strong`, radius 16 with a 6px inset → 10. Text on the gradient sits on its dark side (left); check 4.5:1 there. When the hero is 560px or narrower the text covers the gradient's light areas too, so `.hero-content` gets a flat `rgb(12 9 8 / 0.6)` layer behind it. Keep that layer: without it the text fails contrast on phones.
 
 **Tab bar.** Track `--surface-1`, radius 16, 4px padding, `--line-2`. Buttons radius 12 (16 − 4), 40px tall, body 13px. Active button: `--surface-4`, `--text-1`, `inset 0 1px 0 rgb(246 241 234 / 0.08)` and a 2px `--gradient-underline` bar inset 14px from each side, 5px from the bottom. Inactive: `--text-3`. On narrow screens the bar scrolls horizontally with the carousel edge mask.
 
@@ -182,7 +197,7 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 
 **Icons.** Inline stroke SVG only, `stroke: currentColor`. Stroke width matches the adjacent text weight: 300–400 text → 1.5, 500 → 1.75, 600 → 2.
 
-**Insight box.** `--caution-wash` (or the loss or accent wash that matches the message), radius 12, `1px solid` the matching line, padding 12px 16px. Label in label style in the signal colour, body in body-sm `--text-2`, emphasis in `--text-1` weight 500.
+**Insight box.** `--caution-wash` (or the loss or accent wash that matches the message), radius 12, `1px solid` the matching line, padding 12px 16px. Label in label style in the signal colour, body in body-sm `--text-2`, emphasis in `--text-1` weight 500. Neutral is the default, for any message that is not a warning or a loss: `rgb(246 241 234 / 0.03)` fill, `1px solid var(--line-2)`, label in `--text-3`.
 
 **Tooltip and popover.** `--surface-4`, radius 12, `--line-strong`, padding 10px 12px, max-width 280px, fade only.
 
@@ -190,7 +205,7 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 
 **Footer.** Top hairline `--line-1`, caption in `--text-4`, links inherit colour.
 
-**Stock Drawer.** Slides from the right, `--surface-1` panel with a 20px left radius, sections as sidebar sections.
+**Stock Drawer.** Slides from the right, `--surface-1` panel with a 20px left radius, sections as sidebar sections. The price chart shows the change over the last 30 trading days of the analysed period, drawn from `per_ticker_cumulative_returns` in the analysis response, never from a new request. A ticker that response does not cover has no chart section at all.
 
 ---
 
@@ -199,6 +214,7 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 - Gridlines `--line-1`, horizontal only. Axis lines hidden. Axis text `--font-num` 10px `--text-3`.
 - Your portfolio: `--text-1` (bone) 1.5px line, area fill flat `rgb(246 241 234 / 0.06)`. Benchmark: `--text-4` 1.5px dashed `5 4`. Zero line: `rgb(246 241 234 / 0.16)` dashed `4 4`.
 - Drawdown, VaR tails, loss bars: `--loss` line, `--loss-wash` fill.
+- By holding: `--holding-1` to `--holding-5` in portfolio order, 1.5px lines. They differ in lightness as well as hue (0.54, 0.64, 0.74, 0.84, 0.93), so they survive colour blindness and greyscale. Checked under simulated protanopia, deuteranopia and tritanopia: every pair is at least 11 apart (OKLab distance × 100), at least 10 from loss, caution, mint and the benchmark, and at least 3:1 on `--surface-2`. Repeat that check before changing one. The legend and tooltip always name the ticker.
 - Compare second portfolio: `--series-2`. Comparison or caution series: `--caution`.
 - Chart area fills are flat. The signature gradient never appears inside a chart.
 - Frontier heat ramp: interpolate `in oklch` from `oklch(0.30 0.04 50)` through `oklch(0.62 0.11 55)` to `oklch(0.90 0.06 85)`; optimal marker bone.
@@ -231,7 +247,7 @@ Never: hover scale, bounce, pulse, looping shimmer or ambient motion in the app.
 
 - Text contrast 4.5:1 (3:1 at 24px+). `--text-3` is the lowest tone allowed on `--surface-2` and lighter; `--text-4` only on `--bg`.
 - Real `<button>`, `<input>`, `<label>`, `<select>`. Icon-only buttons get `aria-label`. Decorative SVG gets `aria-hidden`.
-- Touch targets at least 40px (44px for primary actions).
+- Touch targets at least 40px (44px for primary actions) on touch screens, set under `@media (pointer: coarse)`. With a mouse, small controls such as segments and icon buttons may be shorter.
 - Focus is always visible: 2px `--accent` outline with a 2px offset.
 
 ---

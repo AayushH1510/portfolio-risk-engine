@@ -85,13 +85,14 @@
   --sidebar-width: 280px;
   --frame: 12px;
 
-  /* One hue per line in Portfolio growth's "By holding" mode. Deliberately
-     none of the signal colours, so a ticker's line never reads as a verdict. */
-  --holding-1: oklch(0.860 0.075 88);
-  --holding-2: oklch(0.680 0.110 52);
-  --holding-3: oklch(0.700 0.085 245);
-  --holding-4: oklch(0.720 0.090 330);
-  --holding-5: oklch(0.600 0.060 125);
+  /* One colour per line in "By holding" mode. They differ in lightness as well
+     as hue, so they stay apart for colour-blind readers, and none is a signal
+     colour. Re-check both before changing one (DESIGN.md, Charts). */
+  --holding-1: oklch(0.840 0.090 55);
+  --holding-2: oklch(0.740 0.110 265);
+  --holding-3: oklch(0.640 0.130 95);
+  --holding-4: oklch(0.930 0.050 325);
+  --holding-5: oklch(0.540 0.090 250);
 }
 
 /* ── Temporary aliases ──────────────────────────────────────────────────────
@@ -748,7 +749,25 @@ html[data-surface="app"] .money-input > input:focus-visible { outline: none; }
 .saved-portfolio > :not(.saved-portfolio-load) { position: relative; }
 
 /* ── Metric cards ───────────────────────────────────────────────────────── */
-.metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr)); gap: 10px; }
+/* A row of metric cards, sized by the row's own width: one line when wide,
+   lines of three when medium, pairs when narrow. Cards left over on the last
+   line share its full width, so none sits alone beside a gap (DESIGN.md). */
+.metric-row { container: metric-row / inline-size; }
+.metric-grid { display: grid; gap: 10px; }
+@container metric-row (max-width: 479.98px) {
+  .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metric-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@container metric-row (min-width: 480px) and (max-width: 859.98px) {
+  .metric-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .metric-grid > * { grid-column: span 2; }
+  .metric-grid > :nth-child(3n + 1):nth-last-child(2),
+  .metric-grid > :nth-child(3n + 1):nth-last-child(2) + * { grid-column: span 3; }
+  .metric-grid > :nth-child(3n + 1):last-child { grid-column: 1 / -1; }
+}
+@container metric-row (min-width: 860px) {
+  .metric-grid { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
 .metric-cell { display: grid; min-width: 0; }
 .metric {
   min-width: 0;
@@ -775,14 +794,25 @@ html[data-surface="app"] .money-input > input:focus-visible { outline: none; }
   font-family: var(--font-num);
   font-feature-settings: "tnum", "zero";
   font-variant-numeric: tabular-nums;
-  font-size: clamp(18px, 13cqi, 32px);
+  font-size: clamp(22px, 18.6cqi, 32px);
   font-weight: 300;
   line-height: 1.2;
   letter-spacing: -0.06em;
   white-space: nowrap;
   color: var(--text-1);
 }
-.metric-value.sm { font-size: clamp(15px, 9cqi, 20px); font-weight: 400; line-height: 1.3; letter-spacing: -0.04em; }
+.metric-value.sm { font-size: clamp(15px, 11.6cqi, 20px); font-weight: 400; line-height: 1.3; letter-spacing: -0.04em; }
+/* The wider cards on a row's last line scale down to match the cards above. */
+@container metric-row (max-width: 479.98px) {
+  .metric-grid > :last-child:nth-child(odd) .metric-value { font-size: clamp(22px, calc(9.3cqi - 5px), 32px); }
+  .metric-grid > :last-child:nth-child(odd) .metric-value.sm { font-size: clamp(15px, calc(5.8cqi - 3.1px), 20px); }
+}
+@container metric-row (min-width: 480px) and (max-width: 859.98px) {
+  .metric-grid > :nth-child(3n + 1):nth-last-child(2) .metric-value,
+  .metric-grid > :nth-child(3n + 1):nth-last-child(2) + * .metric-value { font-size: clamp(22px, calc(12.4cqi - 3.35px), 32px); }
+  .metric-grid > :nth-child(3n + 1):nth-last-child(2) .metric-value.sm,
+  .metric-grid > :nth-child(3n + 1):nth-last-child(2) + * .metric-value.sm { font-size: clamp(15px, calc(7.73cqi - 2.1px), 20px); }
+}
 .metric-value[data-tone="loss"] { color: var(--loss); }
 .metric-value[data-tone="caution"] { color: var(--caution); }
 /* Always two lines tall, so cards in a row line up whatever their sub says and

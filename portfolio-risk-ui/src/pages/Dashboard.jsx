@@ -111,7 +111,8 @@ const watch = on => (on ? 'warning' : 'neutral')
 
 function MetricRow({ items, offset, small }) {
   return (
-    <div className="metric-grid">
+    <div className="metric-row">
+      <div className="metric-grid">
       {items.map((m, i) => (
         <div key={m.key} className="metric-cell rise" style={{ '--i': offset + i }} data-tour={m.tour}>
           <MetricCard
@@ -124,6 +125,7 @@ function MetricRow({ items, offset, small }) {
           />
         </div>
       ))}
+      </div>
     </div>
   )
 }
@@ -319,8 +321,10 @@ const bar = (width, height) => <span className="skeleton" style={{ width, height
 // The loaded layout with static blocks in place of the data.
 export function DashboardSkeleton() {
   const row = small => (
-    <div className="metric-grid">
+    <div className="metric-row">
+      <div className="metric-grid">
       {[1, 2, 3, 4, 5].map(i => <MetricCardSkeleton key={i} small={small} />)}
+      </div>
     </div>
   )
   return (
