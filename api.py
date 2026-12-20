@@ -542,6 +542,8 @@ def _serialize_monte_carlo(mc: dict) -> dict:
         "percentile_5":    [round(v, 2) for v in mc["percentile_5"].tolist()],
         "percentile_50":   [round(v, 2) for v in mc["percentile_50"].tolist()],
         "percentile_95":   [round(v, 2) for v in mc["percentile_95"].tolist()],
+        "percentile_bands": {k: [round(v, 2) for v in band.tolist()] for k, band in mc["percentile_bands"].items()},
+        "final_values":    [round(v, 2) for v in mc["final_values"].tolist()],
         "p5_final":        round(mc["p5_final"], 2),
         "p50_final":       round(mc["p50_final"], 2),
         "p95_final":       round(mc["p95_final"], 2),
