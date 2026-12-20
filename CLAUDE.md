@@ -58,6 +58,7 @@ Portfolio Risk Analysis Engine/
         │   ├── InsightBox.jsx, RiskGauge.jsx, ReturnHistogram.jsx, SectorChart.jsx
         │   ├── Segmented.jsx       # Segmented control (period, weight mode, chart mode)
         │   ├── TickerLink.jsx      # Clickable ticker that opens the drawer
+        │   ├── ScrollX.jsx         # Horizontal scroll with the edge mask (wide tables, matrices)
         │   ├── ChartParts.jsx      # Shared chart tooltip and square marker
         │   ├── CountUp.jsx, HeroContours.jsx, Icons.jsx, Logo.jsx
         │   ├── ExportMenu.jsx      # PDF and CSV exports
@@ -67,6 +68,8 @@ Portfolio Risk Analysis Engine/
         │   ├── chartTheme.js       # The only Recharts styling
         │   ├── weights.js          # Whole-percent and whole-dollar splits that add up
         │   ├── recentChange.js     # Drawer chart data from the analysis response
+        │   ├── corrColor.js        # Correlation cell colours (oklch ramp, 4.5:1 text)
+        │   ├── canvasLabels.js     # Round axis ticks and non-colliding canvas labels
         │   ├── exportPdfReport.js, exportFullReportPdf.js, pdfReportShared.js, reportCharts.js
         │   └── *.test.js           # node --test src/lib/*.test.js
         ├── dev/stressFixture.js    # Extreme values for layout checks (dev only)
@@ -197,8 +200,8 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
 ## What's been built ✅
 
 - All 8 tabs working: Dashboard, Risk Analysis, Monte Carlo, Efficient Frontier, Valuation, Compare, Backtest, Learn
-- Design system v2: tokens, shell, shared components and the Dashboard. The other tabs use the
-  v2 colours, formatter and chart theme but keep their v1 layouts.
+- Design system v2: tokens, shell, shared components, the Dashboard and Risk Analysis. The other
+  tabs use the v2 colours, formatter and chart theme but keep their v1 layouts.
 - Sector exposure chart, stress test, backtest, Treynor and Information ratios, CSV export
 - Stock detail drawer (quote, last 30 trading days from the analysis data, fundamentals)
 - Supabase auth — Google sign-in + email, saved portfolios

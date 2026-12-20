@@ -145,7 +145,8 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 - Dollar values over 7 characters use compact notation (`−$1.28M`), with the full value in the tooltip. Two places write them in full: the sidebar's dollar split, whose rows must visibly add up, and the PDF reports. One shared formatter in `src/lib/format.js` handles sign, minus glyph, compact notation and `—` for null. No component formats numbers on its own.
 
 **Text wraps deliberately or not at all.**
-- Labels: one line, `overflow: hidden; text-overflow: ellipsis`, full text in `title`.
+- Labels: one line, `overflow: hidden; text-overflow: ellipsis`, full text in `title`. Exception: stress-test scenario names are words the reader needs whole, so they wrap.
+- Figures in bold inside insight text (`<strong>`) never break, not even after the minus sign.
 - Sub-lines under a value: at most two lines (`-webkit-line-clamp: 2`).
 - Insight text and paragraphs wrap freely, with `max-width: 68ch`.
 
@@ -158,12 +159,14 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
   | 480–859px | 6-column grid, each card spans 2; two left over span 3 each, one left over spans 6 | 3 + 2 |
   | under 480px | 2 columns; an odd last card spans both | 2 + 2 + 1 |
 
-  Every tab uses this for its metric cards. The wider last-line cards scale their values down so all numbers in a row group stay the same size. Skeletons use the same wrapper.
+  Exactly four cards in the 480–859px range go 2 + 2 (each spans 3), never 3 + 1.
+
+  Every tab uses this for its metric cards, through `MetricRow` in `MetricCard.jsx`. The wider last-line cards scale their values down so all numbers in a row group stay the same size. Skeletons use the same wrapper.
 - Cards in a row stretch to equal height, and their content stays top-aligned (`align-content: start`). No `height:` on any card; use `min-height` only for chart areas.
 - Every flex or grid child that holds text gets `min-width: 0`.
 - Charts take their height from a `min-height` on their wrapper plus `flex: 1`, never from the text around them.
 
-**Every data component has four states:** loading (static skeleton blocks in `--surface-3`, no shimmer loop), empty (`—` and a one-line reason), error (a one-line message in `--text-2`, no raw errors), and loaded. A card's size does not change between states.
+**Every data component has four states:** loading (static skeleton blocks in `--surface-3`, no shimmer loop), empty (`—` and a one-line reason), error (a one-line message in `--text-2`, no raw errors), and loaded. A card's size does not change between states. Empty and error use `.state-box` (`—` in `--font-num` over one line of text). When the loaded layout has a known shape, as in the stress test, every other state is laid over an invisible copy of it (`.state-frame` > `.state-ghost` + `.state-over`), so the sizes match exactly rather than roughly.
 
 **Test fixture.** Every component is checked against `src/dev/stressFixture.js`, a full API response with extreme values: five tickers including `BRK.B`, a $10,000,000 portfolio, every metric negative, null beta/alpha, 2-digit and 7-digit dollar values, and a 1-month period. Check at 390, 768, 1280 and 1440px.
 
@@ -199,6 +202,10 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 
 **Insight box.** `--caution-wash` (or the loss or accent wash that matches the message), radius 12, `1px solid` the matching line, padding 12px 16px. Label in label style in the signal colour, body in body-sm `--text-2`, emphasis in `--text-1` weight 500. Neutral is the default, for any message that is not a warning or a loss: `rgb(246 241 234 / 0.03)` fill, `1px solid var(--line-2)`, label in `--text-3`.
 
+**Horizontal scroll.** A table or matrix that is wider than its card scrolls inside the card (`ScrollX`, class `.scroll-x`) with the carousel edge mask, and is focusable. It never squashes its columns. `.data-table` has a 520px minimum width.
+
+**Split row.** Two related cards side by side use `.split-2`: `repeat(auto-fit, minmax(min(360px, 100%), 1fr))`, so they stack when there is no room.
+
 **Tooltip and popover.** `--surface-4`, radius 12, `--line-strong`, padding 10px 12px, max-width 280px, fade only.
 
 **Pills** (period summary). `--r-pill`, `rgb(246 241 234 / 0.04)`, `--line-2`, num-sm 11px `--text-3`.
@@ -221,6 +228,11 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 - Risk gauge: four arcs, 10px stroke, from low to high: bone 22%, bone 38%, `--caution`, `--loss`. Bone needle, square pivot. Verdict word below in the verdict role.
 - Markers are 6px squares, not circles. Line caps butt.
 - Tooltips use the Tooltip spec, values in `--font-num`.
+- Rolling charts (volatility, Sharpe): volatility in `--caution` with `--caution-wash` fill, Sharpe in bone with the portfolio fill. The full-period value is a reference line in the zero-line style, extended into the domain. The latest and full-period figures sit beside the heading in `--font-num`.
+- Returns histogram (canvas): bars `rgb(246 241 234 / 0.22)`, bars beyond the VaR cutoff `--loss`, normal curve bone at 35%. VaR is a `--loss` line dashed `5 4`, CVaR a `--caution` line dashed `2 3`, the mean `--text-3`. Marker labels sit in a band above the plot in `--font-num`. When two would touch, the later one drops to the next row (`stackLabels` in `src/lib/canvasLabels.js`), and labels are drawn last on a patch of `--surface-2` so no line runs through one. Axis ticks come from `niceTicks` and skip any label that would touch the one before it. Every tick shares one precision, set by the step.
+- Correlation matrix: cells interpolate in oklch from `--surface-3` at 0 to `oklch(0.62 0.11 55)` at +1 (moving together reads warmer), and toward `oklch(0.74 0.09 245)` (the `--series-2` hue) at −1 (`src/lib/corrColor.js`). Text switches between `--text-1` and `--bg`, whichever is stronger. Where neither reaches 4.5:1, the cell's lightness is nudged out of that band. A test covers every value from −1 to 1 in steps of 0.01. The scale bar above the matrix uses the same ramp.
+- Sector exposure: horizontal bars in bone, largest first, opacity `0.4 + 0.6 × weight / largest` (unclassified 0.3). A holding with no sector data shows `— No sector data` in place of a bar; no data at all is the empty state.
+- Stress tests: one metric card per scenario (name as label, portfolio loss in `--loss`, dollar loss as the sub-line), then a details table (window, worst day, recovery) in a horizontal scroll.
 
 ---
 
