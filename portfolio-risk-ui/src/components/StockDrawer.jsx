@@ -1,13 +1,13 @@
 import { useEffect, useState, useRef } from 'react'
 import {
-  ComposedChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  ComposedChart, Line, ReferenceLine, XAxis, YAxis, Tooltip, ResponsiveContainer,
 } from 'recharts'
 import { isRateLimited } from '../lib/rateLimit'
 import BusyNotice from './BusyNotice'
 import { ChartTooltip, SquareMarker } from './ChartParts'
 import { CloseIcon } from './Icons'
-import { CHART_MARGIN, CURSOR, SERIES, drawIn } from '../lib/chartTheme'
-import { EMPTY, fmtCount, fmtMoneyCompact, fmtMultiple, fmtPct, fmtPrice, fmtRatio } from '../lib/format'
+import { CURSOR, SERIES, ZERO_LINE, drawIn } from '../lib/chartTheme'
+import { EMPTY, fmtCount, fmtDate, fmtMoneyCompact, fmtMultiple, fmtPct, fmtPrice, fmtRatio } from '../lib/format'
 import useOverlay from '../hooks/useOverlay'
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:8000'
@@ -16,29 +16,37 @@ function Row({ label, value }) {
   return <div className="drawer-row"><span>{label}</span><span className="num">{value}</span></div>
 }
 
-function Sparkline({ data }) {
-  if (!data?.length) {
-    return <div className="chart-empty"><span className="num">{EMPTY}</span>No price history for this ticker</div>
-  }
-  const rows = data.map((price, i) => ({ i, price }))
-  const isUp = data[data.length - 1] >= data[0]
+// Price change over the end of the analysed period, from the returns the last run
+// already downloaded. `history` is [{ date, change }], starting at 0%.
+function PriceHistory({ history }) {
+  const total = history[history.length - 1].change
   return (
-    <div className="chart-fill">
-      <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={rows} margin={CHART_MARGIN}>
-          <XAxis dataKey="i" hide />
-          <YAxis domain={['auto', 'auto']} hide />
-          <Tooltip isAnimationActive={false} cursor={CURSOR} content={({ label, ...p }) => <ChartTooltip {...p} format={fmtPrice} />} />
-          <Line {...(isUp ? SERIES.portfolio : SERIES.loss)} {...drawIn()} dataKey="price" name="Price" activeDot={<SquareMarker />} />
-        </ComposedChart>
-      </ResponsiveContainer>
+    <div className="sidebar-section">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
+        <span className="label">Last {history.length} trading days</span>
+        <span className="num" style={{ fontSize: 12, color: total < 0 ? 'var(--loss)' : 'var(--text-1)' }}>{fmtPct(total, { signed: true })}</span>
+      </div>
+      <div className="chart-box" style={{ minHeight: 84 }}>
+        <div className="chart-fill">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={history} margin={{ top: 6, right: 4, bottom: 6, left: 4 }}>
+              <XAxis dataKey="date" hide />
+              <YAxis domain={['auto', 'auto']} hide />
+              <ReferenceLine {...ZERO_LINE} />
+              <Tooltip isAnimationActive={false} cursor={CURSOR} content={({ label, ...p }) => <ChartTooltip {...p} label={fmtDate(label)} format={v => fmtPct(v, { signed: true })} />} />
+              <Line {...(total < 0 ? SERIES.loss : SERIES.portfolio)} {...drawIn()} dataKey="change" name="Change" activeDot={<SquareMarker />} />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+      <div style={{ fontSize: 11, color: 'var(--text-3)' }}>{fmtDate(history[0].date)} to {fmtDate(history[history.length - 1].date)}</div>
     </div>
   )
 }
 
 const FETCH_TIMEOUT_MS = 15000
 
-export default function StockDrawer({ ticker, weight, onClose }) {
+export default function StockDrawer({ ticker, weight, history, onClose }) {
   const [stock, setStock]         = useState(null)
   const [loading, setLoading]     = useState(false)
   const [error, setError]         = useState(null)
@@ -149,7 +157,7 @@ export default function StockDrawer({ ticker, weight, onClose }) {
 
         {loading && (
           <div role="status" aria-label={`Loading ${ticker}`} style={{ display: 'grid', gap: 6 }}>
-            {[78, 130, 96, 260].map(h => <div key={h} className="sidebar-section" style={{ height: h }}><span className="skeleton" style={{ width: '50%', height: 14 }} /></div>)}
+            {(history ? [78, 160, 96, 260] : [78, 96, 260]).map(h => <div key={h} className="sidebar-section" style={{ height: h }}><span className="skeleton" style={{ width: '50%', height: 14 }} /></div>)}
           </div>
         )}
 
@@ -171,10 +179,7 @@ export default function StockDrawer({ ticker, weight, onClose }) {
               </div>
             </div>
 
-            <div className="sidebar-section">
-              <div className="label">30-day price</div>
-              <div className="chart-box" style={{ minHeight: 72 }}><Sparkline data={stock.sparkline} /></div>
-            </div>
+            {history && <PriceHistory history={history} />}
 
             {weight != null && (
               <div className="sidebar-section" style={{ gap: 0 }}>
@@ -195,7 +200,7 @@ export default function StockDrawer({ ticker, weight, onClose }) {
               <Row label="Dividend yield" value={stock.dividend_yield ? fmtPct(stock.dividend_yield) : 'None'} />
               <Row label="Average volume" value={fmtCount(stock.avg_volume)} />
             </div>
-            <div style={{ padding: '4px 14px 8px', fontSize: 11, color: 'var(--text-3)' }}>Data via Finnhub</div>
+            <div style={{ padding: '4px 14px 8px', fontSize: 11, color: 'var(--text-3)' }}>Quote and fundamentals via Finnhub</div>
           </>
         )}
       </div>

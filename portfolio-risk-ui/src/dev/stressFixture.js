@@ -163,7 +163,7 @@ const stressTest = {
 
 const stockDetail = ticker => ({
   ticker, company_name: 'Berkshire Hathaway Inc. Class B', sector: 'Diversified Financial Services & Insurance',
-  price: 1284.33, change: -187.42, change_pct: -0.1274, sparkline: [], market_cap: 1_050_000_000_000,
+  price: 1284.33, change: -187.42, change_pct: -0.1274, market_cap: 1_050_000_000_000,
   pe_ratio: null, eps: -12.34, week_52_high: 12840.5, week_52_low: 0.42, beta: -3.41, dividend_yield: null, avg_volume: 4_210_000,
 })
 

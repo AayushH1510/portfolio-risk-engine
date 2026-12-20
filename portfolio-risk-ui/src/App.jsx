@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import axios from 'axios'
 import './app-fonts.css'
@@ -27,6 +27,7 @@ import useEdgeFade from './hooks/useEdgeFade'
 import ErrorBoundary from './components/ErrorBoundary'
 import { MenuIcon, SpinnerIcon, UserIcon } from './components/Icons'
 import { supportsFinePointer } from './lib/pointer'
+import { recentChange } from './lib/recentChange'
 import { buildSectorRows, hasTransientFailure } from './lib/sectorExposure'
 
 // Matches api.py's FUNDAMENTALS_FAILURE_TTL exactly — that's how long the
@@ -278,6 +279,13 @@ export default function App() {
     analysis.setPortfolioValue(p.portfolio_value)
   }
 
+  // The drawer's chart comes from the last run's own prices: no request. A ticker
+  // that run didn't cover has none, and the drawer leaves the chart out.
+  const drawerHistory = useMemo(
+    () => recentChange(data?.per_ticker_cumulative_returns?.[drawerTicker]),
+    [data, drawerTicker],
+  )
+
   const openDrawer = (ticker, weight) => {
     setDrawerTicker(ticker)
     setDrawerWeight(weight ?? null)
@@ -306,6 +314,7 @@ export default function App() {
       <StockDrawer
         ticker={drawerTicker}
         weight={drawerWeight}
+        history={drawerHistory}
         onClose={closeDrawer}
       />
 

@@ -15,12 +15,8 @@
 #   pe_ratio, eps, beta,
 #   week_52_high/low,
 #   dividend_yield, avg_volume <- /stock/metric?metric=all
-#   sparkline                  <- NOT AVAILABLE. /stock/candle (historical daily
-#                                  bars) is gated behind a paid Finnhub plan — this
-#                                  key gets {"error": "You don't have access to this
-#                                  resource."} on every request. Returns [] instead;
-#                                  StockDrawer.jsx already renders no chart when
-#                                  sparkline is empty.
+# No price history here: Finnhub's /stock/candle needs a paid plan. The drawer
+# draws its chart from the analysis response the frontend already holds.
 
 import logging
 import os
@@ -198,8 +194,7 @@ def stock_detail(request: Request, ticker: str):
     """
     Returns current price, daily change, and key fundamentals for a single
     ticker. Sourced from Finnhub — see module docstring for the field
-    mapping and the one gap (sparkline) vs. the previous yfinance-backed
-    version.
+    mapping.
 
     Plain `def`, not `async def` — every Finnhub call here is a blocking
     `requests.get` (_finnhub_get); FastAPI runs a sync route in its own
@@ -262,7 +257,6 @@ def stock_detail(request: Request, ticker: str):
         "price":          round(price, 2) if price else None,
         "change":         round(change, 4) if change is not None else None,
         "change_pct":     change_pct,
-        "sparkline":      [],
         "market_cap":     market_cap,
         "pe_ratio":       metric.get("peTTM") or metric.get("peBasicExclExtraTTM") or metric.get("peAnnual"),
         "eps":            metric.get("epsTTM") or metric.get("epsInclExtraItemsTTM"),
