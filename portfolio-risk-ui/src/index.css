@@ -124,16 +124,12 @@ html[data-surface="app"] {
   --signal-negative-rgb: 224, 85, 90;
   --signal-caution: var(--caution);
   --signal-caution-rgb: 217, 164, 65;
-  --signal-caution-wash: var(--caution-wash);
 
   --font-primary: var(--font-body);
   --font-mono: var(--font-num);
 
   --text-caption: 10px;
-  --text-body-sm: 12px;
-  --text-heading: 24px;
   --tracking-caption: 0.14em;
-  --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 500;
 }
@@ -999,13 +995,6 @@ html[data-surface="app"] .card.chart-fullscreen-expanded {
 /* ── Layout classes for tabs that haven't been rebuilt yet ───────────────
    Carried over from v1. Grid templates live here rather than inline so the
    compact-viewport block below can override them. */
-.backtest-strategy-row > *  { flex: 1 1 150px; min-width: 0; }
-@media (max-width: 501px) {
-  /* Keeps the benchmark beside Your Portfolio when the row wraps to two. */
-  .backtest-strategy-row > *:nth-child(2) { order: 3; }
-  .backtest-strategy-row > *:nth-child(3) { order: 2; }
-}
-.backtest-chart-card { min-height: 0; }
 .compare-summary-row, .valuation-risk-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .compare-ab-row { display: grid; grid-template-columns: 1fr 80px 1fr; grid-template-areas: "a label b"; }
 .compareb-config-row { grid-template-columns: 1fr 1fr 1fr auto; }
@@ -1022,9 +1011,6 @@ html[data-surface="app"] .card.chart-fullscreen-expanded {
   .compare-summary-row, .compareb-config-row,
   .compareb-weight-row, .valuation-risk-grid { grid-template-columns: minmax(0, 1fr); }
   .compare-ab-row { grid-template-columns: 1fr 1fr; grid-template-areas: "label label" "a b"; row-gap: 2px; column-gap: 12px; }
-
-  .backtest-chart-card   { min-height: 280px; }
-  .backtest-returns-table { table-layout: fixed; }
 }
 
 /* ── Reduced motion: opacity only ───────────────────────────────────────── */
@@ -1111,3 +1097,12 @@ html[data-surface="app"] .card.chart-fullscreen-expanded {
 .note-swap { display: grid; }
 .note-swap > * { grid-area: 1 / 1; }
 .chart-expand-btn:disabled { opacity: 0.4; cursor: default; pointer-events: none; }
+
+/* Backtest */
+.legend-toggle { padding: 4px 0; border: 0; background: none; font: inherit; color: var(--text-2); cursor: pointer; }
+.legend-toggle:hover { color: var(--text-1); }
+.legend-toggle[aria-pressed="false"] { color: var(--text-3); text-decoration: line-through; text-decoration-color: rgb(246 241 234 / 0.3); }
+.legend-toggle[aria-pressed="false"] .legend-line { opacity: 0.35; }
+.legend-toggle[aria-disabled="true"] { cursor: default; }
+.chart-tooltip-row[data-hidden] { color: var(--text-3); }
+.chart-tooltip-row[data-hidden] .num { color: var(--text-3); }

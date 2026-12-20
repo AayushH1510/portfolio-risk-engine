@@ -36,6 +36,8 @@ export const metricExplanations = {
   best_sharpe: "The highest Sharpe ratio among the simulated mixes of your holdings: the most return per unit of risk any of them earned over this period.",
   lowest_risk: "The lowest annual volatility among the simulated mixes of your holdings, and what that mix returned.",
   mixes: "How many random long-only mixes of your holdings were tested. Each dot on the chart is one of them.",
+  total_return: "How much the portfolio gained or lost over the whole backtest period, bought once on the first day and held to the last.",
+  vs_benchmark: "Your portfolio's annual return minus the benchmark's over the same dates. Positive means your mix did better.",
   bad_year: "The 5th percentile of the simulated final values: one simulated year in 20 ended at or below this. A plausible bad year, not the worst case.",
   good_year: "The 95th percentile of the simulated final values: one simulated year in 20 ended at or above this. A plausible good year, not the best case.",
   chance_of_loss: "The percentage of simulated futures where your portfolio lost at least 10% of its value. A useful gut-check for how often a real setback happens, not just the best or average case.",

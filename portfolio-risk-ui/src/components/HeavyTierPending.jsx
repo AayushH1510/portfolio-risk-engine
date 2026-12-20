@@ -4,7 +4,6 @@
 // (DESIGN.md, "Data that arrives later").
 import BusyNotice from './BusyNotice'
 import { ChartEmpty } from './ChartParts'
-import { SpinnerIcon } from './Icons'
 
 // name: what the tab shows, e.g. 'Monte Carlo'.
 // Returns the sentence for a full-width spot, a short sub-line for a metric
@@ -28,31 +27,6 @@ export function NoteSwap({ notes, show }) {
       {notes.map((n, i) => (
         <p key={i} className="card-note" aria-hidden={i !== show || undefined} style={i === show ? undefined : { visibility: 'hidden' }}>{n}</p>
       ))}
-    </div>
-  )
-}
-
-// The older whole-tab spinner, kept for tabs not yet rebuilt.
-export default function HeavyTierPending({ label, error, rateLimited, onRetry }) {
-  const frame = { display: 'grid', placeContent: 'center', justifyItems: 'center', gap: 8, height: '100%', padding: 24, textAlign: 'center' }
-
-  if (error) {
-    return (
-      <div style={frame}>
-        {rateLimited
-          ? <div style={{ maxWidth: 420 }}><BusyNotice onRetry={onRetry} /></div>
-          : <div role="alert" style={{ maxWidth: '52ch', fontSize: 13, color: 'var(--text-2)' }}>{error}</div>}
-      </div>
-    )
-  }
-
-  return (
-    <div style={frame} role="status">
-      <SpinnerIcon size={24} stroke={1.5} style={{ color: 'var(--text-3)', marginBottom: 8 }} />
-      <div style={{ fontSize: 14, color: 'var(--text-1)' }}>{label}</div>
-      <div style={{ maxWidth: '46ch', fontSize: 12, color: 'var(--text-3)' }}>
-        Running the full simulation, this can take up to a minute. Taking longer? A quick refresh usually does the trick.
-      </div>
     </div>
   )
 }
