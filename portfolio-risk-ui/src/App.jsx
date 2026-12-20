@@ -453,7 +453,7 @@ export default function App() {
               {activeTab === 'dashboard'  && <Dashboard  data={data} run={run} onTickerClick={openDrawer} sectorData={sectorData} sectorLoading={sectorLoading} heavyError={heavyError} heavyLoading={heavyLoading} />}
               {activeTab === 'risk'       && <RiskAnalysis data={data} run={run} tickers={tickers} weights={weights} portfolioValue={analysis.portfolioValue} onTickerClick={openDrawer} onStressTestLoaded={setStressTestData} />}
               {activeTab === 'montecarlo' && <MonteCarlo  data={data} heavyLoading={heavyLoading} heavyError={heavyError} heavyRateLimited={heavyRateLimited} onRetryHeavy={retryHeavy} />}
-              {activeTab === 'frontier'   && <Frontier    data={data} tickers={tickers} weights={weights} heavyLoading={heavyLoading} heavyError={heavyError} heavyRateLimited={heavyRateLimited} onRetryHeavy={retryHeavy} />}
+              {activeTab === 'frontier'   && <Frontier    data={data} run={run} onTickerClick={openDrawer} tickers={tickers} weights={weights} heavyLoading={heavyLoading} heavyError={heavyError} heavyRateLimited={heavyRateLimited} onRetryHeavy={retryHeavy} />}
               {activeTab === 'valuation'  && <Valuation   tickers={tickers} onTickerClick={openDrawer} onValuationLoaded={setValuationData} />}
               {activeTab === 'compare'    && (
                 <CompareWrapper

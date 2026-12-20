@@ -999,14 +999,13 @@ html[data-surface="app"] .card.chart-fullscreen-expanded {
 /* ── Layout classes for tabs that haven't been rebuilt yet ───────────────
    Carried over from v1. Grid templates live here rather than inline so the
    compact-viewport block below can override them. */
-.frontier-bottom-row > *    { flex: 1 1 260px; min-width: 0; }
 .backtest-strategy-row > *  { flex: 1 1 150px; min-width: 0; }
 @media (max-width: 501px) {
   /* Keeps the benchmark beside Your Portfolio when the row wraps to two. */
   .backtest-strategy-row > *:nth-child(2) { order: 3; }
   .backtest-strategy-row > *:nth-child(3) { order: 2; }
 }
-.backtest-chart-card, .frontier-chart-card, .frontier-canvas-wrapper { min-height: 0; }
+.backtest-chart-card { min-height: 0; }
 .compare-summary-row, .valuation-risk-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .compare-ab-row { display: grid; grid-template-columns: 1fr 80px 1fr; grid-template-areas: "a label b"; }
 .compareb-config-row { grid-template-columns: 1fr 1fr 1fr auto; }
@@ -1025,7 +1024,6 @@ html[data-surface="app"] .card.chart-fullscreen-expanded {
   .compare-ab-row { grid-template-columns: 1fr 1fr; grid-template-areas: "label label" "a b"; row-gap: 2px; column-gap: 12px; }
 
   .backtest-chart-card   { min-height: 280px; }
-  .frontier-chart-card   { min-height: 450px; }
   .backtest-returns-table { table-layout: fixed; }
 }
 
@@ -1095,3 +1093,21 @@ html[data-surface="app"] .card.chart-fullscreen-expanded {
 .mc-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .mc-controls .segmented { flex: 0 1 300px; min-width: 0; }
 .mc-controls .card-note { margin: 0; }
+
+/* Efficient frontier */
+.chart-box--tall { min-height: 380px; }
+.frontier-canvas { position: absolute; inset: 0; }
+.frontier-canvas canvas { display: block; width: 100%; height: 100%; }
+.marker--lg { width: 8px; height: 8px; }
+.marker--outline { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+.tooltip-rows { display: grid; grid-template-columns: auto auto; gap: 2px 16px; margin: 6px 0 0; font-size: 12px; }
+.tooltip-rows dt { color: var(--text-3); }
+.tooltip-rows dd { margin: 0; text-align: right; color: var(--text-1); }
+.holding-name { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.weight-cell { display: inline-grid; justify-items: end; gap: 4px; min-width: 64px; }
+.weight-bar { display: block; width: 64px; height: 3px; background: rgb(246 241 234 / 0.06); }
+.weight-bar::after { content: ''; display: block; width: var(--w); height: 100%; background: currentColor; }
+.weights-table td, .weights-table th { vertical-align: middle; }
+.note-swap { display: grid; }
+.note-swap > * { grid-area: 1 / 1; }
+.chart-expand-btn:disabled { opacity: 0.4; cursor: default; pointer-events: none; }
