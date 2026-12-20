@@ -74,6 +74,12 @@ function Surface() {
   return null
 }
 
+// /app?fixture=stress, in development builds only: import.meta.env.DEV is a
+// literal false in production, so this branch and src/dev/ are dropped there.
+if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('fixture') === 'stress') {
+  await import('./dev/installFixture.js')
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
