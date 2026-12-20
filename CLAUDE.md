@@ -1,5 +1,7 @@
 # Varense — Portfolio Risk Analysis Engine
 > Context file for Claude Code / Codex. Read this before touching any file.
+> **[DESIGN.md](DESIGN.md) is the source of truth for everything visual.** Where this
+> file and DESIGN.md disagree, DESIGN.md wins. `DESIGN-v1.md` is history: don't use it.
 
 ---
 
@@ -34,38 +36,41 @@ Open: `http://localhost:5173`
 
 ```
 Portfolio Risk Analysis Engine/
-├── api.py                  # FastAPI — all HTTP endpoints
+├── DESIGN.md               # Design system v2 — source of truth for the UI
+├── api.py                  # FastAPI — HTTP endpoints
 ├── stats_engine.py         # All maths — pure Python/NumPy/Pandas, no HTTP
-├── data_fetcher.py         # yFinance data fetching
-├── stock_detail_route.py   # /stock-detail/{ticker} endpoint (separate router)
-├── requirements.txt
-├── venv/
+├── data_fetcher.py         # Historical prices (Twelve Data, via twelvedata_utils.py)
+├── stock_detail_route.py   # /stock-detail/{ticker} (Finnhub, separate router)
+├── cache.py                # Redis caching, fail-open
+├── test_finnhub_reliability.py   # Backend tests: python test_finnhub_reliability.py
 └── portfolio-risk-ui/      # React + Vite frontend
     └── src/
-        ├── App.jsx         # Root — tab routing, auth, drawer state, global fetch
-        ├── pages/
-        │   ├── Dashboard.jsx
-        │   ├── RiskAnalysis.jsx
-        │   ├── MonteCarlo.jsx
-        │   ├── Frontier.jsx
-        │   ├── Valuation.jsx
-        │   ├── Comparison.jsx
-        │   └── Learn.jsx
+        ├── App.jsx         # App root — shell, tabs, auth, drawer state, global fetch
+        ├── index.css       # v2 tokens and app styles (html[data-surface="app"])
+        ├── app-fonts.css   # The app's four font families
+        ├── site.css        # Landing/site pages only (html[data-surface="site"])
+        ├── pages/          # Dashboard, RiskAnalysis, MonteCarlo, Frontier, Valuation,
+        │                   # Comparison, Backtest, Learn + landing, methodology, legal
         ├── components/
-        │   ├── Sidebar.jsx         # All portfolio controls (tickers, weights, period)
-        │   ├── StockDrawer.jsx     # Slide-in panel — price, fundamentals, sparkline
-        │   ├── MetricCard.jsx
-        │   ├── RiskGauge.jsx
-        │   ├── ReturnHistogram.jsx
-        │   ├── InsightBox.jsx
-        │   ├── ExportPDF.jsx
-        │   ├── AuthModal.jsx
-        │   └── SavedPortfolios.jsx
-        └── hooks/
-            ├── useAnalysis.js
-            ├── useAuth.js
-            ├── usePortfolios.js
-            └── useComparison.js
+        │   ├── Sidebar.jsx         # Portfolio controls (tickers, weights, period)
+        │   ├── StockDrawer.jsx     # Slide-in panel — price, 30-trading-day chart, fundamentals
+        │   ├── MetricCard.jsx      # Metric card and its skeleton
+        │   ├── InsightBox.jsx, RiskGauge.jsx, ReturnHistogram.jsx, SectorChart.jsx
+        │   ├── Segmented.jsx       # Segmented control (period, weight mode, chart mode)
+        │   ├── TickerLink.jsx      # Clickable ticker that opens the drawer
+        │   ├── ChartParts.jsx      # Shared chart tooltip and square marker
+        │   ├── CountUp.jsx, HeroContours.jsx, Icons.jsx, Logo.jsx
+        │   ├── ExportMenu.jsx      # PDF and CSV exports
+        │   └── AuthModal.jsx, SavedPortfolios.jsx, StressTest.jsx, ...
+        ├── lib/
+        │   ├── format.js           # The only number and date formatter
+        │   ├── chartTheme.js       # The only Recharts styling
+        │   ├── weights.js          # Whole-percent and whole-dollar splits that add up
+        │   ├── recentChange.js     # Drawer chart data from the analysis response
+        │   ├── exportPdfReport.js, exportFullReportPdf.js, pdfReportShared.js, reportCharts.js
+        │   └── *.test.js           # node --test src/lib/*.test.js
+        ├── dev/stressFixture.js    # Extreme values for layout checks (dev only)
+        └── hooks/                  # useAnalysis, useComparison, useAuth, usePortfolios, ...
 ```
 
 ---
@@ -76,9 +81,12 @@ Portfolio Risk Analysis Engine/
 |--------|------|-------------|
 | GET | `/api/health` | Health check |
 | POST | `/api/validate` | Validate ticker symbols |
-| POST | `/api/analyse` | Main analysis — returns all metrics |
+| POST | `/api/analyse` | Full analysis in one response (Compare tab) |
+| POST | `/api/analyse-summary` | Fast first response: metrics and series, no simulations |
+| POST | `/api/analyse-full` | The rest: frontier, Monte Carlo, backtest |
+| POST | `/api/stress-test` | 2008 / 2020 / 2022 crisis windows |
 | GET | `/api/fundamentals?tickers=AAPL,MSFT` | Per-ticker fundamentals + risk flags |
-| GET | `/stock-detail/{ticker}` | Price, sparkline, fundamentals for drawer |
+| GET | `/stock-detail/{ticker}` | Live quote and fundamentals for the drawer (no price history) |
 
 **`/api/analyse` request shape:**
 ```json
@@ -100,6 +108,7 @@ Portfolio Risk Analysis Engine/
 - `max_drawdown`, `beta_alpha`
 - `diversification_score` — `{ score: 0-100, label, avg_pairwise_corr }`
 - `cumulative_returns`, `drawdown_series`
+- `per_ticker_cumulative_returns` — `{ TICKER: { dates, values } }`; also feeds the drawer chart
 - `rolling_volatility`, `rolling_sharpe`
 - `correlation_matrix`
 - `efficient_frontier` — 5,000 simulated portfolios (CAGR-based)
@@ -129,46 +138,72 @@ Portfolio Risk Analysis Engine/
 
 ## Frontend — critical conventions
 
+### Design system v2
+Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
+- **Colour:** warm near-black surfaces (`--bg`, `--surface-1` to `--surface-4`), bone text
+  (`--text-1` to `--text-4`). Mint `--accent` means "you can interact with this" and nothing
+  else. Positive numbers are bone, losses `--loss`, things to watch `--caution`.
+- **Fonts:** Newsreader for headings, IBM Plex Sans for body, IBM Plex Mono for labels,
+  Azeret Mono for every number.
+- **Radii:** outer shells `--r-hero` / `--r-shell` / `--r-card` / `--r-metric`; an inner radius
+  is the outer radius minus the padding.
+- **Layout:** numbers never wrap, no fixed heights on boxes holding text, `dvh` not `vh`.
+  Metric rows go in `.metric-row > .metric-grid`.
+- Tokens live in `src/index.css`. Use them; no raw colours in components. The alias block there
+  (`--card`, `--signal-positive`, ...) is temporary support for tabs not yet rebuilt: don't use
+  it in new code.
+- `<html data-surface="app|site">` keeps app styles away from the landing pages.
+
 ### Styling
-- **All inline styles** — no Tailwind utility classes in component JSX.
-- CSS variables defined globally: `--accent`, `--accent-dark`, `--card`, `--border`,
-  `--border-light`, `--text-primary`, `--text-secondary`, `--text-muted`,
-  `--positive`, `--negative`, `--warning`, `--bg`
-- Primary green: `#52b788` (accent)
-- Danger red: `#e05c5c`
-- Warning amber: `#e09a30`
-- Dark bg: `#0d1a10` (used for canvas areas like the frontier chart)
-- Card bg: `var(--card)` — do not hardcode
+- No Tailwind. Shared styles are classes in `src/index.css`; one-off layout is inline.
+
+### Numbers and dates
+- Every figure goes through `src/lib/format.js` (`fmtPct`, `fmtRatio`, `fmtMoney`, `fmtMoneyFull`,
+  `fmtDate`, ...). It handles the true minus sign, compact dollars and `—` for missing values.
+  No `toFixed` or `toLocaleString` for figures in components.
+
+### Charts
+- Recharts charts take axes, grid, series and line animation from `src/lib/chartTheme.js` and
+  the tooltip and marker from `components/ChartParts.jsx`.
+- Frontier, Histogram and the risk gauge keep their own drawing code; colours come from the tokens.
+
+### Stress fixture
+- `http://localhost:5173/app?fixture=stress` (development builds only) loads
+  `src/dev/stressFixture.js`: five tickers, $10M, every metric negative, missing values. It makes
+  no API calls. Check it and a real run at 390, 768, 1280 and 1440px before calling UI work done.
 
 ### Component patterns
-- `MetricCard` — takes `label`, `value`, `tone` ('good'|'bad'|'warning'|'neutral'), `small`, `sub`
-- `InsightBox` — takes `label`, `text` (HTML string), `tone`
-- Charts use **Recharts** (`AreaChart`, `LineChart`, `ResponsiveContainer`)
-- Frontier + Histogram use **raw Canvas** (not Recharts) — `useRef(canvasRef)`
-- Stock drawer is a fixed-position overlay triggered globally from `App.jsx` via `openDrawer(ticker, weight)`
+- `MetricCard` — `label`, `value`, `sub`, `tone` ('good'|'bad'|'warning'|'neutral'), `small`,
+  `title` (the full figure when `value` is shortened)
+- `InsightBox` — `label`, `text` (HTML string), `tone`
+- PDF reports use the shared formatter but keep their own light print palette.
 
 ### State / data flow
-- `useAnalysis` hook owns all analysis state (tickers, weights, period, data, loading)
-- `App.jsx` calls `openDrawer(ticker, weight)` which sets `drawerTicker` + `drawerWeight` state
-- `onTickerClick` prop is passed down to `Sidebar`, `Dashboard`, `RiskAnalysis`, `Valuation`
-- All pages receive `data` (the full API response) as a prop — they do NOT fetch themselves
-- Exception: `StockDrawer` fetches `/stock-detail/{ticker}` itself on mount
+- `useAnalysis` owns all analysis state (tickers, weights, period, data, loading)
+- Weights are fractions and the only source for both the % and $ views in the sidebar
+- `App.jsx` opens the drawer with `openDrawer(ticker, weight)` and passes it `history`, the last
+  30 trading days from the current analysis. No data for that ticker means no chart section.
+- Pages receive `data` as a prop and do not fetch the analysis themselves
+- Exceptions that fetch their own data: `StockDrawer`, `Valuation`, `StressTest`, Compare
 
 ### Sidebar
-- Supports 3–5 tickers (max 5, cap enforced)
-- Two weight modes: `% Split` (sliders) and `$ Amount`
-- Last ticker always auto-fills to make weights sum to 100%
-- Tickers are clickable (dotted underline + arrow) — triggers the stock drawer
+- Up to 5 tickers (cap enforced, works best with 3)
+- Two weight modes: `% Split` and `$ Amount`. The last holding takes the rounding remainder, so
+  both always add up exactly.
+- Tickers are clickable (dotted underline + arrow) and open the stock drawer
 
 ---
 
 ## What's been built ✅
 
-- All 7 tabs working: Dashboard, Risk Analysis, Monte Carlo, Efficient Frontier, Valuation, Compare, Learn
-- Stock detail drawer (slide-in from right, 30-day sparkline, fundamentals)
+- All 8 tabs working: Dashboard, Risk Analysis, Monte Carlo, Efficient Frontier, Valuation, Compare, Backtest, Learn
+- Design system v2: tokens, shell, shared components and the Dashboard. The other tabs use the
+  v2 colours, formatter and chart theme but keep their v1 layouts.
+- Sector exposure chart, stress test, backtest, Treynor and Information ratios, CSV export
+- Stock detail drawer (quote, last 30 trading days from the analysis data, fundamentals)
 - Supabase auth — Google sign-in + email, saved portfolios
-- PDF export
-- Risk gauge (canvas-based semicircle)
+- PDF export (one-page summary and full report)
+- Risk gauge
 - Returns histogram (canvas — VaR/CVaR lines, normal curve overlay)
 - Efficient frontier (canvas — 5,000 dots, animated optimal marker, hover tooltips)
 - Monte Carlo (Recharts — fan of 1,000 paths, percentile bands)
@@ -178,46 +213,29 @@ Portfolio Risk Analysis Engine/
 - 5-ticker support across all views
 - Redis caching (Upstash) — `cache.py` wraps `fetch_closing_prices` and
   `fetch_with_benchmark` (`data_fetcher.py`) at a 24hr TTL, and
-  `_fetch_ticker_fundamentals` (`api.py`, backs `/api/fundamentals`) at a 1hr
-  TTL. Fail-open by design: if `REDIS_URL` is unset or Redis is unreachable,
+  `_fetch_ticker_fundamentals` (`api.py`, backs `/api/fundamentals`) at a 24hr
+  TTL (60s for transient failures). `/api/stress-test` uses the cached price fetch too. Fail-open by design: if `REDIS_URL` is unset or Redis is unreachable,
   every cache op silently no-ops and the app runs exactly as it would with no
-  cache. Known gap: `/api/stress-test` doesn't use this layer yet — it still
-  fetches each crisis-window's price data fresh on every call. Worth adding
-  the same `@cached` wrapper there, not a missing feature so much as an
-  unfinished rollout.
+  cache.
 
 ---
 
-## What's next — in order
+## What's next
 
-### Before rebrand:
-1. **Sector exposure chart** — frontend only. `/api/fundamentals` already returns `sector`
-   per ticker. Fetch after analysis runs, aggregate by sector weighted by portfolio weights,
-   display as horizontal bar chart on Dashboard. Preferred approach: call fundamentals
-   inside `App.jsx` after analysis completes, pass `sectorData` as prop to Dashboard.
-
-### After rebrand:
-- Rebrand to **Varense** — name, logo (`/public/favicon.ico`), `index.html` title,
-  sidebar logo, footer copy
-- Stress testing (2008/2020/2022 scenario shocks) — new tab or section in Risk Analysis
-- Portfolio backtesting engine — new tab
-- Bear/base/bull Monte Carlo scenarios — extend Monte Carlo tab
-- Treynor Ratio + Information Ratio — 2 lines in stats_engine, display in RiskAnalysis
-- CSV export
+- Rebuild the remaining tabs to DESIGN.md, then delete the alias block in `index.css`
 - Watchlists (Supabase table)
 - Volatility regime detection
 
 ### Deploy:
 - Frontend → **Vercel**
-- Backend → **Render**
+- Backend → **Render** (`ALLOWED_ORIGINS` lists the sites allowed to call it)
 - Redis → **Upstash**, wired via `REDIS_URL` (see `cache.py`)
-- Add rate limiting to `/api/analyse` before going public
 
 ---
 
 ## Known decisions / things NOT to change
 
-- Do NOT switch to Tailwind — all styling is inline on purpose for this codebase
+- Do NOT switch to Tailwind — styling is tokens and classes in `index.css` plus inline styles
 - Do NOT replace Recharts — it's already imported and working
 - Do NOT add Celery — asyncio is sufficient, Celery adds unnecessary complexity
 - Do NOT roll custom auth — Supabase handles it
