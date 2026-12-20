@@ -29,3 +29,42 @@ export function stackLabels(items, { left, right, gap = 8 }) {
     })
   return placed.sort((a, b) => a.i - b.i).map(({ i, ...rest }) => rest)
 }
+
+const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
+
+// Labels beside chart points (scatter markers). In the order given, each
+// label tries above, below, right and left of its point, then further above
+// and below, and takes the first spot that stays inside the bounds and
+// touches neither a label already placed nor any point's marker. If none is
+// free it takes the spot with the least overlap.
+// items: [{ x, y, width, height, r }] -> the same items with { lx, ly } (top-left).
+export function placePointLabels(items, { left, top, right, bottom, gap = 4 }) {
+  const markers = items.map(it => ({ x: it.x - it.r, y: it.y - it.r, w: it.r * 2, h: it.r * 2 }))
+  const placed = []
+  return items.map(it => {
+    const { x, y, width: w, height: h, r } = it
+    const spots = [
+      [x - w / 2, y - r - gap - h],
+      [x - w / 2, y + r + gap],
+      [x + r + gap, y - h / 2],
+      [x - r - gap - w, y - h / 2],
+    ]
+    for (let k = 1; k <= 3; k++) {
+      spots.push([x - w / 2, y - r - gap - h - k * (h + gap)])
+      spots.push([x - w / 2, y + r + gap + k * (h + gap)])
+    }
+    let best = null
+    for (const [sx, sy] of spots) {
+      const rect = {
+        x: Math.min(Math.max(sx, left), right - w),
+        y: Math.min(Math.max(sy, top), bottom - h),
+        w, h,
+      }
+      const hit = [...placed, ...markers].reduce((sum, o) => sum + overlap(rect, o), 0)
+      if (!best || hit < best.hit) best = { rect, hit }
+      if (hit === 0) break
+    }
+    placed.push(best.rect)
+    return { ...it, lx: best.rect.x, ly: best.rect.y }
+  })
+}
