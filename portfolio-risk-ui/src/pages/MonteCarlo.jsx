@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  LineChart, Line, XAxis, YAxis, Tooltip,
+  CartesianGrid, LineChart, Line, XAxis, YAxis, Tooltip,
   ResponsiveContainer, ReferenceLine, Customized,
 } from 'recharts'
 import MetricCard from '../components/MetricCard'
@@ -9,43 +9,25 @@ import InsightBox from '../components/InsightBox'
 import HeavyTierPending from '../components/HeavyTierPending'
 import MetricTooltip from '../components/MetricTooltip'
 import useOverlay from '../hooks/useOverlay'
-import { computeYDomain } from '../lib/chartDomain'
-
-const fmtD = v => `$${v.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
+import Segmented from '../components/Segmented'
+import { ChartTooltip, SquareMarker } from '../components/ChartParts'
+import { CollapseIcon, ExpandIcon } from '../components/Icons'
+import { CHART_MARGIN, CURSOR, GRID, SERIES, X_AXIS, Y_AXIS, ZERO_LINE, drawIn, moneyAxis } from '../lib/chartTheme'
+import { fmtInt, fmtMoney, fmtMoneyFull, fmtPct } from '../lib/format'
 
 const SCENARIOS = [
-  { key: 'bear', label: 'Bear', color: 'var(--signal-negative)', bg: 'rgba(var(--signal-negative-rgb),0.13)', sub: '−10%/yr headwind' },
-  { key: 'base', label: 'Base', color: 'var(--signal-positive)', bg: 'rgba(var(--signal-positive-rgb),0.13)', sub: 'historical drift' },
-  { key: 'bull', label: 'Bull', color: 'var(--accent-light)', bg: 'rgba(var(--accent-light-rgb),0.13)', sub: '+10%/yr tailwind' },
+  { value: 'bear', label: 'Bear', sub: '−10%/yr headwind' },
+  { value: 'base', label: 'Base', sub: 'historical drift' },
+  { value: 'bull', label: 'Bull', sub: '+10%/yr tailwind' },
 ]
 
 function ScenarioToggle({ scenario, onChange }) {
   return (
-    <div className="card" style={{ display: 'flex', gap: 8, padding: 8, flexShrink: 0 }}>
-      {SCENARIOS.map(s => {
-        const active = scenario === s.key
-        return (
-          <button
-            key={s.key}
-            onClick={() => onChange(s.key)}
-            style={{
-              flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
-              padding: '8px 0',
-              border: `1px solid ${active ? s.color : 'var(--line-hairline)'}`,
-              background: active ? s.bg : 'rgba(var(--text-primary-rgb),0.03)',
-              cursor: 'pointer', transition: 'all 0.15s',
-            }}
-          >
-            <span style={{
-              fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)',
-              fontFamily: 'var(--font-primary)', color: active ? s.color : 'var(--text-muted)',
-            }}>
-              {s.label}
-            </span>
-            <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>{s.sub}</span>
-          </button>
-        )
-      })}
+    <div style={{ flexShrink: 0 }}>
+      <Segmented label="Scenario" options={SCENARIOS} value={scenario} onChange={onChange} />
+      <div style={{ marginTop: 6, fontSize: 11, color: 'var(--text-3)' }}>
+        {SCENARIOS.find(s => s.value === scenario).label} case: {SCENARIOS.find(s => s.value === scenario).sub}
+      </div>
     </div>
   )
 }
@@ -74,7 +56,7 @@ function SimulatedPaths({ allPaths, xAxisMap, yAxisMap }) {
         const y = yScale(v)
         return `${i === 0 ? 'M' : 'L'}${x},${y}`
       }).join(' ')
-      return <path key={pi} d={d} stroke="rgba(var(--chart-sage-rgb),0.09)" strokeWidth="0.7" fill="none" />
+      return <path key={pi} d={d} stroke="rgb(246 241 234 / 0.06)" strokeWidth="0.7" fill="none" />
     })
 
   return <g>{paths}</g>
@@ -117,22 +99,8 @@ export default function MonteCarlo({ data, heavyError, heavyRateLimited, onRetry
     day: i, p5: p5[i], p50: val, p95: p95[i],
   }))
 
-  // This chart never had a Y-axis domain at all before (plain Recharts
-  // default at every width) — only applied now, in the fullscreen-expanded
-  // state, for the same reason Backtest's cumulative-return chart just
-  // gained one: three lines in a thin auto-scaled band in the middle of a
-  // much taller box is a real legibility problem the inline card never had
-  // to deal with. Prop omitted entirely (not a literal ['auto','auto'])
-  // when not expanded, so the inline chart — desktop or phone — stays on
-  // Recharts' true default, unchanged; see Comparison.jsx's mcYDomain
-  // comment for why an explicit 'auto' literal is a measurably different
-  // thing to pass instead.
-  const chartYDomain = isChartExpanded
-    ? computeYDomain(chartData, ['p5', 'p50', 'p95'])
-    : null
-
   const gain    = p50_final - portfolio_value
-  const gainPct = ((p50_final / portfolio_value) - 1) * 100
+  const gainPct = (p50_final / portfolio_value) - 1
   const tone    = prob_profit > 0.75 ? 'good' : prob_profit > 0.5 ? 'warning' : 'bad'
 
   // Built once here, referenced twice below (normal flex slot vs.
@@ -151,8 +119,8 @@ export default function MonteCarlo({ data, heavyError, heavyRateLimited, onRetry
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexShrink: 0, flexWrap: 'wrap', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>
-            {n_simulations.toLocaleString()} simulated futures - next 12 months
+          <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)' }}>
+            {fmtInt(n_simulations)} simulated futures, next 12 months
           </div>
           {/* Shown at every width now, not just compact viewport. Same
               control, reused from Dashboard/Backtest (.chart-expand-btn,
@@ -163,24 +131,22 @@ export default function MonteCarlo({ data, heavyError, heavyRateLimited, onRetry
             aria-label={isChartExpanded ? 'Collapse chart' : 'Expand chart to full screen'}
             title={isChartExpanded ? 'Collapse' : 'Expand'}
           >
-            {isChartExpanded ? '✕' : '⤢'}
+            {isChartExpanded ? <CollapseIcon size={12} /> : <ExpandIcon size={12} />}
           </button>
         </div>
-        <div style={{ display: 'flex', gap: 14, fontSize: 10, flexWrap: 'wrap' }}>
+        <div className="legend">
           {[
-            { color: 'var(--signal-negative)', label: `Bad (5th) - ${fmtD(p5_final)}`, dash: true },
-            { color: 'var(--signal-positive)', label: `Median - ${fmtD(p50_final)}`, dash: false },
-            { color: 'var(--accent-light)', label: `Good (95th) - ${fmtD(p95_final)}`, dash: true },
+            { color: 'var(--loss)', label: 'Bad (5th)', value: p5_final, dash: true },
+            { color: 'var(--text-1)', label: 'Median', value: p50_final },
+            { color: 'var(--caution)', label: 'Good (95th)', value: p95_final, dash: true },
           ].map(l => (
-            <span key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--text-muted)' }}>
-              <svg width="20" height="2" style={{ flexShrink: 0 }}>
-                <line x1="0" y1="1" x2="20" y2="1" stroke={l.color} strokeWidth="2" strokeDasharray={l.dash ? '4 3' : 'none'} />
-              </svg>
-              {l.label}
+            <span key={l.label} className="legend-item">
+              <span className="legend-line" data-dash={l.dash ? '' : undefined} style={{ color: l.color }} />
+              {l.label} <span className="num" title={fmtMoneyFull(l.value)}>{fmtMoney(l.value)}</span>
             </span>
           ))}
-          <span style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--text-muted)' }}>
-            <div style={{ width: 16, height: 1.5, background: 'rgba(var(--chart-sage-rgb),0.2)' }} />
+          <span className="legend-item">
+            <span className="legend-line" style={{ color: 'rgb(246 241 234 / 0.2)' }} />
             Simulated paths
           </span>
         </div>
@@ -189,31 +155,21 @@ export default function MonteCarlo({ data, heavyError, heavyRateLimited, onRetry
       {/* Chart */}
       <div style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={chartData} margin={{ top: 8, right: 8, bottom: 6, left: 8 }}>
+          <LineChart data={chartData} margin={{ ...CHART_MARGIN, bottom: 6 }}>
+            <CartesianGrid {...GRID} />
             <XAxis
+              {...X_AXIS}
               dataKey="day"
               height={42}
-              tick={{ fill: 'var(--text-muted)', fontSize: 10 }}
-              tickLine={false} axisLine={false}
-              label={{ value: 'Trading days (252 = 1 year)', position: 'insideBottom', offset: 4, fill: 'var(--text-muted)', fontSize: 10 }}
+              label={{ value: 'Trading days (252 = 1 year)', position: 'insideBottom', offset: 4, fill: 'var(--text-3)', fontSize: 10 }}
             />
-            <YAxis
-              {...(chartYDomain ? { domain: chartYDomain } : {})}
-              tickFormatter={v => `$${(v / 1000).toFixed(0)}k`}
-              tick={{ fill: 'var(--text-muted)', fontSize: 10 }}
-              tickLine={false} axisLine={false}
-              width={48}
-            />
-            <Tooltip
-              formatter={(v, n) => [fmtD(v), n === 'p5' ? 'Bad scenario' : n === 'p50' ? 'Median' : 'Good scenario']}
-              labelFormatter={l => `Day ${l}`}
-              contentStyle={{ background: 'var(--surface-elevated)', border: 'var(--border-emphasis)', fontSize: 11 }}
-            />
-            <ReferenceLine y={portfolio_value} stroke="rgba(var(--text-primary-rgb),0.1)" strokeDasharray="4 4"
-              label={{ value: 'Start', fill: 'var(--text-muted)', fontSize: 9, position: 'right' }} />
-            <Line type="monotone" dataKey="p5" stroke="var(--signal-negative)" strokeWidth={1.5} dot={false} strokeDasharray="5 4" />
-            <Line type="monotone" dataKey="p50" stroke="var(--signal-positive)" strokeWidth={2} dot={false} />
-            <Line type="monotone" dataKey="p95" stroke="var(--accent-light)" strokeWidth={1.5} dot={false} strokeDasharray="5 4" />
+            <YAxis {...Y_AXIS} {...moneyAxis(chartData, ['p5', 'p50', 'p95'])} width={54} />
+            <Tooltip isAnimationActive={false} cursor={CURSOR} content={({ label, ...p }) => <ChartTooltip {...p} label={`Day ${label}`} format={fmtMoneyFull} />} />
+            <ReferenceLine {...ZERO_LINE} y={portfolio_value}
+              label={{ value: 'Start', fill: 'var(--text-3)', fontSize: 10, position: 'insideBottomLeft' }} />
+            <Line {...SERIES.loss} strokeDasharray="5 4" {...drawIn()} dataKey="p5" name="Bad scenario" activeDot={<SquareMarker />} />
+            <Line {...SERIES.caution} strokeDasharray="5 4" {...drawIn()} dataKey="p95" name="Good scenario" activeDot={<SquareMarker />} />
+            <Line {...SERIES.portfolio} {...drawIn()} dataKey="p50" name="Median" activeDot={<SquareMarker />} />
             {all_paths && (
               <Customized component={<SimulatedPaths allPaths={all_paths} />} />
             )}
@@ -229,7 +185,7 @@ export default function MonteCarlo({ data, heavyError, heavyRateLimited, onRetry
         tone={tone}
         compact
         priority="secondary"
-        text={`Based on ${n_simulations.toLocaleString()} simulations, <strong>${Math.round(prob_profit * 100)}%</strong> of futures end the year profitable. The median outcome is <strong>${fmtD(p50_final)}</strong> - a ${gainPct > 0 ? 'gain' : 'loss'} of <strong>${fmtD(Math.abs(gain))}</strong>. Good year: <strong>${fmtD(p95_final)}</strong>. Bad year: <strong>${fmtD(p5_final)}</strong>. ${prob_loss_10pct > 0.2 ? `Note: <strong>${Math.round(prob_loss_10pct * 100)}% chance of losing 10%+</strong> - ensure you can hold through that.` : 'Past performance does not guarantee future results.'}`}
+        text={`Based on ${fmtInt(n_simulations)} simulations, <strong>${fmtPct(prob_profit, { digits: 0 })}</strong> of futures end the year profitable. The median outcome is <strong>${fmtMoneyFull(p50_final)}</strong>, a ${gainPct > 0 ? 'gain' : 'loss'} of <strong>${fmtMoneyFull(Math.abs(gain))}</strong>. Good year: <strong>${fmtMoneyFull(p95_final)}</strong>. Bad year: <strong>${fmtMoneyFull(p5_final)}</strong>. ${prob_loss_10pct > 0.2 ? `Note: <strong>${fmtPct(prob_loss_10pct, { digits: 0 })} chance of losing 10%+</strong>. Ensure you can hold through that.` : 'Past performance does not guarantee future results.'}`}
       />
     </div>
   )
@@ -252,10 +208,10 @@ export default function MonteCarlo({ data, heavyError, heavyRateLimited, onRetry
       {/* Metrics row — flex-wrap, not grid repeat(4,1fr): see
           .montecarlo-metrics-row's own comment in index.css. */}
       <div className="montecarlo-metrics-row" style={{ display:'flex', flexWrap:'wrap', gap:10, flexShrink:0 }}>
-        <MetricCard small label={<MetricTooltip metricKey="starting_value">Starting value</MetricTooltip>}      value={fmtD(portfolio_value)} tone="neutral" />
-        <MetricCard small label={<MetricTooltip metricKey="median_outcome">Median outcome</MetricTooltip>}      value={fmtD(p50_final)} sub={`${gainPct > 0 ? '+' : ''}${gainPct.toFixed(1)}%`} tone={gain > 0 ? 'good' : 'bad'} />
-        <MetricCard small label={<MetricTooltip metricKey="chance_of_profit">Chance of profit</MetricTooltip>}    value={`${Math.round(prob_profit * 100)}%`} tone={prob_profit > 0.6 ? 'good' : 'warning'} sub={`${n_simulations.toLocaleString()} simulations`} />
-        <MetricCard small label={<MetricTooltip metricKey="chance_of_loss">Chance of 10% Loss</MetricTooltip>} value={`${Math.round(prob_loss_10pct * 100)}%`} tone={prob_loss_10pct < 0.1 ? 'good' : prob_loss_10pct < 0.25 ? 'warning' : 'bad'} />
+        <MetricCard small label={<MetricTooltip metricKey="starting_value">Starting value</MetricTooltip>}      value={fmtMoney(portfolio_value)} title={fmtMoneyFull(portfolio_value)} tone="neutral" />
+        <MetricCard small label={<MetricTooltip metricKey="median_outcome">Median outcome</MetricTooltip>}      value={fmtMoney(p50_final)} title={fmtMoneyFull(p50_final)} sub={fmtPct(gainPct, { signed: true })} tone={gain > 0 ? 'good' : 'bad'} />
+        <MetricCard small label={<MetricTooltip metricKey="chance_of_profit">Chance of profit</MetricTooltip>}    value={fmtPct(prob_profit, { digits: 0 })} tone={prob_profit > 0.6 ? 'good' : 'warning'} sub={`${fmtInt(n_simulations)} simulations`} />
+        <MetricCard small label={<MetricTooltip metricKey="chance_of_loss">Chance of 10% Loss</MetricTooltip>} value={fmtPct(prob_loss_10pct, { digits: 0 })} tone={prob_loss_10pct < 0.1 ? 'good' : prob_loss_10pct < 0.25 ? 'warning' : 'bad'} />
       </div>
 
       {/* Chart — built once above (chartCardEl), rendered either in its

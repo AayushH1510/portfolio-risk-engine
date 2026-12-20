@@ -1,41 +1,22 @@
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine,
+  CartesianGrid, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine,
 } from 'recharts'
 import HeavyTierPending from '../components/HeavyTierPending'
 import InsightBox from '../components/InsightBox'
 import useOverlay from '../hooks/useOverlay'
 import { getBenchmarkLabel, getBenchmarkPhrase } from '../lib/benchmarks'
-import { computeYDomain } from '../lib/chartDomain'
-
-const fmtPct = v => `${(v * 100).toFixed(1)}%`
-
-const CHART_STYLE = { background: 'transparent', fontSize: 11, fontFamily: 'var(--font-mono)' }
-const AXIS_STYLE  = { fill: 'var(--text-muted)', fontSize: 10 }
+import { ChartTooltip, SquareMarker } from '../components/ChartParts'
+import { CollapseIcon, ExpandIcon } from '../components/Icons'
+import { CHART_MARGIN, CURSOR, GRID, SERIES, X_AXIS, Y_AXIS, ZERO_LINE, dateTickFor, drawIn, pctAxis } from '../lib/chartTheme'
+import { fmtDate, fmtPct, fmtRatio } from '../lib/format'
 
 const getStrategies = benchmarkLabel => [
-  { key: 'your_portfolio', label: 'Your Portfolio', color: 'var(--signal-positive)', dash: false },
-  { key: 'equal_weight',   label: 'Equal Weight',   color: 'var(--signal-caution)', dash: true  },
-  { key: 'sp500',          label: benchmarkLabel,   color: 'var(--text-muted)', dash: true  },
+  { key: 'your_portfolio', label: 'Your Portfolio', color: 'var(--text-1)', series: SERIES.portfolio },
+  { key: 'equal_weight',   label: 'Equal Weight',   color: 'var(--caution)', series: SERIES.caution },
+  { key: 'sp500',          label: benchmarkLabel,   color: 'var(--text-4)', series: SERIES.benchmark },
 ]
-
-function CustomTooltip({ active, payload, label }) {
-  if (!active || !payload?.length) return null
-  return (
-    <div style={{
-      background: 'var(--surface-elevated)', border: 'var(--border-default)',
-      padding: '8px 12px', fontSize: 11,
-    }}>
-      <div style={{ color: 'var(--text-muted)', marginBottom: 4 }}>{label}</div>
-      {payload.map((p, i) => (
-        <div key={i} style={{ color: p.color, fontWeight: 600 }}>
-          {p.name}: {fmtPct(p.value)}
-        </div>
-      ))}
-    </div>
-  )
-}
 
 function Row({ label, value, tone }) {
   const color = { good: 'var(--signal-positive)', warning: 'var(--signal-caution)', bad: 'var(--signal-negative)' }[tone] || 'var(--text-primary)'
@@ -54,7 +35,7 @@ function StrategyCard({ label, color, sub, stats, borderTone }) {
   return (
     <div className="card" style={{ padding: '14px 16px', borderTop: `2px solid ${borderColor}`, display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div>
-        <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>
+        <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)' }}>
           {label}
         </div>
         {sub && (
@@ -62,7 +43,7 @@ function StrategyCard({ label, color, sub, stats, borderTone }) {
         )}
       </div>
       <Row label="Annualised return" value={fmtPct(annualised_return)} tone={annualised_return >= 0 ? 'good' : 'bad'} />
-      <Row label="Sharpe ratio"      value={sharpe_ratio.toFixed(2)}   tone={sharpe_ratio > 1 ? 'good' : sharpe_ratio > 0 ? 'warning' : 'bad'} />
+      <Row label="Sharpe ratio"      value={fmtRatio(sharpe_ratio)}   tone={sharpe_ratio > 1 ? 'good' : sharpe_ratio > 0 ? 'warning' : 'bad'} />
       <Row label="Max drawdown"      value={fmtPct(max_drawdown)}      tone={Math.abs(max_drawdown) < 0.2 ? 'good' : Math.abs(max_drawdown) < 0.35 ? 'warning' : 'bad'} />
     </div>
   )
@@ -73,7 +54,7 @@ function ReturnsTable({ backtest, strategies }) {
 
   return (
     <div className="card" style={{ padding: '14px 16px' }}>
-      <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)', marginBottom: 12 }}>
+      <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)', marginBottom: 12 }}>
         Year-by-year returns
       </div>
       {/* overflowX:'auto' already made this reachable at any width — the
@@ -102,7 +83,7 @@ function ReturnsTable({ backtest, strategies }) {
                 Year
               </th>
               {strategies.map(s => (
-                <th key={s.key} style={{ textAlign: 'right', fontSize: 10, fontWeight: 700, color: s.color, padding: '4px 10px 8px', borderBottom: 'var(--border-default)' }}>
+                <th key={s.key} style={{ textAlign: 'right', fontSize: 10, fontWeight: 500, color: 'var(--text-2)', padding: '4px 10px 8px', borderBottom: 'var(--border-default)' }}>
                   {s.label}
                 </th>
               ))}
@@ -120,7 +101,7 @@ function ReturnsTable({ backtest, strategies }) {
                     <td key={s.key} style={{
                       textAlign: 'right', fontSize: 12, fontWeight: 600, padding: '7px 10px',
                       borderBottom: '1px solid rgba(var(--text-primary-rgb),0.04)',
-                      color: v >= 0 ? 'var(--signal-positive)' : 'var(--signal-negative)',
+                      color: v >= 0 ? 'var(--text-1)' : 'var(--signal-negative)',
                     }}>
                       {fmtPct(v)}
                     </td>
@@ -188,19 +169,6 @@ export default function Backtest({ data, tickers, heavyError, heavyRateLimited, 
     sp500:          backtest.sp500.cumulative_returns.values[i],
   }))
 
-  // This chart never had a Y-axis domain at all before (plain Recharts
-  // default at every width) — only applied now, in the fullscreen-expanded
-  // state, where three lines sitting in a thin auto-scaled band in the
-  // middle of a much taller box is a real legibility problem the inline
-  // card's own ~65-ish px plot height never had. Prop omitted entirely
-  // (not a literal ['auto','auto']) when not expanded, so the inline chart
-  // — desktop or phone — stays on Recharts' true default, unchanged; see
-  // Comparison.jsx's mcYDomain comment for why an explicit 'auto' literal
-  // is a measurably different (and wrong here) thing to pass instead.
-  const chartYDomain = isChartExpanded
-    ? computeYDomain(chartData, strategies.map(s => s.key))
-    : null
-
   // Built once here, referenced twice below (normal flex slot vs.
   // portalled fullscreen) — see the render call's own comment for why a
   // portal is required, not just a CSS class swap in place.
@@ -221,8 +189,8 @@ export default function Backtest({ data, tickers, heavyError, heavyRateLimited, 
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexShrink: 0, flexWrap: 'wrap', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>
-            Cumulative return - {backtest.period.start} to {backtest.period.end}
+          <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)' }}>
+            Cumulative return, {fmtDate(backtest.period.start)} to {fmtDate(backtest.period.end)}
           </div>
           {/* Shown at every width now, not just compact viewport. Same
               control, same 44x44 ::before tap target, as Dashboard's growth
@@ -234,7 +202,7 @@ export default function Backtest({ data, tickers, heavyError, heavyRateLimited, 
             aria-label={isChartExpanded ? 'Collapse chart' : 'Expand chart to full screen'}
             title={isChartExpanded ? 'Collapse' : 'Expand'}
           >
-            {isChartExpanded ? '✕' : '⤢'}
+            {isChartExpanded ? <CollapseIcon size={12} /> : <ExpandIcon size={12} />}
           </button>
         </div>
         {/* flexWrap — same as Dashboard's identical growth-chart legend row
@@ -243,12 +211,10 @@ export default function Backtest({ data, tickers, heavyError, heavyRateLimited, 
             small (~37px) contained-vertical-only overflow at 320px from the
             three-item legend not fitting one line and having no wrap
             behaviour to fall back on. */}
-        <div style={{ display: 'flex', gap: 14, fontSize: 10, flexWrap: 'wrap' }}>
+        <div className="legend">
           {strategies.map(s => (
-            <span key={s.key} style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--text-muted)' }}>
-              <svg width="20" height="2" style={{ flexShrink: 0 }}>
-                <line x1="0" y1="1" x2="20" y2="1" stroke={s.color} strokeWidth="2" strokeDasharray={s.dash ? '4 3' : 'none'} />
-              </svg>
+            <span key={s.key} className="legend-item">
+              <span className="legend-line" data-dash={s.series.strokeDasharray ? '' : undefined} style={{ color: s.color }} />
               {s.label}
             </span>
           ))}
@@ -259,22 +225,14 @@ export default function Backtest({ data, tickers, heavyError, heavyRateLimited, 
           (see RESPONSIVE_AUDIT.md); this tab's chart didn't have it yet. */}
       <div style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={chartData} style={CHART_STYLE} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-            <XAxis dataKey="date" tick={AXIS_STYLE} tickLine={false} axisLine={false} interval="preserveStartEnd" />
-            <YAxis {...(chartYDomain ? { domain: chartYDomain } : {})} tickFormatter={v => `${(v * 100).toFixed(0)}%`} tick={AXIS_STYLE} tickLine={false} axisLine={false} width={48} />
-            <ReferenceLine y={0} stroke="rgba(var(--text-primary-rgb),0.1)" strokeDasharray="4 4" />
-            <Tooltip content={<CustomTooltip />} />
-            {strategies.map(s => (
-              <Line
-                key={s.key}
-                type="monotone"
-                dataKey={s.key}
-                name={s.label}
-                stroke={s.color}
-                strokeWidth={s.key === 'your_portfolio' ? 2 : 1.5}
-                strokeDasharray={s.dash ? '5 4' : undefined}
-                dot={false}
-              />
+          <LineChart data={chartData} margin={CHART_MARGIN}>
+            <CartesianGrid {...GRID} />
+            <XAxis {...X_AXIS} dataKey="date" tickFormatter={dateTickFor(chartData)} />
+            <YAxis {...Y_AXIS} {...pctAxis(chartData, strategies.map(s => s.key))} />
+            <ReferenceLine {...ZERO_LINE} />
+            <Tooltip isAnimationActive={false} cursor={CURSOR} content={({ label, ...p }) => <ChartTooltip {...p} label={fmtDate(label)} />} />
+            {[...strategies].reverse().map(s => (
+              <Line key={s.key} {...s.series} {...drawIn()} dataKey={s.key} name={s.label} activeDot={<SquareMarker />} />
             ))}
           </LineChart>
         </ResponsiveContainer>
@@ -308,12 +266,12 @@ export default function Backtest({ data, tickers, heavyError, heavyRateLimited, 
         <StrategyCard
           label="Your Portfolio"
           sub={tickers?.join(', ')}
-          color="var(--signal-positive)"
+          color="var(--text-1)"
           stats={backtest.your_portfolio}
           borderTone={yourBorderTone}
         />
-        <StrategyCard label="Equal Weight" color="var(--signal-caution)" stats={backtest.equal_weight} />
-        <StrategyCard label={strategies[2].label} color="var(--text-muted)" stats={backtest.sp500} />
+        <StrategyCard label="Equal Weight" color="var(--caution)" stats={backtest.equal_weight} />
+        <StrategyCard label={strategies[2].label} color="var(--text-4)" stats={backtest.sp500} />
       </div>
 
       {/* Cumulative return chart — built once, rendered either in its normal

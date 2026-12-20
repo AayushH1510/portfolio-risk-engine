@@ -1,49 +1,39 @@
 import {
-  LineChart, Line, AreaChart, Area,
+  LineChart, Line,
   XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine,
 } from 'recharts'
-import { useState } from 'react'
 import ReturnHistogram from '../components/ReturnHistogram'
 import StressTest from '../components/StressTest'
 import MetricTooltip from '../components/MetricTooltip'
 import InsightBox from '../components/InsightBox'
+import TickerLink from '../components/TickerLink'
+import { ChartTooltip, SquareMarker } from '../components/ChartParts'
 import useCompactViewport from '../hooks/useCompactViewport'
+import { CURSOR, SERIES, ZERO_LINE, drawIn } from '../lib/chartTheme'
+import { EMPTY, fmtDate, fmtMoney, fmtPct, fmtRatio, isNum } from '../lib/format'
 
-const fmt  = v => `${(v * 100).toFixed(2)}%`
-const fmtS = v => `${(v * 100).toFixed(1)}%`
-
-const AXIS = { fill: 'var(--text-muted)', fontSize: 10, fontFamily: 'var(--font-mono)' }
-const TIP  = {
-  background: 'var(--surface-elevated)', border: 'var(--border-emphasis)',
-  fontSize: 11, padding: '6px 10px',
-}
+const dollars = (v, unit) => (isNum(v) ? `${fmtMoney(Math.abs(v))} ${unit}` : EMPTY)
+const fmt2 = v => fmtPct(v, { digits: 2 })
 
 // overflow:'hidden' — containment backstop for Recharts' tooltip-position
 // clamp, which isn't an absolute safety net (it floors against
 // ResponsiveContainer's last-*committed* measured width, not a live DOM
 // read); same fix, same reasoning as Dashboard.jsx's chart wrappers and
 // Comparison.jsx's growth/Monte-Carlo wrappers.
-function MiniChart({ data, dataKey, color, filled, refVal }) {
+function MiniChart({ data, dataKey, name, series, refVal, format }) {
+  if (data.length < 2) {
+    return <div style={{ minHeight: 72, display: 'flex', alignItems: 'center', fontSize: 11, color: 'var(--text-3)' }}>The period is shorter than the rolling window, so there is nothing to plot.</div>
+  }
   return (
     <div style={{ overflow: 'hidden' }}>
       <ResponsiveContainer width="100%" height={72}>
-        {filled ? (
-          <AreaChart data={data} margin={{ top: 4, right: 2, bottom: 0, left: 2 }}>
-            <XAxis dataKey="date" hide />
-            <YAxis hide />
-            {refVal != null && <ReferenceLine y={refVal} stroke="rgba(var(--text-primary-rgb),0.1)" strokeDasharray="3 3" />}
-            <Tooltip formatter={v => fmtS(v)} contentStyle={TIP} itemStyle={{ color }} />
-            <Area type="monotone" dataKey={dataKey} stroke={color} strokeWidth={1.5} fill={color} fillOpacity={0.08} dot={false} />
-          </AreaChart>
-        ) : (
-          <LineChart data={data} margin={{ top: 4, right: 2, bottom: 0, left: 2 }}>
-            <XAxis dataKey="date" hide />
-            <YAxis hide />
-            {refVal != null && <ReferenceLine y={refVal} stroke="rgba(var(--text-primary-rgb),0.1)" strokeDasharray="3 3" />}
-            <Tooltip formatter={v => v?.toFixed(2)} contentStyle={TIP} itemStyle={{ color }} />
-            <Line type="monotone" dataKey={dataKey} stroke={color} strokeWidth={1.5} dot={false} />
-          </LineChart>
-        )}
+        <LineChart data={data} margin={{ top: 4, right: 2, bottom: 4, left: 2 }}>
+          <XAxis dataKey="date" hide />
+          <YAxis hide domain={['auto', 'auto']} />
+          {isNum(refVal) && <ReferenceLine {...ZERO_LINE} y={refVal} />}
+          <Tooltip isAnimationActive={false} cursor={CURSOR} content={({ label, ...p }) => <ChartTooltip {...p} label={fmtDate(label)} format={format} />} />
+          <Line {...series} {...drawIn()} dataKey={dataKey} name={name} activeDot={<SquareMarker />} />
+        </LineChart>
       </ResponsiveContainer>
     </div>
   )
@@ -53,18 +43,18 @@ function MetricPill({ label, value, color, sub }) {
   return (
     <div style={{
       display: 'flex', flexDirection: 'column', gap: 3,
-      padding: '10px 14px',
+      padding: '10px 14px', borderRadius: 12,
       background: 'var(--surface-elevated)',
       border: 'var(--border-faint)',
     }}>
-      <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>
+      <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)' }}>
         {label}
       </div>
       <div style={{ fontSize: 15, fontWeight: 700, fontFamily: 'var(--font-mono)', color: color || 'var(--text-primary)' }}>
         {value}
       </div>
       {sub && (
-        <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{sub}</div>
+        <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{sub}</div>
       )}
     </div>
   )
@@ -93,10 +83,10 @@ function CorrLegend() {
       {[
         ['≥ 0.8 High',  'rgba(var(--signal-negative-rgb),0.3)'],
         ['0.5–0.8 Med', 'rgba(var(--signal-caution-rgb),0.3)'],
-        ['< 0.2 Low',   'rgba(var(--signal-positive-rgb),0.25)'],
+        ['< 0.2 Low',   'rgba(var(--text-primary-rgb),0.03)'],
       ].map(([l, c]) => (
         <span key={l} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-          <div style={{ width: 8, height: 8, background: c }}/>
+          <div style={{ width: 8, height: 8, background: c, border: '1px solid var(--line-2)' }}/>
           {l}
         </span>
       ))}
@@ -104,49 +94,17 @@ function CorrLegend() {
   )
 }
 
-// Clickable ticker symbol for the correlation matrix's row/column headers —
-// opens the Stock Drawer. Same pattern as Sidebar's TickerLabel and
-// Valuation's TickerLink, but without the hover arrow: at n>=5 tickers the
-// header cells run as small as 9px and there's no room for it. The matrix
-// cells themselves have no click handler of their own, so there's nothing
-// for stopPropagation to guard against here, but it's kept for consistency.
-function CorrTickerLink({ ticker, fontSize, onClick }) {
-  const [hovered, setHovered] = useState(false)
-  return (
-    <span
-      onClick={e => { e.stopPropagation(); onClick?.(ticker) }}
-      title="Click to view stock details"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        fontSize, fontWeight: 700, fontFamily: 'var(--font-mono)',
-        color: hovered ? 'var(--signal-positive)' : 'var(--text-muted)',
-        cursor: 'pointer',
-        paddingBottom: 1,
-        borderBottom: hovered
-          ? '1.5px solid var(--signal-positive)'
-          : '1.5px dashed rgba(var(--signal-positive-rgb),0.4)',
-        transition: 'color 0.15s, border-color 0.15s',
-        userSelect: 'none',
-      }}
-    >
-      {ticker}
-    </span>
-  )
-}
-
 function CorrMatrix({ corr, onTickerClick }) {
   const n = corr.tickers.length
   const cellPad  = n >= 5 ? '5px 3px' : n >= 4 ? '7px 4px' : '9px 6px'
-  const cellFont = n >= 5 ? 9         : n >= 4 ? 10        : 11
-  const headFont = n >= 5 ? 9         : 10
+  const cellFont = n >= 4 ? 10 : 11
   const rowWidth = n >= 5 ? 32        : n >= 4 ? 38        : 44
 
   const cellColor = v => {
-    if (v >= 0.8) return { bg: 'rgba(var(--signal-negative-rgb),0.25)',   text: 'var(--signal-negative)' }
-    if (v >= 0.5) return { bg: 'rgba(var(--signal-caution-rgb),0.2)',   text: 'var(--signal-caution)' }
-    if (v >= 0.2) return { bg: 'rgba(var(--text-primary-rgb),0.06)', text: 'rgba(var(--text-primary-rgb),0.7)' }
-    return            { bg: 'rgba(var(--signal-positive-rgb),0.15)',  text: 'var(--signal-positive)' }
+    if (v >= 0.8) return { bg: 'rgba(var(--signal-negative-rgb),0.25)',   text: 'var(--text-1)' }
+    if (v >= 0.5) return { bg: 'rgba(var(--signal-caution-rgb),0.2)',   text: 'var(--text-1)' }
+    if (v >= 0.2) return { bg: 'rgba(var(--text-primary-rgb),0.10)', text: 'var(--text-1)' }
+    return            { bg: 'rgba(var(--text-primary-rgb),0.03)', text: 'var(--text-2)' }
   }
 
   return (
@@ -157,7 +115,7 @@ function CorrMatrix({ corr, onTickerClick }) {
             <th style={{ width: rowWidth }}/>
             {corr.tickers.map(t => (
               <th key={t} style={{ padding: '0 2px 6px', textAlign: 'center' }}>
-                <CorrTickerLink ticker={t} fontSize={headFont} onClick={onTickerClick} />
+                <TickerLink ticker={t} onClick={onTickerClick} />
               </th>
             ))}
           </tr>
@@ -166,17 +124,17 @@ function CorrMatrix({ corr, onTickerClick }) {
           {corr.tickers.map((row, ri) => (
             <tr key={row}>
               <td style={{ paddingRight: 6, textAlign: 'right' }}>
-                <CorrTickerLink ticker={row} fontSize={headFont} onClick={onTickerClick} />
+                <TickerLink ticker={row} onClick={onTickerClick} />
               </td>
               {corr.values[ri].map((val, ci) => {
                 const { bg, text } = cellColor(Math.abs(val))
                 return (
                   <td key={ci} style={{
                     textAlign: 'center', fontSize: cellFont, fontFamily: 'var(--font-mono)',
-                    fontWeight: 700, padding: cellPad,
+                    fontWeight: 500, padding: cellPad, borderRadius: 4,
                     background: bg, color: text,
                   }}>
-                    {val.toFixed(2)}
+                    {fmtRatio(val)}
                   </td>
                 )
               })}
@@ -214,11 +172,12 @@ export default function RiskAnalysis({ data, tickers, weights, portfolioValue, o
     portfolio_returns, treynor_ratio: treynor, information_ratio: infoRatio,
   } = data
 
-  const rvData = rv.dates.map((d, i) => ({ date: d.slice(5), vol: rv.values[i] }))
-  const rsData = rs.dates.map((d, i) => ({ date: d.slice(5), sharpe: rs.values[i] }))
+  const rvData = rv.dates.map((d, i) => ({ date: d, vol: rv.values[i] }))
+  const rsData = rs.dates.map((d, i) => ({ date: d, sharpe: rs.values[i] }))
 
   const recentVol      = rv.values[rv.values.length - 1]
   const recentSharpe   = rs.values[rs.values.length - 1]
+  const hasRolling     = isNum(recentVol) && isNum(recentSharpe)
   const riskRising     = recentVol > vol
   const sharpeImproving = recentSharpe > sharpe
 
@@ -250,30 +209,30 @@ export default function RiskAnalysis({ data, tickers, weights, portfolioValue, o
         <div className="card" style={{ padding: '14px 16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
             <div>
-              <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)', marginBottom: 4 }}>
+              <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)', marginBottom: 4 }}>
                 <MetricTooltip metricKey="rolling_volatility">Rolling volatility</MetricTooltip>
               </div>
-              <div style={{ fontSize: 20, fontWeight: 700, fontFamily: 'var(--font-mono)', color: riskRising ? 'var(--signal-caution)' : 'var(--signal-positive)' }}>
-                {fmtS(recentVol)}
+              <div style={{ fontSize: 20, fontWeight: 700, fontFamily: 'var(--font-mono)', color: riskRising ? 'var(--caution)' : 'var(--text-1)' }}>
+                {fmtPct(recentVol)}
               </div>
             </div>
-            <div style={{
-              fontSize: 10, fontWeight: 600, padding: '3px 8px',
+            {hasRolling && <div style={{
+              fontSize: 10, fontWeight: 500, padding: '3px 8px', borderRadius: 6,
               background: riskRising ? 'rgba(var(--signal-caution-rgb),0.12)' : 'rgba(var(--signal-positive-rgb),0.12)',
               color: riskRising ? 'var(--signal-caution)' : 'var(--signal-positive)',
               border: `1px solid ${riskRising ? 'rgba(var(--signal-caution-rgb),0.3)' : 'rgba(var(--signal-positive-rgb),0.3)'}`,
               marginTop: 2,
             }}>
               {riskRising ? '↑ Rising' : '↓ Falling'}
-            </div>
+            </div>}
           </div>
-          <MiniChart data={rvData} dataKey="vol" color="var(--signal-caution)" filled refVal={vol} />
+          <MiniChart data={rvData} dataKey="vol" name="Volatility" series={SERIES.caution} refVal={vol} format={fmtPct} />
           <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 6 }}>
-            Avg <span style={{ color: 'var(--text-secondary)', fontWeight: 600, fontFamily: 'var(--font-mono)' }}>{fmtS(vol)}</span>
-            <span style={{ marginLeft: 8, opacity: 0.5 }}>dashed line = long-run average</span>
+            Avg <span style={{ color: 'var(--text-secondary)', fontWeight: 600, fontFamily: 'var(--font-mono)' }}>{fmtPct(vol)}</span>
+            <span style={{ marginLeft: 8 }}>dashed line = long-run average</span>
           </div>
           <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.5 }}>
-            {riskRising
+            {!hasRolling ? null : riskRising
               ? 'Volatility is currently above its long-run average, meaning risk has been rising and returns have felt less stable recently.'
               : 'Volatility is currently below its long-run average, meaning risk has been easing and returns have felt more stable recently.'}
           </div>
@@ -282,30 +241,30 @@ export default function RiskAnalysis({ data, tickers, weights, portfolioValue, o
         <div className="card" style={{ padding: '14px 16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
             <div>
-              <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)', marginBottom: 4 }}>
+              <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)', marginBottom: 4 }}>
                 <MetricTooltip metricKey="rolling_sharpe">Rolling Sharpe</MetricTooltip>
               </div>
-              <div style={{ fontSize: 20, fontWeight: 700, fontFamily: 'var(--font-mono)', color: recentSharpe > 1 ? 'var(--signal-positive)' : recentSharpe > 0 ? 'var(--signal-caution)' : 'var(--signal-negative)' }}>
-                {recentSharpe.toFixed(2)}
+              <div style={{ fontSize: 20, fontWeight: 700, fontFamily: 'var(--font-mono)', color: recentSharpe < 0 ? 'var(--loss)' : recentSharpe <= 1 ? 'var(--caution)' : 'var(--text-1)' }}>
+                {fmtRatio(recentSharpe)}
               </div>
             </div>
-            <div style={{
-              fontSize: 10, fontWeight: 600, padding: '3px 8px',
+            {hasRolling && <div style={{
+              fontSize: 10, fontWeight: 500, padding: '3px 8px', borderRadius: 6,
               background: sharpeImproving ? 'rgba(var(--signal-positive-rgb),0.12)' : 'rgba(var(--signal-caution-rgb),0.12)',
               color: sharpeImproving ? 'var(--signal-positive)' : 'var(--signal-caution)',
               border: `1px solid ${sharpeImproving ? 'rgba(var(--signal-positive-rgb),0.3)' : 'rgba(var(--signal-caution-rgb),0.3)'}`,
               marginTop: 2,
             }}>
               {sharpeImproving ? '↑ Improving' : '↓ Weakening'}
-            </div>
+            </div>}
           </div>
-          <MiniChart data={rsData} dataKey="sharpe" color="var(--signal-positive)" filled={false} refVal={sharpe} />
+          <MiniChart data={rsData} dataKey="sharpe" name="Sharpe" series={SERIES.portfolio} refVal={sharpe} format={fmtRatio} />
           <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 6 }}>
-            Avg <span style={{ color: 'var(--text-secondary)', fontWeight: 600, fontFamily: 'var(--font-mono)' }}>{sharpe.toFixed(2)}</span>
-            <span style={{ marginLeft: 8, opacity: 0.5 }}>above 1.0 is strong</span>
+            Avg <span style={{ color: 'var(--text-secondary)', fontWeight: 600, fontFamily: 'var(--font-mono)' }}>{fmtRatio(sharpe)}</span>
+            <span style={{ marginLeft: 8 }}>above 1.0 is strong</span>
           </div>
           <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.5 }}>
-            {sharpeImproving
+            {!hasRolling ? null : sharpeImproving
               ? "Your risk-adjusted returns have been improving lately, better than this portfolio's own typical performance."
               : "Your risk-adjusted returns have been weakening lately, below this portfolio's own typical performance."}
           </div>
@@ -323,7 +282,7 @@ export default function RiskAnalysis({ data, tickers, weights, portfolioValue, o
           {treynor != null && (
             <MetricPill
               label={<MetricTooltip metricKey="treynor_ratio">Treynor ratio</MetricTooltip>}
-              value={treynor.toFixed(2)}
+              value={fmtRatio(treynor)}
               color={toneColor[treynorTone]}
               sub="return per unit of market risk"
             />
@@ -331,7 +290,7 @@ export default function RiskAnalysis({ data, tickers, weights, portfolioValue, o
           {infoRatio != null && (
             <MetricPill
               label={<MetricTooltip metricKey="information_ratio">Information ratio</MetricTooltip>}
-              value={infoRatio.toFixed(2)}
+              value={fmtRatio(infoRatio)}
               color={toneColor[infoRatioTone]}
               sub="active return per unit of tracking risk"
             />
@@ -344,7 +303,7 @@ export default function RiskAnalysis({ data, tickers, weights, portfolioValue, o
 
         {/* Downside risk — 95% and 99% side by side */}
         <div className="card" style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)', marginBottom: 12 }}>
+          <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)', marginBottom: 12 }}>
             <MetricTooltip metricKey="downside_risk">Downside risk</MetricTooltip>
           </div>
 
@@ -364,7 +323,7 @@ export default function RiskAnalysis({ data, tickers, weights, portfolioValue, o
                 { label: '99% confidence', color: 'var(--signal-negative-strong)', borderColor: 'rgba(var(--signal-negative-strong-rgb),0.19)' },
               ].map(({ label, color, borderColor }) => (
                 <div key={label} style={{
-                  fontSize: 9, fontWeight: 700, textTransform: 'uppercase',
+                  fontSize: 10, fontWeight: 500, textTransform: 'uppercase',
                   letterSpacing: '0.07em', color, textAlign: 'center',
                   padding: '3px 0', borderBottom: `1px solid ${borderColor}`,
                 }}>
@@ -378,15 +337,15 @@ export default function RiskAnalysis({ data, tickers, weights, portfolioValue, o
           <div className="ra-grid-2col" style={{ display: 'grid', gap: 6, marginBottom: 6 }}>
             <MetricPill
               label={<MetricTooltip metricKey="var_95">{isCompactViewport ? '95% VaR' : 'VaR'}</MetricTooltip>}
-              value={`−${fmt(Math.abs(var_cvar.var_pct))}`}
+              value={fmt2(-Math.abs(var_cvar.var_pct))}
               color="var(--signal-negative)"
-              sub={`$${Math.abs(var_cvar.var_dollar).toFixed(0)} per day`}
+              sub={dollars(var_cvar.var_dollar, 'per day')}
             />
             <MetricPill
               label={<MetricTooltip metricKey="var_99">{isCompactViewport ? '99% VaR' : 'VaR'}</MetricTooltip>}
-              value={`−${fmt(Math.abs(var_cvar_99?.var_pct ?? 0))}`}
+              value={fmt2(var_cvar_99 ? -Math.abs(var_cvar_99.var_pct) : null)}
               color="var(--signal-negative-strong)"
-              sub={`$${Math.abs(var_cvar_99?.var_dollar ?? 0).toFixed(0)} per day`}
+              sub={dollars(var_cvar_99?.var_dollar, 'per day')}
             />
           </div>
 
@@ -394,28 +353,28 @@ export default function RiskAnalysis({ data, tickers, weights, portfolioValue, o
           <div className="ra-grid-2col" style={{ display: 'grid', gap: 6, marginBottom: 12 }}>
             <MetricPill
               label={<MetricTooltip metricKey="cvar_95">{isCompactViewport ? '95% CVaR (avg tail)' : 'CVaR (avg tail)'}</MetricTooltip>}
-              value={`−${fmt(Math.abs(var_cvar.cvar_pct))}`}
+              value={fmt2(-Math.abs(var_cvar.cvar_pct))}
               color="var(--signal-negative)"
-              sub={`$${Math.abs(var_cvar.cvar_dollar).toFixed(0)} avg`}
+              sub={dollars(var_cvar.cvar_dollar, 'avg')}
             />
             <MetricPill
               label={<MetricTooltip metricKey="cvar_99">{isCompactViewport ? '99% CVaR (avg tail)' : 'CVaR (avg tail)'}</MetricTooltip>}
-              value={`−${fmt(Math.abs(var_cvar_99?.cvar_pct ?? 0))}`}
+              value={fmt2(var_cvar_99 ? -Math.abs(var_cvar_99.cvar_pct) : null)}
               color="var(--signal-negative-strong)"
-              sub={`$${Math.abs(var_cvar_99?.cvar_dollar ?? 0).toFixed(0)} avg`}
+              sub={dollars(var_cvar_99?.cvar_dollar, 'avg')}
             />
           </div>
 
           <div style={{
             fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.6,
-            padding: '10px 12px', marginTop: 'auto',
+            padding: '10px 12px', marginTop: 'auto', borderRadius: 10,
             background: 'rgba(var(--signal-negative-rgb),0.05)',
             border: '1px solid rgba(var(--signal-negative-rgb),0.12)',
           }}>
             On a typical bad day, you could lose around{' '}
-            <strong style={{ color: 'var(--signal-negative)' }}>${Math.abs(var_cvar.var_dollar).toFixed(0)}</strong>.
+            <strong style={{ color: 'var(--signal-negative)' }}>{fmtMoney(isNum(var_cvar.var_dollar) ? Math.abs(var_cvar.var_dollar) : null)}</strong>.
             {' '}On a truly rare, severe day, closer to{' '}
-            <strong style={{ color: 'var(--signal-negative-strong)' }}>${Math.abs(var_cvar_99?.cvar_dollar ?? 0).toFixed(0)}</strong>.
+            <strong style={{ color: 'var(--signal-negative-strong)' }}>{fmtMoney(isNum(var_cvar_99?.cvar_dollar) ? Math.abs(var_cvar_99?.cvar_dollar) : null)}</strong>.
           </div>
         </div>
 
@@ -426,8 +385,8 @@ export default function RiskAnalysis({ data, tickers, weights, portfolioValue, o
             grid opposite it, so without this the two summary boxes drift to
             different vertical positions. */}
         <div className="card" style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 }}>
-            <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
+            <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)' }}>
               <MetricTooltip metricKey="correlation_matrix">Correlation matrix</MetricTooltip>
             </div>
             <CorrLegend />
@@ -435,19 +394,19 @@ export default function RiskAnalysis({ data, tickers, weights, portfolioValue, o
           <CorrMatrix corr={corr} onTickerClick={onTickerClick} />
           <div style={{
             fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.6,
-            padding: '10px 12px', marginTop: 'auto',
+            padding: '10px 12px', marginTop: 'auto', borderRadius: 10,
             background: 'rgba(var(--text-primary-rgb),0.02)',
             border: '1px solid rgba(var(--text-primary-rgb),0.05)',
           }}>
             {corrStats.maxVal >= 0.7 ? (
-              <>{corrStats.maxPair[0]} and {corrStats.maxPair[1]} move together the most in your portfolio, correlated at <strong style={{ color: 'rgba(var(--text-primary-rgb),0.65)' }}>{corrStats.maxVal.toFixed(2)}</strong>. When you hold both, you're not getting much real diversification from having two positions instead of one.</>
+              <>{corrStats.maxPair[0]} and {corrStats.maxPair[1]} move together the most in your portfolio, correlated at <strong style={{ color: 'rgba(var(--text-primary-rgb),0.65)' }}>{fmtRatio(corrStats.maxVal)}</strong>. When you hold both, you're not getting much real diversification from having two positions instead of one.</>
             ) : corrStats.maxVal >= 0.4 ? (
-              <>{corrStats.maxPair[0]} and {corrStats.maxPair[1]} are your most closely linked holdings, correlated at <strong style={{ color: 'rgba(var(--text-primary-rgb),0.65)' }}>{corrStats.maxVal.toFixed(2)}</strong>, a moderate relationship. They still add some diversification, just not as much as fully independent assets would.</>
+              <>{corrStats.maxPair[0]} and {corrStats.maxPair[1]} are your most closely linked holdings, correlated at <strong style={{ color: 'rgba(var(--text-primary-rgb),0.65)' }}>{fmtRatio(corrStats.maxVal)}</strong>, a moderate relationship. They still add some diversification, just not as much as fully independent assets would.</>
             ) : (
-              <>Even your most closely linked pair, {corrStats.maxPair[0]} and {corrStats.maxPair[1]}, only correlates at <strong style={{ color: 'rgba(var(--text-primary-rgb),0.65)' }}>{corrStats.maxVal.toFixed(2)}</strong>. Your holdings are behaving largely independently of each other.</>
+              <>Even your most closely linked pair, {corrStats.maxPair[0]} and {corrStats.maxPair[1]}, only correlates at <strong style={{ color: 'rgba(var(--text-primary-rgb),0.65)' }}>{fmtRatio(corrStats.maxVal)}</strong>. Your holdings are behaving largely independently of each other.</>
             )}
             {hasContrastingPair && (
-              <> {corrStats.minPair[0]} and {corrStats.minPair[1]} are your most independent pair, correlated at only <strong style={{ color: 'rgba(var(--text-primary-rgb),0.65)' }}>{corrStats.minVal.toFixed(2)}</strong>, they're doing the most real diversification work in this portfolio.</>
+              <> {corrStats.minPair[0]} and {corrStats.minPair[1]} are your most independent pair, correlated at only <strong style={{ color: 'rgba(var(--text-primary-rgb),0.65)' }}>{fmtRatio(corrStats.minVal)}</strong>, they're doing the most real diversification work in this portfolio.</>
             )}
             {' '}The more your holdings move together, the more a single bad day for one can mean a bad day for all of them, real diversification comes from genuinely independent assets, not just from owning more tickers.
           </div>
@@ -463,7 +422,7 @@ export default function RiskAnalysis({ data, tickers, weights, portfolioValue, o
             priority="secondary"
           />
           <div className="card" style={{ padding: '14px 16px' }}>
-            <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)', marginBottom: 14 }}>
+            <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)', marginBottom: 14 }}>
               <MetricTooltip metricKey="daily_returns_distribution">Daily returns distribution</MetricTooltip>
             </div>
             <ReturnHistogram

@@ -3,11 +3,12 @@ import axios from 'axios'
 import { errorMessage } from '../lib/errorMessage'
 import InsightBox from '../components/InsightBox'
 import MetricTooltip from '../components/MetricTooltip'
+import TickerLink from '../components/TickerLink'
+import { EMPTY, fmtMoneyCompact, fmtMultiple, fmtPct, fmtRatio } from '../lib/format'
 import useCompactViewport from '../hooks/useCompactViewport'
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
-const fmtPct  = v => v != null ? `${(v * 100).toFixed(1)}%` : 'N/A'
 
 // metricKey looks up the real explanation in content/metricExplanations.js
 // via the shared MetricTooltip component (same one Dashboard/RiskAnalysis
@@ -59,55 +60,13 @@ function ColHeader({ label, metricKey, sticky }) {
     </th>
   )
 }
-const fmtX    = v => v != null ? `${v.toFixed(1)}x` : 'N/A'
-const fmtCap  = v => {
-  if (!v) return 'N/A'
-  if (v >= 1e12) return `$${(v/1e12).toFixed(1)}T`
-  if (v >= 1e9)  return `$${(v/1e9).toFixed(1)}B`
-  return `$${(v/1e6).toFixed(0)}M`
-}
-
-// Clickable ticker symbol — opens the Stock Drawer, distinct from clicking
-// elsewhere in the row (which selects it for the Key Metrics panel below).
-// e.stopPropagation() keeps those two actions independent: clicking the
-// symbol never also re-selects the row. Styling mirrors Sidebar's
-// TickerLabel (dotted underline, hover arrow) so the "this opens the
-// drawer" affordance reads the same everywhere it appears.
-function TickerLink({ ticker, onClick }) {
-  const [hovered, setHovered] = useState(false)
-  return (
-    <span
-      onClick={e => { e.stopPropagation(); onClick?.(ticker) }}
-      title="Click to view stock details"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        fontWeight: 700, fontFamily: 'var(--font-mono)', fontSize: 13,
-        color: hovered ? 'var(--signal-positive)' : 'var(--text-primary)',
-        cursor: 'pointer',
-        display: 'inline-flex', alignItems: 'center', gap: 3,
-        paddingBottom: 1,
-        borderBottom: hovered
-          ? '1.5px solid var(--signal-positive)'
-          : '1.5px dashed rgba(var(--signal-positive-rgb),0.4)',
-        transition: 'color 0.15s, border-color 0.15s',
-        userSelect: 'none',
-      }}
-    >
-      {ticker}
-      <svg width="8" height="8" viewBox="0 0 8 8" fill="none" style={{ opacity: hovered ? 1 : 0.5, transition: 'opacity 0.15s' }}>
-        <path d="M1.5 4H6.5M4 1.5L6.5 4L4 6.5" stroke="var(--signal-positive)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
-      </svg>
-    </span>
-  )
-}
 
 const SEV_COLOR = { high: 'var(--signal-negative)', medium: 'var(--signal-caution)', low: 'var(--signal-positive-soft)' }
 const SEV_BG    = { high: 'rgba(var(--signal-negative-rgb),0.13)', medium: 'rgba(var(--signal-caution-rgb),0.13)', low: 'rgba(var(--signal-positive-soft-rgb),0.13)' }
 const CAT_LABEL = { accounting: 'Accounting', concentration: 'Leverage / Ownership', competitive: 'Competitive' }
 
 function ScoreBar({ value, max, color }) {
-  if (value == null) return <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>N/A</span>
+  if (value == null) return <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{EMPTY}</span>
   const pct = Math.min((value / max) * 100, 100)
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -193,7 +152,7 @@ export default function Valuation({ tickers, onTickerClick, onValuationLoaded })
 
       {/* Header */}
       <div>
-        <div style={{ fontSize:'var(--text-caption)', fontWeight:'var(--weight-medium)', textTransform:'uppercase', letterSpacing:'var(--tracking-caption)', color:'var(--text-muted)', fontFamily:'var(--font-primary)', marginBottom:2 }}>
+        <div style={{ fontSize:'var(--text-caption)', fontWeight:'var(--weight-medium)', textTransform:'uppercase', letterSpacing:'var(--tracking-caption)', color:'var(--text-muted)', fontFamily: 'var(--font-label)', marginBottom:2 }}>
           Relative Valuation
         </div>
         <div style={{ fontSize:11, color:'var(--text-muted)' }}>
@@ -236,7 +195,7 @@ export default function Valuation({ tickers, onTickerClick, onValuationLoaded })
           8 columns need ≥600-650px, comfortably inside 1280+), so nothing
           here would ever visibly activate there — gating keeps desktop
           pixel-identical rather than relying on that inertness alone. */}
-      <div className="card" style={{ padding:0, flexShrink:0 }}>
+      <div className="card" style={{ padding:0, flexShrink:0, overflow:'hidden' }}>
         <div style={{ overflowX: 'auto' }}>
         <table style={{ width:'100%', borderCollapse:'collapse', fontSize:12 }}>
           <thead>
@@ -286,7 +245,7 @@ export default function Valuation({ tickers, onTickerClick, onValuationLoaded })
                   {!isCompactViewport && (
                     <td style={{ padding:'12px 14px' }}>
                       <div style={{
-                        width:22, height:22, fontSize:11, fontWeight:700,
+                        width:22, height:22, borderRadius:6, fontSize:11, fontWeight:700,
                         display:'flex', alignItems:'center', justifyContent:'center',
                         background: i===0 ? 'var(--signal-positive)' : i===1 ? 'rgba(var(--signal-positive-rgb),0.3)' : 'rgba(var(--text-primary-rgb),0.07)',
                         color: i===0 ? 'var(--surface-canvas)' : 'var(--text-primary)',
@@ -306,13 +265,13 @@ export default function Valuation({ tickers, onTickerClick, onValuationLoaded })
                       <TickerLink ticker={stock.ticker} onClick={onTickerClick} />
                       {flagCount > 0 && (
                         <span style={{
-                          marginLeft:6, fontSize:9, fontWeight:700, padding:'1px 5px',
-                          background:'rgba(var(--signal-negative-rgb),0.2)', color:'var(--signal-negative)',
+                          marginLeft:6, fontSize:10, fontWeight:500, padding:'1px 6px', borderRadius:6,
+                          background:'rgba(var(--signal-negative-rgb),0.08)', color:'var(--signal-negative)',
                         }}>{flagCount} flag{flagCount>1?'s':''}</span>
                       )}
                     </div>
                     <div style={{ fontSize:10, color:'var(--text-muted)', marginTop:1, maxWidth:140, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
-                      {stock.name || stock.industry || '-'}
+                      {stock.name || stock.industry || EMPTY}
                     </div>
                   </td>
 
@@ -326,28 +285,28 @@ export default function Valuation({ tickers, onTickerClick, onValuationLoaded })
                     </td>
                   ) : (
                     <>
-                      <td style={{ padding:'12px 14px', textAlign:'right', fontFamily:'var(--font-mono)', color:'var(--text-primary)' }}>{fmtX(stock.ps_ratio)}</td>
-                      <td style={{ padding:'12px 14px', textAlign:'right', fontFamily:'var(--font-mono)', color:'var(--text-primary)' }}>{fmtX(stock.ev_ebitda)}</td>
-                      <td style={{ padding:'12px 14px', textAlign:'right', fontFamily:'var(--font-mono)', color: stock.gross_margin > 0.5 ? 'var(--signal-positive)' : 'var(--text-primary)' }}>
+                      <td style={{ padding:'12px 14px', textAlign:'right', fontFamily:'var(--font-mono)', color:'var(--text-primary)' }}>{fmtMultiple(stock.ps_ratio)}</td>
+                      <td style={{ padding:'12px 14px', textAlign:'right', fontFamily:'var(--font-mono)', color:'var(--text-primary)' }}>{fmtMultiple(stock.ev_ebitda)}</td>
+                      <td style={{ padding:'12px 14px', textAlign:'right', fontFamily:'var(--font-mono)', color: 'var(--text-primary)' }}>
                         {fmtPct(stock.gross_margin)}
                       </td>
                       <td style={{ padding:'12px 14px', textAlign:'right', fontFamily:'var(--font-mono)',
-                        color: stock.rev_growth > 0.15 ? 'var(--signal-positive)' : stock.rev_growth < 0 ? 'var(--signal-negative)' : 'var(--text-primary)' }}>
-                        {stock.rev_growth != null ? `${stock.rev_growth > 0 ? '+' : ''}${(stock.rev_growth*100).toFixed(1)}%` : 'N/A'}
+                        color: stock.rev_growth < 0 ? 'var(--signal-negative)' : 'var(--text-primary)' }}>
+                        {fmtPct(stock.rev_growth, { signed: true })}
                       </td>
-                      <td style={{ padding:'12px 14px', textAlign:'right', fontFamily:'var(--font-mono)', color:'var(--text-muted)' }}>{fmtCap(stock.market_cap)}</td>
+                      <td style={{ padding:'12px 14px', textAlign:'right', fontFamily:'var(--font-mono)', color:'var(--text-muted)' }}>{fmtMoneyCompact(stock.market_cap)}</td>
                       <td style={{ padding:'12px 14px', textAlign:'right' }}>
                         {stock.vg_score != null ? (
                           <span style={{
                             fontFamily:'var(--font-mono)', fontWeight:700, fontSize:13,
                             color: stock.vg_score < 0.15 ? 'var(--signal-positive)' : stock.vg_score < 0.4 ? 'var(--signal-caution)' : 'var(--signal-negative)',
                           }}>
-                            {stock.vg_score.toFixed(2)}
-                            <span style={{ fontSize:9, marginLeft:4, color:'var(--text-muted)', fontWeight:400 }}>
+                            {fmtRatio(stock.vg_score)}
+                            <span style={{ fontSize:10, marginLeft:4, color:'var(--text-muted)', fontWeight:400 }}>
                               {i===0 ? '· Best' : i===data.length-1 ? '· Worst' : '· Mid'}
                             </span>
                           </span>
-                        ) : <span style={{ color:'var(--text-muted)', fontSize:11 }}>N/A</span>}
+                        ) : <span style={{ color:'var(--text-muted)', fontSize:11 }}>{EMPTY}</span>}
                       </td>
                     </>
                   )}
@@ -377,20 +336,20 @@ export default function Valuation({ tickers, onTickerClick, onValuationLoaded })
 
           {/* Metrics breakdown */}
           <div className="card" style={{ padding:'14px 16px' }}>
-            <div style={{ fontSize:'var(--text-caption)', fontWeight:'var(--weight-medium)', textTransform:'uppercase', letterSpacing:'var(--tracking-caption)', color:'var(--text-muted)', fontFamily:'var(--font-primary)', marginBottom:12 }}>
+            <div style={{ fontSize:'var(--text-caption)', fontWeight:'var(--weight-medium)', textTransform:'uppercase', letterSpacing:'var(--tracking-caption)', color:'var(--text-muted)', fontFamily: 'var(--font-label)', marginBottom:12 }}>
               {selectedStock.ticker} - Key metrics
             </div>
             {[
-              { label:'P/S Ratio',      metricKey:'ps_ratio',     val: fmtX(selectedStock.ps_ratio),       note:'Price per $1 of revenue' },
-              { label:'EV/EBITDA',      metricKey:'ev_ebitda',    val: fmtX(selectedStock.ev_ebitda),      note:'Enterprise value vs earnings' },
+              { label:'P/S Ratio',      metricKey:'ps_ratio',     val: fmtMultiple(selectedStock.ps_ratio),       note:'Price per $1 of revenue' },
+              { label:'EV/EBITDA',      metricKey:'ev_ebitda',    val: fmtMultiple(selectedStock.ev_ebitda),      note:'Enterprise value vs earnings' },
               { label:'Gross Margin',   metricKey:'gross_margin', val: fmtPct(selectedStock.gross_margin), note:'Revenue kept after COGS' },
               { label:'Net Margin',     metricKey:'profit_margin',val: fmtPct(selectedStock.profit_margin),note:'Revenue kept after all costs' },
-              { label:'Revenue Growth', metricKey:'rev_growth',   val: selectedStock.rev_growth != null ? `${selectedStock.rev_growth>0?'+':''}${(selectedStock.rev_growth*100).toFixed(1)}%` : 'N/A', note:'Year over year' },
-              { label:'Debt/Equity',    metricKey:'debt_equity',  val: selectedStock.debt_equity != null ? `${selectedStock.debt_equity.toFixed(0)}%` : 'N/A', note:'Leverage level' },
-              { label:'Current Ratio',  metricKey:'current_ratio',val: selectedStock.current_ratio != null ? `${selectedStock.current_ratio.toFixed(2)}x` : 'N/A', note:'Short-term liquidity' },
+              { label:'Revenue Growth', metricKey:'rev_growth',   val: fmtPct(selectedStock.rev_growth, { signed: true }), note:'Year over year' },
+              { label:'Debt/Equity',    metricKey:'debt_equity',  val: fmtPct(selectedStock.debt_equity == null ? null : selectedStock.debt_equity / 100, { digits: 0 }), note:'Leverage level' },
+              { label:'Current Ratio',  metricKey:'current_ratio',val: fmtMultiple(selectedStock.current_ratio, { digits: 2 }), note:'Short-term liquidity' },
               { label:'ROE',            metricKey:'roe',          val: fmtPct(selectedStock.roe),           note:'Return on equity' },
-              { label:'Beta',           metricKey:'stock_beta',   val: selectedStock.beta != null ? selectedStock.beta.toFixed(2) : 'N/A', note:'Market sensitivity' },
-              { label:'Market Cap',     metricKey:'market_cap',   val: fmtCap(selectedStock.market_cap),   note:'Total company value' },
+              { label:'Beta',           metricKey:'stock_beta',   val: fmtRatio(selectedStock.beta), note:'Market sensitivity' },
+              { label:'Market Cap',     metricKey:'market_cap',   val: fmtMoneyCompact(selectedStock.market_cap),   note:'Total company value' },
             ].map(m => (
               <div key={m.label} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'5px 0', borderBottom:'1px solid rgba(var(--text-primary-rgb),0.03)' }}>
                 <div>
@@ -407,7 +366,7 @@ export default function Valuation({ tickers, onTickerClick, onValuationLoaded })
 
             {/* Risk flags */}
             <div className="card" style={{ padding:'14px 16px', flex: selectedStock.flags?.length > 0 ? 1 : 0 }}>
-              <div style={{ fontSize:'var(--text-caption)', fontWeight:'var(--weight-medium)', textTransform:'uppercase', letterSpacing:'var(--tracking-caption)', color:'var(--text-muted)', fontFamily:'var(--font-primary)', marginBottom:10 }}>
+              <div style={{ fontSize:'var(--text-caption)', fontWeight:'var(--weight-medium)', textTransform:'uppercase', letterSpacing:'var(--tracking-caption)', color:'var(--text-muted)', fontFamily: 'var(--font-label)', marginBottom:10 }}>
                 Risk flags ({selectedStock.flags?.length || 0})
               </div>
               {selectedStock.flags?.length === 0 && (
@@ -415,21 +374,21 @@ export default function Valuation({ tickers, onTickerClick, onValuationLoaded })
               )}
               {selectedStock.flags?.map((flag, i) => (
                 <div key={i} style={{
-                  marginBottom:8, padding:'8px 10px',
+                  marginBottom:8, padding:'8px 10px', borderRadius:8,
                   background:'rgba(var(--text-primary-rgb),0.03)',
-                  borderLeft:`3px solid ${SEV_COLOR[flag.severity] || 'var(--grey-generic)'}`,
+                  borderLeft:`3px solid ${SEV_COLOR[flag.severity] || 'var(--line-strong)'}`,
                 }}>
                   <div style={{ display:'flex', justifyContent:'space-between', marginBottom:3 }}>
                     <span style={{ fontSize:11, fontWeight:700, color:'var(--text-primary)' }}>{flag.title}</span>
                     <span style={{
-                      fontSize:9, fontWeight:700, padding:'1px 6px',
+                      fontSize:10, fontWeight:500, padding:'1px 6px', borderRadius:6,
                       background: SEV_BG[flag.severity] || 'var(--surface-elevated)',
                       color: SEV_COLOR[flag.severity],
                       textTransform:'uppercase', letterSpacing:'0.05em',
                     }}>{flag.severity}</span>
                   </div>
                   <div style={{ fontSize:11, color:'var(--text-muted)', lineHeight:1.5 }}>{flag.detail}</div>
-                  <div style={{ fontSize:10, color:'var(--text-muted)', marginTop:3, opacity:0.6 }}>{CAT_LABEL[flag.category]}</div>
+                  <div style={{ fontSize:10, color:'var(--text-muted)', marginTop:3 }}>{CAT_LABEL[flag.category]}</div>
                 </div>
               ))}
             </div>
@@ -437,7 +396,7 @@ export default function Valuation({ tickers, onTickerClick, onValuationLoaded })
             {/* Positives */}
             {selectedStock.positives?.length > 0 && (
               <div className="card" style={{ padding:'14px 16px' }}>
-                <div style={{ fontSize:'var(--text-caption)', fontWeight:'var(--weight-medium)', textTransform:'uppercase', letterSpacing:'var(--tracking-caption)', color:'var(--text-muted)', fontFamily:'var(--font-primary)', marginBottom:10 }}>
+                <div style={{ fontSize:'var(--text-caption)', fontWeight:'var(--weight-medium)', textTransform:'uppercase', letterSpacing:'var(--tracking-caption)', color:'var(--text-muted)', fontFamily: 'var(--font-label)', marginBottom:10 }}>
                   Strengths
                 </div>
                 {selectedStock.positives.map((p, i) => (
@@ -465,7 +424,7 @@ export default function Valuation({ tickers, onTickerClick, onValuationLoaded })
                 second copy. */}
             <div className="card" style={{ padding:'12px 14px' }}>
               <div style={{ fontSize:10, color:'var(--text-muted)', marginBottom:2 }}>Sector</div>
-              <div style={{ fontSize:12, color:'var(--text-primary)', fontWeight:500 }}>{selectedStock.sector || '-'}</div>
+              <div style={{ fontSize:12, color:'var(--text-primary)', fontWeight:500 }}>{selectedStock.sector || EMPTY}</div>
             </div>
 
           </div>

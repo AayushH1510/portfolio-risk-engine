@@ -1,25 +1,23 @@
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  AreaChart, Area, LineChart, Line,
+  Area, CartesianGrid, ComposedChart, LineChart, Line,
   XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine,
 } from 'recharts'
 import InsightBox from '../components/InsightBox'
 import useOverlay from '../hooks/useOverlay'
 import useCompactViewport from '../hooks/useCompactViewport'
-import { computeYDomain } from '../lib/chartDomain'
+import { ChartTooltip, SquareMarker } from '../components/ChartParts'
+import { CollapseIcon, ExpandIcon } from '../components/Icons'
+import { AREAS, CHART_MARGIN, CURSOR, GRID, SERIES, X_AXIS, Y_AXIS, ZERO_LINE, dateTickFor, drawIn, moneyAxis, pctAxis } from '../lib/chartTheme'
+import { fmtDate, fmtMoney, fmtMoneyFull, fmtPct, fmtRatio } from '../lib/format'
 import { winner } from '../lib/compareMetrics'
 
-const fmt    = v => v != null ? `${(v * 100).toFixed(1)}%` : 'N/A'
-const fmtD   = v => v != null ? `$${Math.abs(v).toFixed(0)}` : 'N/A'
-const fmtN   = v => v != null ? v.toFixed(2) : 'N/A'
-const TIP    = { background:'var(--surface-elevated)', border:'var(--border-emphasis)', fontSize:11 }
-
 // Colour for A and B
-const A_COLOR = 'var(--signal-positive)'
-const B_COLOR = 'var(--signal-caution)'
+const A_COLOR = 'var(--text-1)'
+const B_COLOR = 'var(--series-2)'
 
-function MetricRow({ label, aVal, bVal, fmt: fmtFn = fmtN, metricKey, isCompactViewport = false }) {
+function MetricRow({ label, aVal, bVal, fmt: fmtFn = fmtRatio, metricKey, isCompactViewport = false }) {
   const w = winner(
     typeof aVal === 'number' ? aVal : null,
     typeof bVal === 'number' ? bVal : null,
@@ -76,7 +74,7 @@ function MetricRow({ label, aVal, bVal, fmt: fmtFn = fmtN, metricKey, isCompactV
         color: colorA,
         display: 'flex', alignItems: 'center', justifyContent: justifyA, gap: 6,
       }}>
-        {w === 'A' && <span style={{ fontSize: 10, background: 'rgba(var(--signal-positive-rgb),0.15)', color: A_COLOR, padding: '1px 5px', fontFamily: 'var(--font-sans-generic)' }}>WIN</span>}
+        {w === 'A' && <span style={{ fontSize: 10, background: 'rgb(246 241 234 / 0.1)', color: A_COLOR, borderRadius: 6, padding: '1px 5px', fontFamily: 'var(--font-label)' }}>WIN</span>}
         {fmtFn(aVal)}
       </div>
 
@@ -94,7 +92,7 @@ function MetricRow({ label, aVal, bVal, fmt: fmtFn = fmtN, metricKey, isCompactV
         display: 'flex', alignItems: 'center', justifyContent: justifyB, gap: 6,
       }}>
         {fmtFn(bVal)}
-        {w === 'B' && <span style={{ fontSize: 10, background: 'rgba(var(--signal-caution-rgb),0.15)', color: B_COLOR, padding: '1px 5px', fontFamily: 'var(--font-sans-generic)' }}>WIN</span>}
+        {w === 'B' && <span style={{ fontSize: 10, background: 'color-mix(in oklab, var(--series-2) 15%, transparent)', color: B_COLOR, borderRadius: 6, padding: '1px 5px', fontFamily: 'var(--font-label)' }}>WIN</span>}
       </div>
     </div>
   )
@@ -139,7 +137,7 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
   // Build combined cumulative returns chart
   const maxLen  = Math.min(dataA.cumulative_returns.dates.length, dataB.cumulative_returns.dates.length)
   const growthData = dataA.cumulative_returns.dates.slice(0, maxLen).map((d, i) => ({
-    date: d.slice(5),
+    date: d,
     a:    dataA.cumulative_returns.values[i],
     b:    dataB.cumulative_returns.values[i],
   }))
@@ -161,37 +159,6 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
     a:   v,
     b:   mcB.percentile_50[i],
   })) : []
-  // Same computeYDomain Dashboard.jsx's growth/by-holding charts use (now
-  // shared via lib/chartDomain.js rather than duplicated) — Recharts' own
-  // default domain (no domain prop at all) can leave real data (e.g.
-  // $10k-$13k) crushed into a thin band in the middle of a short compact-
-  // viewport chart. Gated on isCompactViewport OR isMcExpanded now — the
-  // fullscreen-expanded view needs the same tight domain at every width,
-  // desktop included, once desktop could reach it too — and, unlike
-  // Dashboard's own charts, the domain prop is only spread onto <YAxis> at
-  // all in either of those two cases (see below), not passed as a literal
-  // ['auto', 'auto'] the rest of the time. Checked directly, not assumed
-  // from Dashboard's pattern: Recharts' true default (the prop omitted
-  // entirely) is NOT the same as explicitly passing domain={['auto',
-  // 'auto']} for this chart's data — the omitted-prop path renders
-  // $0k-$14k-ish (confirmed via a live getBoundingClientRect/tick-label
-  // check), the explicit-['auto','auto'] path renders a visibly tighter
-  // $9k-$14k even at 1440px desktop width, a real, measured desktop
-  // pixel-diff (~1.6k-5.3k px depending on width) that a same-code control
-  // run confirmed was NOT just Recharts' usual sub-pixel SVG noise.
-  // Conditionally omitting the prop rather than passing a literal 'auto'
-  // array is what actually keeps the inline chart byte-for-byte — see the
-  // spread below.
-  const mcYDomain = hasMc && (isCompactViewport || isMcExpanded) ? computeYDomain(mcData, ['a', 'b']) : null
-
-  // The Cumulative Returns chart never had a domain at all before (plain
-  // Recharts default at every width, unlike the Monte Carlo chart just
-  // above) — only applied now, in the fullscreen-expanded state, for the
-  // same reason. Not gated on isCompactViewport at all: this chart's inline
-  // rendering has always been the same at every width, so there's no
-  // existing compact-viewport behaviour to preserve here, only a new
-  // expanded one to add.
-  const growthYDomain = isGrowthExpanded ? computeYDomain(growthData, ['a', 'b']) : null
 
   // Score — count wins per portfolio. This is the exact same metric set and
   // the exact same winner() call the MetricRow table below renders from
@@ -243,7 +210,7 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
       style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column' }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexShrink: 0, flexWrap: 'wrap', gap: 8 }}>
-        <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>
+        <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)' }}>
           Cumulative returns
         </div>
         {/* Shown at every width now, not just compact viewport. Same
@@ -255,7 +222,7 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
           aria-label={isGrowthExpanded ? 'Collapse chart' : 'Expand chart to full screen'}
           title={isGrowthExpanded ? 'Collapse' : 'Expand'}
         >
-          {isGrowthExpanded ? '✕' : '⤢'}
+          {isGrowthExpanded ? <CollapseIcon size={12} /> : <ExpandIcon size={12} />}
         </button>
       </div>
       {/* overflow:'hidden' — containment backstop for Recharts'
@@ -266,14 +233,17 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
           RESPONSIVE_AUDIT.md's touch-tooltip-overflow postmortem. */}
       <div style={{ flex: 1, minHeight: 200, overflow: 'hidden' }}>
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={growthData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
-            <XAxis dataKey="date" tick={{ fill:'var(--text-muted)', fontSize:10 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
-            <YAxis {...(growthYDomain ? { domain: growthYDomain } : {})} tickFormatter={v => `${(v*100).toFixed(0)}%`} tick={{ fill:'var(--text-muted)', fontSize:10 }} tickLine={false} axisLine={false} width={42} />
-            <ReferenceLine y={0} stroke="rgba(var(--text-primary-rgb),0.08)" strokeDasharray="4 4" />
-            <Tooltip contentStyle={TIP} formatter={v => fmt(v)} />
-            <Area type="monotone" dataKey="a" stroke={A_COLOR} strokeWidth={1.5} fill={A_COLOR} fillOpacity={0.08} dot={false} name={nameA} />
-            <Area type="monotone" dataKey="b" stroke={B_COLOR} strokeWidth={1.5} fill={B_COLOR} fillOpacity={0.08} dot={false} name={nameB} />
-          </AreaChart>
+          <ComposedChart data={growthData} margin={CHART_MARGIN}>
+            <CartesianGrid {...GRID} />
+            <XAxis {...X_AXIS} dataKey="date" tickFormatter={dateTickFor(growthData)} />
+            <YAxis {...Y_AXIS} {...pctAxis(growthData, ['a', 'b'])} />
+            <ReferenceLine {...ZERO_LINE} />
+            <Tooltip isAnimationActive={false} cursor={CURSOR} content={({ label, ...p }) => <ChartTooltip {...p} label={fmtDate(label)} />} />
+            <Area {...AREAS.portfolio} dataKey="a" className="chart-area-fade" />
+            <Area {...AREAS.second} dataKey="b" className="chart-area-fade" />
+            <Line {...SERIES.second} {...drawIn()} dataKey="b" name={nameB} activeDot={<SquareMarker />} />
+            <Line {...SERIES.portfolio} {...drawIn()} dataKey="a" name={nameA} activeDot={<SquareMarker />} />
+          </ComposedChart>
         </ResponsiveContainer>
       </div>
     </div>
@@ -292,7 +262,7 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexShrink: 0, flexWrap: 'wrap', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>
+          <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)' }}>
             Monte Carlo - median outcomes
           </div>
           {/* Shown at every width now, not just compact viewport. */}
@@ -302,14 +272,14 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
             aria-label={isMcExpanded ? 'Collapse chart' : 'Expand chart to full screen'}
             title={isMcExpanded ? 'Collapse' : 'Expand'}
           >
-            {isMcExpanded ? '✕' : '⤢'}
+            {isMcExpanded ? <CollapseIcon size={12} /> : <ExpandIcon size={12} />}
           </button>
         </div>
-        <div style={{ display: 'flex', gap: 14, fontSize: 10, flexWrap: 'wrap' }}>
+        <div className="legend">
           {[[A_COLOR, nameA, mcA.p50_final], [B_COLOR, nameB, mcB.p50_final]].map(([c, n, v]) => (
-            <span key={n} style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--text-muted)' }}>
-              <div style={{ width: 16, height: 2, background: c }} />
-              {n} - <span style={{ color: c, fontFamily: 'var(--font-mono)', fontWeight: 600 }}>${Math.round(v).toLocaleString()}</span>
+            <span key={n} className="legend-item">
+              <span className="legend-line" style={{ color: c }} />
+              {n} <span className="num" title={fmtMoneyFull(v)}>{fmtMoney(v)}</span>
             </span>
           ))}
         </div>
@@ -318,13 +288,14 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
           chart's wrapper above. */}
       <div style={{ flex: 1, minHeight: 180, overflow: 'hidden' }}>
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={mcData} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
-            <XAxis dataKey="day" tick={{ fill:'var(--text-muted)', fontSize:10 }} tickLine={false} axisLine={false} label={{ value:'Trading days', position:'insideBottom', offset:-2, fill:'var(--text-muted)', fontSize:10 }} />
-            <YAxis {...(mcYDomain ? { domain: mcYDomain } : {})} tickFormatter={v => `$${(v/1000).toFixed(0)}k`} tick={{ fill:'var(--text-muted)', fontSize:10 }} tickLine={false} axisLine={false} width={48} />
-            <ReferenceLine y={mcA.portfolio_value} stroke="rgba(var(--text-primary-rgb),0.08)" strokeDasharray="4 4" />
-            <Tooltip contentStyle={TIP} formatter={v => [`$${Math.round(v).toLocaleString()}`, '']} labelFormatter={l => `Day ${l}`} />
-            <Line type="monotone" dataKey="a" stroke={A_COLOR} strokeWidth={2} dot={false} name={nameA} />
-            <Line type="monotone" dataKey="b" stroke={B_COLOR} strokeWidth={2} dot={false} name={nameB} />
+          <LineChart data={mcData} margin={{ ...CHART_MARGIN, bottom: 6 }}>
+            <CartesianGrid {...GRID} />
+            <XAxis {...X_AXIS} height={42} dataKey="day" label={{ value: 'Trading days', position: 'insideBottom', offset: 4, fill: 'var(--text-3)', fontSize: 10 }} />
+            <YAxis {...Y_AXIS} {...moneyAxis(mcData, ['a', 'b'])} width={54} />
+            <ReferenceLine {...ZERO_LINE} y={mcA.portfolio_value} />
+            <Tooltip isAnimationActive={false} cursor={CURSOR} content={({ label, ...p }) => <ChartTooltip {...p} label={`Day ${label}`} format={fmtMoneyFull} />} />
+            <Line {...SERIES.second} {...drawIn()} dataKey="b" name={nameB} activeDot={<SquareMarker />} />
+            <Line {...SERIES.portfolio} {...drawIn()} dataKey="a" name={nameA} activeDot={<SquareMarker />} />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -359,7 +330,7 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
           where the vanished label track used to be. */}
       <div className="compare-ab-row" style={{ alignItems: 'center', flexShrink: 0 }}>
         <div style={{ gridArea: 'a', textAlign: isCompactViewport ? 'center' : 'right' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(var(--signal-positive-rgb),0.1)', border: '1px solid rgba(var(--signal-positive-rgb),0.3)', padding: '8px 14px' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--surface-2)', border: '1px solid var(--line-strong)', borderRadius: 12, padding: '8px 14px' }}>
             <div style={{ width: 10, height: 10, background: A_COLOR }} />
             <div>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>{nameA}</div>
@@ -369,7 +340,7 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
         </div>
         <div style={{ gridArea: 'label', textAlign: 'center', fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>VS</div>
         <div style={{ gridArea: 'b', textAlign: isCompactViewport ? 'center' : 'left' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(var(--signal-caution-rgb),0.1)', border: '1px solid rgba(var(--signal-caution-rgb),0.3)', padding: '8px 14px' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--surface-2)', border: '1px solid color-mix(in oklab, var(--series-2) 40%, transparent)', borderRadius: 12, padding: '8px 14px' }}>
             <div style={{ width: 10, height: 10, background: B_COLOR }} />
             <div>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>{nameB}</div>
@@ -383,8 +354,8 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
       {overallWinner && (
         <div style={{
           textAlign: 'center', padding: '10px',
-          background: `rgba(${overallWinner === 'A' ? 'var(--signal-positive-rgb)' : 'var(--signal-caution-rgb)'},0.08)`,
-          border: `1px solid ${overallColor}`,
+          background: 'var(--surface-2)', borderRadius: 12,
+          border: `1px solid color-mix(in oklab, ${overallColor} 40%, transparent)`,
           fontSize: 12, color: overallColor, fontWeight: 600, flexShrink: 0,
         }}>
           {overallWinner === 'A' ? nameA : nameB} wins on {Math.max(winsA, winsB)} of {metrics.length} metrics
@@ -405,7 +376,7 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
 
         {/* Metrics comparison */}
         <div className="card" style={{ padding: '14px 16px' }}>
-          <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)', marginBottom: 10 }}>
+          <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)', marginBottom: 10 }}>
             Head to head
           </div>
           {/* "Ann. Return", not "Return" — annualised_return is CAGR-
@@ -416,17 +387,17 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
               annualises to ~105%). Both numbers are correct; the label is
               what was missing — Dashboard.jsx already disambiguates the
               same figure as "Annual Return" for the same reason. */}
-          <MetricRow label="Ann. Return" aVal={dataA.annualised_return}         bVal={dataB.annualised_return}         fmt={fmt}  metricKey="return"     isCompactViewport={isCompactViewport} />
-          <MetricRow label="Volatility" aVal={dataA.annualised_volatility}    bVal={dataB.annualised_volatility}    fmt={fmt}  metricKey="volatility" isCompactViewport={isCompactViewport} />
-          <MetricRow label="Sharpe"    aVal={dataA.sharpe_ratio}              bVal={dataB.sharpe_ratio}              fmt={fmtN} metricKey="sharpe"     isCompactViewport={isCompactViewport} />
-          <MetricRow label="Sortino"   aVal={dataA.sortino_ratio}             bVal={dataB.sortino_ratio}             fmt={fmtN} metricKey="sortino"    isCompactViewport={isCompactViewport} />
-          <MetricRow label="Drawdown"  aVal={dataA.max_drawdown}              bVal={dataB.max_drawdown}              fmt={v => fmt(v)} metricKey="drawdown" isCompactViewport={isCompactViewport} />
-          <MetricRow label="VaR 95%"   aVal={dataA.var_cvar.var_pct}         bVal={dataB.var_cvar.var_pct}         fmt={v => fmt(v)} metricKey="var95"    isCompactViewport={isCompactViewport} />
-          <MetricRow label="CVaR 95%"  aVal={dataA.var_cvar.cvar_pct}        bVal={dataB.var_cvar.cvar_pct}        fmt={v => fmt(v)} metricKey="cvar95"   isCompactViewport={isCompactViewport} />
+          <MetricRow label="Ann. Return" aVal={dataA.annualised_return}         bVal={dataB.annualised_return}         fmt={fmtPct}  metricKey="return"     isCompactViewport={isCompactViewport} />
+          <MetricRow label="Volatility" aVal={dataA.annualised_volatility}    bVal={dataB.annualised_volatility}    fmt={fmtPct}  metricKey="volatility" isCompactViewport={isCompactViewport} />
+          <MetricRow label="Sharpe"    aVal={dataA.sharpe_ratio}              bVal={dataB.sharpe_ratio}              fmt={fmtRatio} metricKey="sharpe"     isCompactViewport={isCompactViewport} />
+          <MetricRow label="Sortino"   aVal={dataA.sortino_ratio}             bVal={dataB.sortino_ratio}             fmt={fmtRatio} metricKey="sortino"    isCompactViewport={isCompactViewport} />
+          <MetricRow label="Drawdown"  aVal={dataA.max_drawdown}              bVal={dataB.max_drawdown}              fmt={fmtPct} metricKey="drawdown" isCompactViewport={isCompactViewport} />
+          <MetricRow label="VaR 95%"   aVal={dataA.var_cvar.var_pct}         bVal={dataB.var_cvar.var_pct}         fmt={fmtPct} metricKey="var95"    isCompactViewport={isCompactViewport} />
+          <MetricRow label="CVaR 95%"  aVal={dataA.var_cvar.cvar_pct}        bVal={dataB.var_cvar.cvar_pct}        fmt={fmtPct} metricKey="cvar95"   isCompactViewport={isCompactViewport} />
           {dataA.beta_alpha && dataB.beta_alpha && (
             <>
-              <MetricRow label="Beta"  aVal={dataA.beta_alpha.beta}          bVal={dataB.beta_alpha.beta}          fmt={fmtN} metricKey="beta"  isCompactViewport={isCompactViewport} />
-              <MetricRow label="Alpha" aVal={dataA.beta_alpha.alpha}         bVal={dataB.beta_alpha.alpha}         fmt={fmt}  metricKey="alpha" isCompactViewport={isCompactViewport} />
+              <MetricRow label="Beta"  aVal={dataA.beta_alpha.beta}          bVal={dataB.beta_alpha.beta}          fmt={fmtRatio} metricKey="beta"  isCompactViewport={isCompactViewport} />
+              <MetricRow label="Alpha" aVal={dataA.beta_alpha.alpha}         bVal={dataB.beta_alpha.alpha}         fmt={fmtPct}  metricKey="alpha" isCompactViewport={isCompactViewport} />
             </>
           )}
         </div>
@@ -440,7 +411,7 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
           normal-slot-or-portal rendering as the growth chart above. */}
       {!hasMc ? (
         <div className="card" style={{ padding: '14px 16px', flexShrink: 0 }}>
-          <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)', marginBottom: 8 }}>
+          <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)', marginBottom: 8 }}>
             Monte Carlo - median outcomes
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
@@ -461,7 +432,7 @@ export default function Comparison({ dataA, dataB, nameA, nameB, tickersA, ticke
         priority="secondary"
         tone={overallWinner ? 'good' : 'neutral'}
         text={overallWinner
-          ? `<strong>${overallWinner === 'A' ? nameA : nameB}</strong> leads on ${Math.max(winsA, winsB)} of ${metrics.length} risk-adjusted metrics. Annualised return: <strong>${fmt(dataA.annualised_return)}</strong> vs <strong>${fmt(dataB.annualised_return)}</strong>. Sharpe: <strong>${fmtN(dataA.sharpe_ratio)}</strong> vs <strong>${fmtN(dataB.sharpe_ratio)}</strong>. ${hasMc ? `Monte Carlo median: <strong>$${Math.round(mcA.p50_final).toLocaleString()}</strong> vs <strong>$${Math.round(mcB.p50_final).toLocaleString()}</strong>.` : ''}`
+          ? `<strong>${overallWinner === 'A' ? nameA : nameB}</strong> leads on ${Math.max(winsA, winsB)} of ${metrics.length} risk-adjusted metrics. Annualised return: <strong>${fmtPct(dataA.annualised_return)}</strong> vs <strong>${fmtPct(dataB.annualised_return)}</strong>. Sharpe: <strong>${fmtRatio(dataA.sharpe_ratio)}</strong> vs <strong>${fmtRatio(dataB.sharpe_ratio)}</strong>. ${hasMc ? `Monte Carlo median: <strong>${fmtMoneyFull(mcA.p50_final)}</strong> vs <strong>${fmtMoneyFull(mcB.p50_final)}</strong>.` : ''}`
           : `Both portfolios are evenly matched across ${metrics.length} metrics. Look at individual metrics above to decide which fits your risk tolerance.`
         }
       />

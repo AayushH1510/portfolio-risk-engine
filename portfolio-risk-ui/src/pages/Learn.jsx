@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Segmented from '../components/Segmented'
 import { learnContent } from '../content/learnContent'
 
 const TIERS = [
@@ -62,32 +63,6 @@ const SECTIONS = [
   },
 ]
 
-function TierToggle({ tier, onChange }) {
-  return (
-    <div style={{
-      display: 'inline-flex', gap: 4, padding: 4,
-      background: 'var(--surface-elevated)', border: 'var(--border-default)',
-    }}>
-      {TIERS.map(t => (
-        <button
-          key={t.key}
-          className="tier-toggle-btn"
-          onClick={() => onChange(t.key)}
-          style={{
-            padding: '8px 18px', fontSize: 12, fontWeight: 700,
-            letterSpacing: '0.02em', border: 'none', cursor: 'pointer',
-            background: tier === t.key ? 'var(--signal-positive)' : 'transparent',
-            color: tier === t.key ? 'var(--surface-canvas)' : 'var(--text-muted)',
-            transition: 'background 0.15s, color 0.15s',
-          }}
-        >
-          {t.label}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 export default function Learn() {
   const [tier, setTier] = useState('individual')
 
@@ -97,8 +72,8 @@ export default function Learn() {
       <div style={{
         marginBottom: 16,
         padding: '12px 16px',
-        background: 'rgba(var(--signal-positive-rgb),0.08)',
-        border: '1px solid rgba(var(--signal-positive-rgb),0.25)',
+        background: 'var(--surface-2)', borderRadius: 12,
+        border: '1px solid var(--line-2)',
         fontSize: 12,
         color: 'var(--text-secondary)',
         lineHeight: 1.6,
@@ -111,7 +86,7 @@ export default function Learn() {
         marginBottom: 24, position: 'sticky', top: 0, zIndex: 5,
         background: 'var(--surface-canvas)', paddingBottom: 10, paddingTop: 2,
       }}>
-        <TierToggle tier={tier} onChange={setTier} />
+        <Segmented compact label="Level" options={TIERS.map(t => ({ value: t.key, label: t.label }))} value={tier} onChange={setTier} />
       </div>
 
       {SECTIONS.map(section => (
@@ -122,7 +97,7 @@ export default function Learn() {
             fontWeight: 700,
             letterSpacing: '0.1em',
             textTransform: 'uppercase',
-            color: 'var(--signal-positive)',
+            color: 'var(--text-2)',
             marginBottom: 12,
             paddingBottom: 8,
             borderBottom: 'var(--border-default)',

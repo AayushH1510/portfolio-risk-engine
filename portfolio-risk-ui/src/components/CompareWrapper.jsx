@@ -2,8 +2,11 @@ import { useState } from 'react'
 import Comparison from '../pages/Comparison'
 import InsightBox from './InsightBox'
 import BusyNotice from './BusyNotice'
+import Segmented from './Segmented'
+import { ChevronIcon } from './Icons'
+import { fmtPct } from '../lib/format'
 
-const PERIODS = ['1M', '3M', '6M', '1Y', '3Y', '5Y', 'Max']
+const PERIODS = ['1M', '3M', '6M', '1Y', '3Y', '5Y', 'Max'].map(p => ({ value: p, label: p }))
 
 export default function CompareWrapper({ dataA, tickersA, nameA, compB, portfolios = [], currentPortfolioId = null, heavyLoading = false }) {
   const {
@@ -88,7 +91,7 @@ export default function CompareWrapper({ dataA, tickersA, nameA, compB, portfoli
       )}
 
       {error && !rateLimited && (
-        <div style={{ fontSize: 12, color: 'var(--signal-negative)', padding: '8px 12px', background: 'rgba(var(--signal-negative-rgb),0.1)', flexShrink: 0 }}>
+        <div style={{ fontSize: 12, color: 'var(--signal-negative)', padding: '8px 12px', background: 'var(--loss-wash)', borderRadius: 12, flexShrink: 0 }}>
           {error}
         </div>
       )}
@@ -97,27 +100,23 @@ export default function CompareWrapper({ dataA, tickersA, nameA, compB, portfoli
       {!hasRun && (
         <div className="card" style={{ padding: '14px 16px', flexShrink: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-            <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>
+            <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)' }}>
               Configure Portfolio B
             </div>
             {portfolios.length > 0 && (
               <div style={{ position: 'relative' }}>
                 <button
                   onClick={() => setShowSavedPicker(v => !v)}
-                  style={{
-                    fontSize: 11, fontWeight: 600, padding: '5px 12px',
-                    border: '1px solid rgba(var(--signal-caution-rgb),0.4)', background: 'rgba(var(--signal-caution-rgb),0.08)',
-                    color: 'var(--signal-caution)', cursor: 'pointer',
-                  }}
+                  className="btn-ghost btn-sm"
+                  aria-expanded={showSavedPicker}
                 >
-                  Load saved portfolio ▾
+                  Load saved portfolio <ChevronIcon size={10} />
                 </button>
                 {showSavedPicker && (
                   <div style={{
                     position: 'absolute', top: '100%', right: 0, marginTop: 4,
-                    background: 'var(--surface-elevated)', border: 'var(--border-default)',
+                    background: 'var(--surface-elevated)', border: 'var(--border-emphasis)', borderRadius: 12,
                     zIndex: 100, minWidth: 220,
-                    boxShadow: '0 8px 24px rgba(var(--black-rgb),0.4)',
                     overflow: 'hidden',
                   }}>
                     {portfolios.map(p => {
@@ -144,7 +143,7 @@ export default function CompareWrapper({ dataA, tickersA, nameA, compB, portfoli
                             opacity: isA ? 0.5 : 1,
                             background: isA ? 'rgba(var(--signal-positive-rgb),0.05)' : 'transparent',
                           }}
-                          onMouseEnter={e => { if (!isA) e.currentTarget.style.background = 'rgba(var(--signal-caution-rgb),0.08)' }}
+                          onMouseEnter={e => { if (!isA) e.currentTarget.style.background = 'var(--surface-2)' }}
                           onMouseLeave={e => { if (!isA) e.currentTarget.style.background = 'transparent' }}
                         >
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
@@ -198,16 +197,7 @@ export default function CompareWrapper({ dataA, tickersA, nameA, compB, portfoli
             {/* Period */}
             <div>
               <div style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 5 }}>Period</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 3 }}>
-                {PERIODS.map(p => (
-                  <button key={p} onClick={() => setPeriod(p)} style={{
-                    padding: '4px 0', fontSize: 10, fontWeight: 600,
-                    background: period === p ? 'var(--signal-positive)' : 'var(--surface-elevated)',
-                    color: period === p ? 'var(--surface-elevated)' : 'var(--text-muted)',
-                    border: 'var(--border-default)', cursor: 'pointer',
-                  }}>{p}</button>
-                ))}
-              </div>
+              <Segmented num label="Portfolio B period" options={PERIODS} value={period} onChange={setPeriod} columns={4} />
             </div>
 
             {/* Portfolio value */}
@@ -245,16 +235,9 @@ export default function CompareWrapper({ dataA, tickersA, nameA, compB, portfoli
                 <div key={ticker}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
                     <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>{ticker}</span>
-                    <span style={{ fontSize: 11, color: 'var(--signal-caution)', fontWeight: 600 }}>{weightPct[i]}%</span>
+                    <span style={{ fontSize: 11, color: 'var(--text-2)', fontFamily: 'var(--font-num)', fontWeight: 500 }}>{fmtPct(weightPct[i] / 100, { digits: 0 })}</span>
                   </div>
-                  {/* .compareb-weight-slider — the primary input on this
-                      panel, widened to a real 44px touch target at compact
-                      viewport only; see that class's own comment in
-                      index.css for why padding (not a taller track/thumb)
-                      is the actual mechanism and why it's scoped instead of
-                      widening the shared input[type=range] rule. */}
                   <input
-                    className="compareb-weight-slider"
                     type="range" min={0} max={100} value={weightPct[i]}
                     onChange={e => handleWeightChange(i, parseInt(e.target.value))}
                     style={{ width: '100%' }}

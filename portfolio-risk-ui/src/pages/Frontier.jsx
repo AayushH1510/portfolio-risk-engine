@@ -6,29 +6,22 @@ import InsightBox from '../components/InsightBox'
 import useCanvasSize from '../hooks/useCanvasSize'
 import useOverlay from '../hooks/useOverlay'
 import { supportsHover } from '../lib/pointer'
+import { CollapseIcon, ExpandIcon } from '../components/Icons'
+import { fmtPct, fmtRatio } from '../lib/format'
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 
-const fmt  = v => v != null ? `${(v * 100).toFixed(1)}%` : '-'
-const fmtN = (v, d = 2) => v != null ? v.toFixed(d) : '-'
+const fmt0 = v => fmtPct(v, { digits: 0 })
 
+// Sharpe heat ramp from DESIGN.md: dark brown through clay to pale sand,
+// interpolated in oklch. The legend swatch uses the same three stops.
+const RAMP = [[0.30, 0.04, 50], [0.62, 0.11, 55], [0.90, 0.06, 85]]
+const RAMP_CSS = `linear-gradient(to right in oklch, ${RAMP.map(([l, c, h]) => `oklch(${l} ${c} ${h})`).join(', ')})`
 function sharpeColor(pct, alpha = 1) {
-  const stops = [
-    [0.00, [220, 60,  60]],
-    [0.25, [220, 140, 40]],
-    [0.50, [200, 190, 60]],
-    [0.75, [80,  190, 130]],
-    [1.00, [40,  180, 160]],
-  ]
-  let lo = stops[0], hi = stops[stops.length - 1]
-  for (let i = 0; i < stops.length - 1; i++) {
-    if (pct >= stops[i][0] && pct <= stops[i + 1][0]) { lo = stops[i]; hi = stops[i + 1]; break }
-  }
-  const t = (pct - lo[0]) / (hi[0] - lo[0])
-  const r = Math.round(lo[1][0] + (hi[1][0] - lo[1][0]) * t)
-  const g = Math.round(lo[1][1] + (hi[1][1] - lo[1][1]) * t)
-  const b = Math.round(lo[1][2] + (hi[1][2] - lo[1][2]) * t)
-  return `rgba(${r},${g},${b},${alpha})`
+  const p = clamp(pct, 0, 1) * 2
+  const i = p < 1 ? 0 : 1
+  const [l, c, h] = RAMP[i].map((v, k) => v + (RAMP[i + 1][k] - v) * (p - i))
+  return `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${h.toFixed(1)} / ${alpha})`
 }
 
 function drawDiamond(ctx, cx, cy, size, fill, strokeColor) {
@@ -53,11 +46,11 @@ function drawCrosshair(ctx, cx, cy, size, color) {
 function getInsight(gap, yourSharpe, max_sharpe_sharpe, max_sharpe_weights, tickers, weights) {
   if (gap < 0.05) return {
     tone: 'good', headline: 'Well-positioned',
-    body: `Your portfolio is operating near peak efficiency with a Sharpe ratio of ${fmtN(yourSharpe)}. The gap to the theoretical optimum is negligible - your current allocation reflects strong risk-adjusted decision-making.`,
+    body: `Your portfolio is operating near peak efficiency with a Sharpe ratio of ${fmtRatio(yourSharpe)}. The gap to the theoretical optimum is negligible - your current allocation reflects strong risk-adjusted decision-making.`,
   }
   if (gap < 0.2) return {
     tone: 'good', headline: 'Strong allocation',
-    body: `Your Sharpe ratio of ${fmtN(yourSharpe)} is close to the simulated optimum of ${fmtN(max_sharpe_sharpe)}. Minor weight adjustments could close the remaining gap, but your current portfolio already demonstrates disciplined risk management.`,
+    body: `Your Sharpe ratio of ${fmtRatio(yourSharpe)} is close to the simulated optimum of ${fmtRatio(max_sharpe_sharpe)}. Minor weight adjustments could close the remaining gap, but your current portfolio already demonstrates disciplined risk management.`,
   }
   const suggestions = max_sharpe_weights
     ? Object.entries(max_sharpe_weights).map(([t, w]) => {
@@ -68,14 +61,14 @@ function getInsight(gap, yourSharpe, max_sharpe_sharpe, max_sharpe_weights, tick
     : []
   const top = suggestions[0]
   const direction = top?.delta > 0 ? 'increase' : 'reduce'
-  const change = top ? `${direction} ${top.ticker} from ${Math.round(top.current * 100)}% to ${Math.round(top.optimal * 100)}%` : 'rebalance your weights'
+  const change = top ? `${direction} ${top.ticker} from ${fmt0(top.current)} to ${fmt0(top.optimal)}` : 'rebalance your weights'
   if (gap < 0.5) return {
     tone: 'warning', headline: 'Room to optimise',
-    body: `Your portfolio scores ${fmtN(yourSharpe)} against an achievable optimum of ${fmtN(max_sharpe_sharpe)}. The primary lever is to ${change}. This would improve return per unit of risk without necessarily increasing overall volatility.`,
+    body: `Your portfolio scores ${fmtRatio(yourSharpe)} against an achievable optimum of ${fmtRatio(max_sharpe_sharpe)}. The primary lever is to ${change}. This would improve return per unit of risk without necessarily increasing overall volatility.`,
   }
   return {
     tone: 'warning', headline: 'Rebalancing recommended',
-    body: `A gap of ${fmtN(gap)} between your Sharpe (${fmtN(yourSharpe)}) and the optimum (${fmtN(max_sharpe_sharpe)}) suggests disproportionate risk relative to returns. The highest-impact adjustment is to ${change}. Refer to the optimal weights below.`,
+    body: `A gap of ${fmtRatio(gap)} between your Sharpe (${fmtRatio(yourSharpe)}) and the optimum (${fmtRatio(max_sharpe_sharpe)}) suggests disproportionate risk relative to returns. The highest-impact adjustment is to ${change}. Refer to the optimal weights below.`,
   }
 }
 
@@ -83,14 +76,14 @@ function WeightCard({ title, weights, color, highlightBorderColor, highlight }) 
   if (!weights?.length) return null
   return (
     <div className="card" style={{ padding: '10px 14px', border: highlight ? `1px solid ${highlightBorderColor}` : undefined, overflowY: 'auto' }}>
-      <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', marginBottom: 10, color: highlight ? color : 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>
+      <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', marginBottom: 10, color: highlight ? color : 'var(--text-muted)', fontFamily: 'var(--font-label)' }}>
         {title}
       </div>
       {weights.map(({ ticker, w }) => (
         <div key={ticker} style={{ marginBottom: 7 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
             <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>{ticker}</span>
-            <span style={{ fontSize: 11, fontWeight: 700, color, fontFamily: 'var(--font-mono)' }}>{Math.round((w ?? 0) * 100)}%</span>
+            <span style={{ fontSize: 11, fontWeight: 700, color, fontFamily: 'var(--font-mono)' }}>{fmt0(w ?? 0)}</span>
           </div>
           <div style={{ height: 2, background: 'rgba(var(--text-primary-rgb),0.06)', overflow: 'hidden' }}>
             <div style={{ height: '100%', width: `${(w ?? 0) * 100}%`, background: color, opacity: 0.8 }}/>
@@ -167,12 +160,12 @@ export default function Frontier({ data, tickers, weights, heavyError, heavyRate
     // fixed across the whole phone range once floored, W moves a lot, but
     // legibility is fundamentally a height-of-canvas question (do two
     // stacked lines of axis text fit) more than a width one.
-    const axisFontSize = clamp(H * (9/337), 7, 9)
+    const axisFontSize = clamp(H * (10/337), 9, 10)
     const PAD = {
       top:    clamp(H * (32/337), 20, 32),
       right:  clamp(W * (32/954), 14, 32),
       bottom: clamp(H * (48/337), 34, 48),
-      left:   clamp(W * (54/954), 32, 54),
+      left:   clamp(W * (54/954), 44, 54),
     }
     const PW = W - PAD.left - PAD.right
     const PH = H - PAD.top  - PAD.bottom
@@ -199,23 +192,22 @@ export default function Frontier({ data, tickers, weights, heavyError, heavyRate
     ctx.fillStyle = cssVar('var(--surface-card)'); ctx.fillRect(0, 0, W, H)
 
     // Grid
-    ctx.strokeStyle = cssVar('rgba(var(--text-primary-rgb),0.04)'); ctx.lineWidth = 1
+    ctx.strokeStyle = cssVar('var(--line-1)'); ctx.lineWidth = 1
     for (let i = 0; i <= 4; i++) { const y = PAD.top + (i/4)*PH; ctx.beginPath(); ctx.moveTo(PAD.left,y); ctx.lineTo(PAD.left+PW,y); ctx.stroke() }
-    for (let i = 0; i <= 5; i++) { const x = PAD.left + (i/5)*PW; ctx.beginPath(); ctx.moveTo(x,PAD.top); ctx.lineTo(x,PAD.top+PH); ctx.stroke() }
 
     // Axis labels
-    ctx.fillStyle = cssVar('rgba(var(--chart-sage-dark-rgb),0.5)'); ctx.font = `${axisFontSize}px ${cssVar('var(--font-mono)')}`; ctx.textAlign = 'center'
-    for (let i = 0; i <= 5; i++) { const v = minV+(i/5)*(maxV-minV); ctx.fillText(`${(v*100).toFixed(1)}%`, PAD.left+(i/5)*PW, H-12) }
+    ctx.fillStyle = cssVar('var(--text-3)'); ctx.font = `${axisFontSize}px ${cssVar('var(--font-mono)')}`; ctx.textAlign = 'center'
+    for (let i = 0; i <= 5; i++) { const v = minV+(i/5)*(maxV-minV); if (i === 5) ctx.textAlign = 'right'; ctx.fillText(fmtPct(v), i === 5 ? W-4 : PAD.left+(i/5)*PW, H-14) }
     ctx.textAlign = 'right'
-    for (let i = 0; i <= 4; i++) { const v = minR+(1-i/4)*(maxR-minR); ctx.fillText(`${(v*100).toFixed(0)}%`, PAD.left-8, PAD.top+(i/4)*PH+4) }
+    for (let i = 0; i <= 4; i++) { const v = minR+(1-i/4)*(maxR-minR); ctx.fillText(fmt0(v), PAD.left-8, PAD.top+(i/4)*PH+4) }
     // 0.5, not the 0.3 this used before — matching this same canvas's own
     // tick-label contrast a few lines up (and ReturnHistogram's axis text,
     // 0.45-0.55) rather than sitting noticeably dimmer than both for no
     // reason tied to hierarchy (these captions aren't secondary to the tick
     // numbers, they're what the tick numbers are measuring).
-    ctx.fillStyle = cssVar('rgba(var(--chart-sage-dark-rgb),0.5)'); ctx.font = `${axisFontSize}px ${cssVar('var(--font-mono)')}`; ctx.textAlign = 'center'
+    ctx.fillStyle = cssVar('var(--text-3)'); ctx.font = `${axisFontSize}px ${cssVar('var(--font-mono)')}`; ctx.textAlign = 'center'
     ctx.fillText('Risk (volatility) →', PAD.left+PW/2, H-2)
-    ctx.save(); ctx.translate(12, PAD.top+PH/2); ctx.rotate(-Math.PI/2); ctx.fillText('Return →', 0, 0); ctx.restore()
+    ctx.save(); ctx.translate(8, PAD.top+PH/2); ctx.rotate(-Math.PI/2); ctx.fillText('Return →', 0, 0); ctx.restore()
 
     const bucketSize = Math.max(0.002, volRange / 60)
 
@@ -340,7 +332,7 @@ export default function Frontier({ data, tickers, weights, heavyError, heavyRate
     ptsRef.current.forEach(p => {
       const radius = Math.max((1.6 + p.pct * 1.2) * dotScale, 0.8), alpha = 0.5 + p.pct * 0.4
       if (showGlow) {
-        ctx.beginPath(); ctx.arc(p.px, p.py, radius + 0.6*dotScale, 0, Math.PI*2); ctx.fillStyle = cssVar('var(--canvas-gradient-6)'); ctx.fill()
+        ctx.beginPath(); ctx.arc(p.px, p.py, radius + 0.6*dotScale, 0, Math.PI*2); ctx.fillStyle = cssVar('rgb(12 9 8 / 0.35)'); ctx.fill()
       }
       ctx.beginPath(); ctx.arc(p.px, p.py, radius, 0, Math.PI*2); ctx.fillStyle = sharpeColor(p.pct, alpha); ctx.fill()
     })
@@ -373,34 +365,30 @@ export default function Frontier({ data, tickers, weights, heavyError, heavyRate
     // Min vol dot
     if (min_vol_vol != null) {
       ctx.beginPath(); ctx.arc(toX(min_vol_vol), toY(min_vol_return), 5, 0, Math.PI*2)
-      ctx.fillStyle = cssVar('rgba(var(--chart-teal-alt-rgb),0.85)'); ctx.fill()
-      ctx.strokeStyle = cssVar('var(--canvas-gradient-5)'); ctx.lineWidth = 1.2; ctx.stroke()
+      ctx.fillStyle = cssVar('var(--series-2)'); ctx.fill()
+      ctx.strokeStyle = cssVar('var(--bg)'); ctx.lineWidth = 1.2; ctx.stroke()
     }
 
     // Your portfolio marker
     const ypX = toX(yourVol), ypY = toY(yourReturn)
-    for (let r = 18; r >= 12; r -= 3) {
-      ctx.beginPath(); ctx.arc(ypX, ypY, r, 0, Math.PI*2)
-      ctx.strokeStyle = cssVar(`rgba(var(--signal-positive-rgb),${0.06+(18-r)*0.015})`); ctx.lineWidth = 1.5; ctx.stroke()
-    }
-    ctx.beginPath(); ctx.arc(ypX, ypY, 8, 0, Math.PI*2); ctx.fillStyle = cssVar('var(--signal-positive)'); ctx.fill()
-    ctx.strokeStyle = cssVar('var(--canvas-gradient-4)'); ctx.lineWidth = 1.5; ctx.stroke()
+    ctx.beginPath(); ctx.arc(ypX, ypY, 7, 0, Math.PI*2); ctx.fillStyle = cssVar('var(--bg)'); ctx.fill()
+    ctx.strokeStyle = cssVar('var(--text-1)'); ctx.lineWidth = 2; ctx.stroke()
     ctx.beginPath(); ctx.arc(ypX, ypY, 3, 0, Math.PI*2); ctx.fillStyle = cssVar('var(--text-primary)'); ctx.fill()
 
-    const ypText = 'Your portfolio'; ctx.font = `600 9px ${cssVar('var(--font-mono)')}`
+    const ypText = 'Your portfolio'; ctx.font = `500 10px ${cssVar('var(--font-mono)')}`
     const ypLw = ctx.measureText(ypText).width + 16
     const ypLx = Math.max(6, Math.min(ypX - ypLw/2, W - ypLw - 6))
     const labelAbove = ypY > 40
     const ypLy = labelAbove ? ypY - 26 : ypY + 32
-    ctx.fillStyle = cssVar('var(--canvas-gradient-1)'); ctx.beginPath()
+    ctx.fillStyle = cssVar('var(--surface-3)'); ctx.beginPath()
     ctx.rect(ypLx, ypLy-9, ypLw, 16)
-    ctx.fill(); ctx.strokeStyle = cssVar('rgba(var(--signal-positive-rgb),0.5)'); ctx.lineWidth = 1; ctx.stroke()
+    ctx.fill(); ctx.strokeStyle = cssVar('var(--line-strong)'); ctx.lineWidth = 1; ctx.stroke()
     ctx.fillStyle = cssVar('var(--signal-positive)'); ctx.textAlign = 'center'
     ctx.fillText(ypText, ypLx+ypLw/2, ypLy+3)
 
-    specRef.current = [{ px: ypX, py: ypY, radius: 12, type: 'yours', label: 'Your Portfolio', vol: yourVol, ret: yourReturn, sharpe: yourSharpe, color: 'var(--signal-positive)', glow: 'rgba(var(--signal-positive-rgb),0.19)' }]
+    specRef.current = [{ px: ypX, py: ypY, radius: 12, type: 'yours', label: 'Your Portfolio', vol: yourVol, ret: yourReturn, sharpe: yourSharpe, color: 'var(--text-1)', glow: 'rgba(var(--signal-positive-rgb),0.19)' }]
     if (max_sharpe_vol != null) {
-      specRef.current.push({ px: toX(max_sharpe_vol), py: toY(max_sharpe_return), radius: 12, type: 'optimal', label: 'Optimal Portfolio', vol: max_sharpe_vol, ret: max_sharpe_return, sharpe: max_sharpe_sharpe, color: 'var(--signal-caution)', glow: 'rgba(var(--signal-caution-rgb),0.19)' })
+      specRef.current.push({ px: toX(max_sharpe_vol), py: toY(max_sharpe_return), radius: 12, type: 'optimal', label: 'Optimal Portfolio', vol: max_sharpe_vol, ret: max_sharpe_return, sharpe: max_sharpe_sharpe, color: 'var(--text-1)', glow: 'rgba(var(--signal-caution-rgb),0.19)' })
       const opX = toX(max_sharpe_vol), opY = toY(max_sharpe_return)
       cancelAnimationFrame(animRef.current)
       // Same reduced-motion check used in lib/motion/scroll-motion.ts and
@@ -409,11 +397,11 @@ export default function Frontier({ data, tickers, weights, heavyError, heavyRate
         window.matchMedia('(prefers-reduced-motion: reduce)').matches
       const drawOptimalMarker = (r, a) => {
         if (!prefersReducedMotion) {
-          ctx.beginPath(); ctx.arc(opX,opY,r,0,Math.PI*2); ctx.strokeStyle=cssVar(`rgba(var(--signal-caution-rgb),${a})`); ctx.lineWidth=2; ctx.stroke()
-          ctx.beginPath(); ctx.arc(opX,opY,r*0.6,0,Math.PI*2); ctx.strokeStyle=cssVar(`rgba(var(--signal-caution-rgb),${a*1.5})`); ctx.lineWidth=1; ctx.stroke()
+          ctx.beginPath(); ctx.arc(opX,opY,r,0,Math.PI*2); ctx.strokeStyle=cssVar(`rgba(var(--text-primary-rgb),${a})`); ctx.lineWidth=2; ctx.stroke()
+          ctx.beginPath(); ctx.arc(opX,opY,r*0.6,0,Math.PI*2); ctx.strokeStyle=cssVar(`rgba(var(--text-primary-rgb),${a*1.5})`); ctx.lineWidth=1; ctx.stroke()
         }
-        drawCrosshair(ctx,opX,opY,5,'var(--signal-caution)'); drawDiamond(ctx,opX,opY,6,'var(--signal-caution)','rgba(var(--text-primary-rgb),0.65)')
-        ctx.beginPath(); ctx.arc(opX,opY,2,0,Math.PI*2); ctx.fillStyle=cssVar('var(--text-primary)'); ctx.fill()
+        drawCrosshair(ctx,opX,opY,5,'var(--text-1)'); drawDiamond(ctx,opX,opY,6,'var(--text-1)','var(--bg)')
+        ctx.beginPath(); ctx.arc(opX,opY,2,0,Math.PI*2); ctx.fillStyle=cssVar('var(--bg)'); ctx.fill()
       }
       if (prefersReducedMotion) {
         // Resting state — the base radius/alpha the pulse oscillates around
@@ -567,9 +555,9 @@ export default function Frontier({ data, tickers, weights, heavyError, heavyRate
           this pass's other fixes and contributes zero overflow. */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0, flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>
+          <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)' }}>
             Efficient Frontier
-            <span style={{ fontWeight: 'var(--weight-regular)', marginLeft: 8, opacity: 0.6 }}>5,000 simulated portfolios</span>
+            <span style={{ fontWeight: 'var(--weight-regular)', marginLeft: 8 }}>5,000 simulated portfolios</span>
           </div>
           {/* Shown at every width now, not just compact viewport. Same
               control, same 44x44 ::before tap target, as the other three
@@ -580,18 +568,14 @@ export default function Frontier({ data, tickers, weights, heavyError, heavyRate
             aria-label={isChartExpanded ? 'Collapse chart' : 'Expand chart to full screen'}
             title={isChartExpanded ? 'Collapse' : 'Expand'}
           >
-            {isChartExpanded ? '✕' : '⤢'}
+            {isChartExpanded ? <CollapseIcon size={12} /> : <ExpandIcon size={12} />}
           </button>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 10, color: 'var(--text-muted)', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            {/* Continuous Sharpe heat-map swatch — flagged exception to the single-signal-colour
-                rule, see chat: mirrors the frontier scatter's own gradient legend, which needs
-                a 5-stop ramp to communicate a continuous metric, not a single signal state. */}
-            <div style={{ width: 60, height: 6, background: 'linear-gradient(to right, var(--signal-negative), var(--signal-caution), var(--chart-highlight), var(--signal-positive), var(--chart-teal))' }}/>
-            <span style={{ opacity: 0.6 }}>Low → High Sharpe</span>
+            <div style={{ width: 60, height: 6, background: RAMP_CSS }}/>
+            <span style={{ color: 'var(--text-3)' }}>Low to high Sharpe</span>
           </div>
-          <span style={{ opacity: 0.2 }}>|</span>
           {/* Grouped, not flat, so the three marker badges wrap together as
               one unit instead of splitting mid-list: at 384px "Min vol" was
               landing alone on its own line while "Your portfolio"/"Optimal"
@@ -601,9 +585,9 @@ export default function Frontier({ data, tickers, weights, heavyError, heavyRate
               so the whole triplet moves to the next line together instead
               of breaking inside itself. */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            {[{ color: 'var(--signal-positive)', label: 'Your portfolio' }, { color: 'var(--signal-caution)', label: 'Optimal' }, { color: 'rgba(var(--chart-teal-alt-rgb),0.9)', label: 'Min vol' }].map(l => (
+            {[{ mark: { border: '2px solid var(--text-1)', borderRadius: '50%' }, label: 'Your portfolio' }, { mark: { background: 'var(--text-1)', transform: 'rotate(45deg)' }, label: 'Optimal' }, { mark: { background: 'var(--series-2)', borderRadius: '50%' }, label: 'Min vol' }].map(l => (
               <span key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                <div style={{ width: 7, height: 7, background: l.color }}/>{l.label}
+                <span style={{ flex: 'none', width: 8, height: 8, ...l.mark }}/>{l.label}
               </span>
             ))}
           </div>
@@ -636,16 +620,16 @@ export default function Frontier({ data, tickers, weights, heavyError, heavyRate
             top:  Math.max(tooltip.top-90, 8),
             background: 'var(--surface-elevated)',
             border: `1px solid ${tooltip.color || sharpeColor(tooltip.pct, 0.5)}`,
-            padding: '10px 14px', fontSize: 'var(--text-body-sm)', fontFamily: 'var(--font-mono)',
+            borderRadius: 10, padding: '10px 14px', fontSize: 'var(--text-body-sm)', fontFamily: 'var(--font-mono)',
             pointerEvents: 'none', zIndex: 10, minWidth: 148,
           }}>
-            <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', letterSpacing: 'var(--tracking-caption)', textTransform: 'uppercase', marginBottom: 8, color: tooltip.color||sharpeColor(tooltip.pct), fontFamily: 'var(--font-primary)', display: 'flex', alignItems: 'center', gap: 5 }}>
+            <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', letterSpacing: 'var(--tracking-caption)', textTransform: 'uppercase', marginBottom: 8, color: tooltip.color||sharpeColor(tooltip.pct), fontFamily: 'var(--font-label)', display: 'flex', alignItems: 'center', gap: 5 }}>
               {tooltip.special && <div style={{ width: 6, height: 6, background: tooltip.color, flexShrink: 0 }}/>}
               {tooltip.label}
             </div>
-            {[{ k: 'Return', v: fmt(tooltip.ret) }, { k: 'Risk', v: fmt(tooltip.vol) }, { k: 'Sharpe', v: fmtN(tooltip.sharpe), accent: tooltip.color||sharpeColor(tooltip.pct) }].map(row => (
+            {[{ k: 'Return', v: fmtPct(tooltip.ret) }, { k: 'Risk', v: fmtPct(tooltip.vol) }, { k: 'Sharpe', v: fmtRatio(tooltip.sharpe), accent: tooltip.color||sharpeColor(tooltip.pct) }].map(row => (
               <div key={row.k} style={{ display: 'flex', justifyContent: 'space-between', gap: 16, marginBottom: 4, paddingBottom: 4, borderBottom: '1px solid rgba(var(--text-primary-rgb),0.04)' }}>
-                <span style={{ color: 'rgba(var(--chart-sage-rgb),0.5)' }}>{row.k}</span>
+                <span style={{ color: 'var(--text-3)' }}>{row.k}</span>
                 <span style={{ color: row.accent||'var(--text-primary)', fontWeight: row.accent?700:400 }}>{row.v}</span>
               </div>
             ))}
@@ -678,10 +662,10 @@ export default function Frontier({ data, tickers, weights, heavyError, heavyRate
           display: 'flex', flexDirection: 'column', justifyContent: 'center',
           padding: '10px 14px',
           background: 'var(--surface-elevated)',
-          border: 'var(--border-faint)',
+          border: 'var(--border-faint)', borderRadius: 14,
           gap: 6,
         }}>
-          <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>
+          <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)' }}>
             Sharpe ratio
           </div>
           {/* flexWrap + minWidth:0 on the badge — a defensive backstop, not
@@ -697,10 +681,10 @@ export default function Frontier({ data, tickers, weights, heavyError, heavyRate
               the value if it ever comes to that is a clean degradation. */}
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
             <div style={{ fontSize: 'var(--text-heading)', fontWeight: 'var(--weight-semibold)', fontFamily: 'var(--font-mono)', color: accentColor, lineHeight: 1 }}>
-              {fmtN(yourSharpe)}
+              {fmtRatio(yourSharpe)}
             </div>
             <div style={{
-              fontSize: 9, fontWeight: 600, padding: '2px 7px',
+              fontSize: 10, fontWeight: 500, padding: '2px 8px', borderRadius: 6,
               background: insight.tone === 'good' ? 'rgba(var(--signal-positive-rgb),0.1)' : 'var(--signal-caution-wash)',
               color: accentColor, border: `1px solid ${accentBorderColor}`,
               letterSpacing: '0.05em', textTransform: 'uppercase', whiteSpace: 'nowrap',
@@ -719,10 +703,10 @@ export default function Frontier({ data, tickers, weights, heavyError, heavyRate
           color="var(--signal-positive)"
         />
         <WeightCard
-          title={`Optimal - Sharpe ${fmtN(max_sharpe_sharpe)}`}
+          title={`Optimal - Sharpe ${fmtRatio(max_sharpe_sharpe)}`}
           weights={optimalWeights}
-          color="var(--signal-caution)"
-          highlightBorderColor="rgba(var(--signal-caution-rgb),0.19)"
+          color="var(--text-1)"
+          highlightBorderColor="var(--line-strong)"
           highlight
         />
       </div>

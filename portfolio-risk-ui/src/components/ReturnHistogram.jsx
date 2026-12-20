@@ -3,6 +3,7 @@ import { cssVar } from '../lib/cssVar'
 import MetricTooltip from './MetricTooltip'
 import useCanvasSize from '../hooks/useCanvasSize'
 import { supportsHover } from '../lib/pointer'
+import { fmtInt, fmtMoney, fmtPct } from '../lib/format'
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 
@@ -19,8 +20,8 @@ export default function ReturnHistogram({ portfolioReturns, varPct, cvarPct, var
   const minR    = Math.min(...returns)
   const maxR    = Math.max(...returns)
   const posPct  = returns.filter(r => r > 0).length / returns.length
-  const fmt     = v => `${(v * 100).toFixed(2)}%`
-  const fmtS    = v => `${(v * 100).toFixed(1)}%`
+  const fmt     = v => fmtPct(v, { digits: 2 })
+  const level   = fmtPct(confidence, { digits: 0 })
 
   // Annualised so it's on the same scale as the Volatility metric card's own
   // < 0.20 / < 0.35 "good/warning/bad" cutoffs (Dashboard.jsx) — reusing that
@@ -119,8 +120,8 @@ export default function ReturnHistogram({ portfolioReturns, varPct, cvarPct, var
         ? cssVar('var(--signal-negative-rgb)')
         : binMid < 0
           ? cssVar('var(--signal-caution-rgb)')
-          : cssVar('var(--signal-positive-rgb)')
-      const alpha = binMid < varPct ? 0.7 : 0.6
+          : cssVar('var(--text-primary-rgb)')
+      const alpha = binMid < varPct ? 0.7 : binMid < 0 ? 0.55 : 0.4
 
       // Bar body — square corners, no rounding (DESIGN.md: zero radius, no exceptions)
       ctx.fillStyle = `rgba(${rgb},${alpha})`
@@ -151,18 +152,19 @@ export default function ReturnHistogram({ portfolioReturns, varPct, cvarPct, var
     ctx.stroke()
 
     // X-axis labels
-    ctx.fillStyle = cssVar('rgba(var(--chart-sage-dark-rgb),0.55)')
-    ctx.font      = `9px ${cssVar('var(--font-mono)')}`
+    ctx.fillStyle = cssVar('var(--text-3)')
+    ctx.font      = `10px ${cssVar('var(--font-mono)')}`
     ctx.textAlign = 'center'
-    const xTicks  = 6
+    const xTicks  = W < 480 ? 4 : 6
     for (let i = 0; i <= xTicks; i++) {
       const v = minR + (i / xTicks) * (maxR - minR)
-      ctx.fillText(`${(v * 100).toFixed(1)}%`, PAD.left + (i / xTicks) * PW, H - 8)
+      if (i === xTicks) ctx.textAlign = 'right'
+      ctx.fillText(fmtPct(v), i === xTicks ? W - 4 : PAD.left + (i / xTicks) * PW, H - 8)
     }
 
     // Y-axis labels
     ctx.textAlign = 'right'
-    ctx.fillStyle = cssVar('rgba(var(--chart-sage-dark-rgb),0.45)')
+    ctx.fillStyle = cssVar('var(--text-3)')
     const yTicks  = 3
     for (let i = 1; i <= yTicks; i++) {
       const v = Math.round((i / yTicks) * maxCount)
@@ -171,15 +173,15 @@ export default function ReturnHistogram({ portfolioReturns, varPct, cvarPct, var
 
     // Labels on lines
     const meanX = toX(mean)
-    ctx.font      = `9px ${cssVar('var(--font-mono)')}`
+    ctx.font      = `10px ${cssVar('var(--font-mono)')}`
     ctx.textAlign = 'center'
     ctx.fillStyle = cssVar('rgba(var(--signal-negative-rgb),0.85)')
-    ctx.fillText(`VaR ${(confidence * 100).toFixed(0)}%`, varX, PAD.top + 10)
+    ctx.fillText(`VaR ${level}`, varX, PAD.top + 10)
 
     ctx.fillStyle = cssVar('rgba(var(--signal-caution-rgb),0.85)')
-    ctx.fillText('CVaR', cvarX, PAD.top + 10)
+    ctx.fillText('CVaR', cvarX, PAD.top + (varX - cvarX < 50 ? 24 : 10)) // one line lower when the two labels would touch
 
-    ctx.fillStyle = cssVar('rgba(var(--text-primary-rgb),0.3)')
+    ctx.fillStyle = cssVar('var(--text-3)')
     ctx.fillText('Mean', meanX, PAD.top + 10)
 
     // Hit-test geometry for hover — recomputed every draw so mouse moves
@@ -258,7 +260,7 @@ export default function ReturnHistogram({ portfolioReturns, varPct, cvarPct, var
     setTooltip(bin ? { kind: 'bar', left: mx, top: my, bin } : null)
   }
 
-  const TOOLTIP_LABEL = { fontSize: 9, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', fontFamily: 'var(--font-primary)', color: 'var(--text-muted)', marginBottom: 3 }
+  const TOOLTIP_LABEL = { fontSize: 10, fontWeight: 500, letterSpacing: '0.05em', textTransform: 'uppercase', fontFamily: 'var(--font-primary)', color: 'var(--text-muted)', marginBottom: 3 }
   const TOOLTIP_VALUE = { fontSize: 12, fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }
 
   const renderTooltipContent = () => {
@@ -270,15 +272,15 @@ export default function ReturnHistogram({ portfolioReturns, varPct, cvarPct, var
         </>)
       case 'var':
         return (<>
-          <div style={{ ...TOOLTIP_LABEL, color: 'var(--signal-negative)' }}>VaR {(confidence * 100).toFixed(0)}%</div>
+          <div style={{ ...TOOLTIP_LABEL, color: 'var(--signal-negative)' }}>VaR {level}</div>
           <div style={{ ...TOOLTIP_VALUE, color: 'var(--signal-negative)' }}>{fmt(varPct)}</div>
-          {varDollar != null && <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>${Math.abs(varDollar).toFixed(0)} per day</div>}
+          {varDollar != null && <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>{fmtMoney(Math.abs(varDollar))} per day</div>}
         </>)
       case 'cvar':
         return (<>
-          <div style={{ ...TOOLTIP_LABEL, color: 'var(--signal-caution)' }}>CVaR {(confidence * 100).toFixed(0)}%</div>
+          <div style={{ ...TOOLTIP_LABEL, color: 'var(--signal-caution)' }}>CVaR {level}</div>
           <div style={{ ...TOOLTIP_VALUE, color: 'var(--signal-caution)' }}>{fmt(cvarPct)}</div>
-          {cvarDollar != null && <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>${Math.abs(cvarDollar).toFixed(0)} avg</div>}
+          {cvarDollar != null && <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>{fmtMoney(Math.abs(cvarDollar))} avg</div>}
         </>)
       case 'bar':
         return (<>
@@ -298,10 +300,10 @@ export default function ReturnHistogram({ portfolioReturns, varPct, cvarPct, var
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
 
       {/* Legend */}
-      <div style={{ display: 'flex', gap: 16, fontSize: 10, color: 'var(--text-muted)' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px', fontSize: 11, color: 'var(--text-muted)' }}>
         {[
-          { color: 'rgba(var(--signal-positive-rgb),0.7)',  label: 'Gain days' },
-          { color: 'var(--chart-amber-dark-wash)', label: 'Small loss' },
+          { color: 'rgba(var(--text-primary-rgb),0.45)',  label: 'Gain days' },
+          { color: 'rgba(var(--signal-caution-rgb),0.6)', label: 'Small loss' },
           { color: 'rgba(var(--signal-negative-rgb),0.75)',  label: 'Tail risk' },
           { color: null,                    label: 'VaR / CVaR', dashed: true },
           { color: 'rgba(var(--text-primary-rgb),0.2)', label: 'Normal curve', line: true },
@@ -323,7 +325,7 @@ export default function ReturnHistogram({ portfolioReturns, varPct, cvarPct, var
       <div style={{
         position: 'relative',
         overflow: 'hidden',
-        border: '1px solid rgba(var(--text-primary-rgb),0.05)',
+        border: 'var(--border-faint)', borderRadius: 12,
       }}>
         <canvas
           ref={setCanvasNode}
@@ -338,7 +340,7 @@ export default function ReturnHistogram({ portfolioReturns, varPct, cvarPct, var
             left: Math.min(Math.max(tooltip.left - 60, 4), (canvasRef.current?.offsetWidth || 999) - 140),
             top: Math.max(tooltip.top - 54, 4),
             background: 'var(--surface-elevated)',
-            border: 'var(--border-emphasis)',
+            border: 'var(--border-emphasis)', borderRadius: 10,
             padding: '8px 10px',
             pointerEvents: 'none',
             zIndex: 10,
@@ -358,17 +360,17 @@ export default function ReturnHistogram({ portfolioReturns, varPct, cvarPct, var
           independently. */}
       <div className="return-histogram-stats-row" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {[
-          { key: 'mean_daily',    label: 'Mean daily',    value: fmtS(mean),  color: mean >= 0 ? 'var(--signal-positive)' : 'var(--signal-negative)' },
-          { key: 'std_dev',       label: 'Std dev',       value: fmtS(std),   color: 'var(--text-primary)' },
-          { key: 'positive_days', label: 'Positive days', value: `${(posPct * 100).toFixed(1)}%`, color: posPct > 0.5 ? 'var(--signal-positive)' : 'var(--signal-negative)' },
-          { key: 'observations',  label: 'Observations',  value: returns.length, color: 'var(--text-muted)' },
+          { key: 'mean_daily',    label: 'Mean daily',    value: fmtPct(mean),  color: mean >= 0 ? 'var(--signal-positive)' : 'var(--signal-negative)' },
+          { key: 'std_dev',       label: 'Std dev',       value: fmtPct(std),   color: 'var(--text-primary)' },
+          { key: 'positive_days', label: 'Positive days', value: fmtPct(posPct), color: posPct > 0.5 ? 'var(--signal-positive)' : 'var(--signal-negative)' },
+          { key: 'observations',  label: 'Observations',  value: fmtInt(returns.length), color: 'var(--text-muted)' },
         ].map(s => (
           <div key={s.label} style={{
             padding: '8px 12px',
             background: 'var(--surface-elevated)',
-            border: 'var(--border-faint)',
+            border: 'var(--border-faint)', borderRadius: 12,
           }}>
-            <div style={{ fontSize: 'var(--text-caption)', color: 'var(--text-muted)', marginBottom: 4, textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', fontWeight: 'var(--weight-medium)', fontFamily: 'var(--font-primary)' }}>
+            <div style={{ fontSize: 'var(--text-caption)', color: 'var(--text-muted)', marginBottom: 4, textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', fontWeight: 'var(--weight-medium)', fontFamily: 'var(--font-label)' }}>
               <MetricTooltip metricKey={s.key}>{s.label}</MetricTooltip>
             </div>
             <div style={{ fontSize: 13, fontWeight: 700, fontFamily: 'var(--font-mono)', color: s.color }}>

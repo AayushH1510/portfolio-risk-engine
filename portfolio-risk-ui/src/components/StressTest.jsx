@@ -4,6 +4,7 @@ import { errorMessage } from '../lib/errorMessage'
 import { isRateLimitError } from '../lib/rateLimit'
 import MetricTooltip from './MetricTooltip'
 import BusyNotice from './BusyNotice'
+import { fmtMoney, fmtMoneyFull, fmtPct } from '../lib/format'
 
 // The backend's catch-all message for an unexpected server error — see
 // api.py's GENERIC_ERROR_DETAIL. Swapped for a more actionable instruction
@@ -13,14 +14,12 @@ const GENERIC_BACKEND_ERROR = 'Something went wrong processing your request. Ple
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
-const fmtPct    = v => v == null ? '-' : `${(v * 100).toFixed(1)}%`
-const fmtDollar = v => v == null ? '-' : `$${Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
 
 function ScenarioCard({ scenario, portfolioValue }) {
   const { name, period, portfolio_return, worst_day, recovery_days, excluded_tickers } = scenario
   const noData = portfolio_return == null
 
-  const lossColor = portfolio_return < -0.3 ? 'var(--signal-negative)' : portfolio_return < -0.1 ? 'var(--signal-caution)' : 'var(--signal-positive)'
+  const lossColor = portfolio_return < -0.3 ? 'var(--signal-negative)' : portfolio_return < -0.1 ? 'var(--caution)' : 'var(--text-1)'
   const recoveryText = recovery_days == null
     ? 'and hasn’t recovered yet'
     : `taking ${recovery_days} day${recovery_days === 1 ? '' : 's'} to recover`
@@ -28,7 +27,7 @@ function ScenarioCard({ scenario, portfolioValue }) {
   return (
     <div className="card" style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div>
-        <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>
+        <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)' }}>
           {name}
         </div>
         <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', marginTop: 2 }}>
@@ -43,20 +42,20 @@ function ScenarioCard({ scenario, portfolioValue }) {
       ) : (
         <>
           <div>
-            <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)', marginBottom: 2 }}>
+            <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)', marginBottom: 2 }}>
               Portfolio loss
             </div>
             <div style={{ fontSize: 22, fontWeight: 700, fontFamily: 'var(--font-mono)', color: lossColor, lineHeight: 1.1 }}>
               {fmtPct(portfolio_return)}
             </div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', marginTop: 2 }}>
-              −{fmtDollar(portfolioValue * Math.abs(portfolio_return))}
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', marginTop: 2 }} title={fmtMoneyFull(portfolioValue * portfolio_return)}>
+              {fmtMoney(portfolioValue * portfolio_return)}
             </div>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div>
-              <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)', marginBottom: 2 }}>
+              <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)', marginBottom: 2 }}>
                 Worst day
               </div>
               <div style={{ fontSize: 14, fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--signal-negative)' }}>
@@ -64,7 +63,7 @@ function ScenarioCard({ scenario, portfolioValue }) {
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)', marginBottom: 2 }}>
+              <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)', marginBottom: 2 }}>
                 Recovery
               </div>
               <div style={{ fontSize: 14, fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
@@ -127,7 +126,7 @@ export default function StressTest({ tickers, weights, portfolioValue, onStressT
 
   return (
     <div className="card" style={{ padding: '14px 16px' }}>
-      <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)', marginBottom: 12 }}>
+      <div style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-label)', marginBottom: 12 }}>
         <MetricTooltip metricKey="stress_test">Stress test - historical scenarios</MetricTooltip>
       </div>
 
@@ -138,10 +137,10 @@ export default function StressTest({ tickers, weights, portfolioValue, onStressT
           </svg>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Running historical scenarios...</div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', opacity: 0.7 }}>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
               Running the full simulation, this can take up to a minute.
             </div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', opacity: 0.7 }}>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
               Taking longer than usual? A quick refresh usually does the trick.
             </div>
           </div>

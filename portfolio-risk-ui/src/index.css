@@ -97,8 +97,7 @@
 /* ── Temporary aliases ──────────────────────────────────────────────────────
    v1 names still used inline by tabs that haven't been rebuilt yet. Each maps
    to a v2 token. Don't use them in new code; delete each one as its last user
-   goes. --signal-positive maps to mint, so those tabs still show some positive
-   figures in mint until they are rebuilt. */
+   goes. --signal-positive maps to bone: mint is for interaction only. */
 html[data-surface="app"] {
   --surface-canvas: var(--bg);
   --surface-card: var(--surface-2);
@@ -116,8 +115,8 @@ html[data-surface="app"] {
   --text-secondary: var(--text-2);
   --text-muted: var(--text-3);
 
-  --signal-positive: var(--accent);
-  --signal-positive-rgb: 79, 216, 160;
+  --signal-positive: var(--text-1);
+  --signal-positive-rgb: 246, 241, 234;
   --signal-positive-soft: var(--text-2);
   --signal-positive-soft-rgb: 201, 191, 179;
   --signal-negative: var(--loss);
@@ -964,7 +963,7 @@ html[data-surface="app"] .card.chart-fullscreen-expanded {
    compact-viewport block below can override them. */
 .montecarlo-metrics-row > * { flex: 1 1 150px; min-width: 0; }
 .frontier-bottom-row > *    { flex: 1 1 260px; min-width: 0; }
-.return-histogram-stats-row > * { flex: 1 1 88px; min-width: 0; }
+.return-histogram-stats-row > * { flex: 1 1 120px; min-width: 0; }
 .backtest-strategy-row > *  { flex: 1 1 150px; min-width: 0; }
 @media (max-width: 501px) {
   /* Keeps the benchmark beside Your Portfolio when the row wraps to two. */
