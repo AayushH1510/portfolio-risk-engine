@@ -42,7 +42,8 @@ Portfolio Risk Analysis Engine/
 ├── data_fetcher.py         # Historical prices (Twelve Data, via twelvedata_utils.py)
 ├── stock_detail_route.py   # /stock-detail/{ticker} (Finnhub, separate router)
 ├── cache.py                # Redis caching, fail-open
-├── test_finnhub_reliability.py   # Backend tests: python test_finnhub_reliability.py
+├── test_finnhub_reliability.py   # Backend tests: python -m unittest test_finnhub_reliability
+├── test_stats_engine.py          # Maths tests: python -m unittest test_stats_engine
 └── portfolio-risk-ui/      # React + Vite frontend
     └── src/
         ├── App.jsx         # App root — shell, tabs, auth, drawer state, global fetch
@@ -76,6 +77,7 @@ Portfolio Risk Analysis Engine/
         │   ├── histogramCanvas.js  # Shared binning and drawing for both histograms
         │   ├── monteCarlo.js       # Fan bands, final values and the Monte Carlo insight text
         │   ├── frontier.js         # Efficient boundary, Sharpe ramp, weight rows, frontier insight text
+        │   ├── backtest.js         # Backtest series, years in a period, ranking and insight text
         │   ├── exportPdfReport.js, exportFullReportPdf.js, pdfReportShared.js, reportCharts.js
         │   └── *.test.js           # node --test src/lib/*.test.js
         ├── dev/stressFixture.js    # Extreme values for layout checks (dev only)
@@ -208,7 +210,7 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
 ## What's been built ✅
 
 - All 8 tabs working: Dashboard, Risk Analysis, Monte Carlo, Efficient Frontier, Valuation, Compare, Backtest, Learn
-- Design system v2: tokens, shell, shared components, the Dashboard, Risk Analysis, Monte Carlo and Efficient Frontier. The other
+- Design system v2: tokens, shell, shared components, the Dashboard, Risk Analysis, Monte Carlo, Efficient Frontier and Backtest. The other
   tabs use the v2 colours, formatter and chart theme but keep their v1 layouts.
 - Sector exposure chart, stress test, backtest, Treynor and Information ratios, CSV export
 - Stock detail drawer (quote, last 30 trading days from the analysis data, fundamentals)
