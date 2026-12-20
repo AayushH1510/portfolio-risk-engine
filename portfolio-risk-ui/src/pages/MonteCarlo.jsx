@@ -5,7 +5,7 @@ import MetricCard, { MetricRow } from '../components/MetricCard'
 import InsightBox from '../components/InsightBox'
 import MetricTooltip from '../components/MetricTooltip'
 import Segmented from '../components/Segmented'
-import BusyNotice from '../components/BusyNotice'
+import { heavyPending } from '../components/HeavyTierPending'
 import FinalValueHistogram from '../components/FinalValueHistogram'
 import { ChartEmpty, ChartTooltip, SquareMarker } from '../components/ChartParts'
 import { CollapseIcon, ExpandIcon } from '../components/Icons'
@@ -65,13 +65,8 @@ export default function MonteCarlo({ data, heavyLoading, heavyError, heavyRateLi
 
   // Monte Carlo arrives with the slower full analysis. Until it does, every
   // card keeps its loaded layout and says why it is empty.
-  const pendingText = heavyLoading
-    ? 'Full analysis loading. Monte Carlo appears here when it finishes.'
-    : 'Monte Carlo is not available for this run.'
-  const pendingShort = heavyLoading ? 'Full analysis loading' : 'Not available for this run'
-  const pendingBody = heavyError && !heavyLoading
-    ? (heavyRateLimited ? <BusyNotice onRetry={onRetryHeavy} /> : <ChartEmpty>{heavyError}</ChartEmpty>)
-    : <ChartEmpty>{pendingText}</ChartEmpty>
+  const { text: pendingText, short: pendingShort, body: pendingBody } =
+    heavyPending('Monte Carlo', { heavyLoading, heavyError, heavyRateLimited, onRetryHeavy })
 
   const change = isNum(p50) && isNum(start) && start ? p50 / start - 1 : null
   const cards = [
@@ -98,10 +93,12 @@ export default function MonteCarlo({ data, heavyLoading, heavyError, heavyRateLi
       <div className="chart-card-head">
         <div className="chart-card-title">
           <h2 className="heading">Simulated year</h2>
-          {hasMc && (
+          {/* Always there, disabled until there is a chart, so the head keeps its size. */}
+          {(
             <button
               type="button"
               className="chart-expand-btn"
+              disabled={!hasMc}
               onClick={() => setExpandRequested(v => !v)}
               aria-label={expanded ? 'Close full screen chart' : 'Show chart full screen'}
             >
