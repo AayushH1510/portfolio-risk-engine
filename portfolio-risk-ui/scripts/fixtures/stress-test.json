@@ -2,13 +2,13 @@
   "scenarios": [
     {
       "name": "2008 Financial Crisis",
-      "period": "2008-09-01 to 2009-03-31",
-      "max_drawdown": -0.4347,
-      "peak_date": "2008-09-02",
+      "period": "2007-10-01 to 2009-03-31",
+      "max_drawdown": -0.574,
+      "peak_date": "2007-12-26",
       "trough_date": "2008-11-20",
-      "portfolio_return": -0.298,
+      "portfolio_return": -0.3408,
       "worst_day": -0.128,
-      "recovery_days": 188,
+      "recovery_days": 349,
       "excluded_tickers": []
     },
     {

@@ -13,7 +13,7 @@ const FEATURES = [
   },
   {
     title: 'Historical stress testing',
-    body: 'Worst peak-to-trough loss and recovery time in the 2008 GFC, COVID crash, and 2022 rate shock, with reweighting for missing data.',
+    body: 'Worst peak-to-trough loss and recovery time in the 2008 GFC, COVID crash, and 2022 rate shock, leaving out any holding without prices for the whole window.',
   },
   {
     title: 'Treynor and Information ratio',
