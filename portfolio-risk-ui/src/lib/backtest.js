@@ -77,7 +77,7 @@ export function backtestInsight(bt, benchmarkLabel, benchmarkPhrase = benchmarkL
 
   const total = totalReturn(you)
   if (isNum(total) && total <= -0.5) parts.push(`Over the whole period it lost ${b(fmtPct(-total))} of its value.`)
-  parts.push('Every strategy holds the same dates with no rebalancing or costs.')
+  parts.push('Every strategy covers the same dates, with fixed weights rebalanced daily and no trading costs.')
 
   const tone = isNum(total) && total < 0 ? 'bad' : s?.rank === 2 && !s.tied ? 'warning' : 'neutral'
   return { tone, text: parts.join(' ') }
