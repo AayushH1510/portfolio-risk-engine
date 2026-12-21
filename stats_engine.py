@@ -566,15 +566,25 @@ def compute_stress_scenario(
     at or above that same peak, searching through the rest of `prices`; None
     if it never gets there. window_return is the plain start-to-end return.
 
-    Tickers with no data during the crash window are dropped and the
-    remaining weights are reweighted proportionally to sum to 1 (their
-    weight isn't redistributed to cash — it just isn't tracked in this
-    scenario). Returns None if none of the requested tickers have data for
-    the window at all.
+    A ticker needs prices for the whole window. One that was listed partway
+    through, or stopped trading before the end, is dropped rather than
+    shortening the window for every holding, and the remaining weights are
+    scaled up to sum to 1. Returns None if no ticker covers the window.
     """
     crash_prices = prices.loc[crash_start:crash_end]
 
-    valid = [t for t in tickers if t in crash_prices.columns and crash_prices[t].notna().sum() >= 2]
+    # The window can open or close on a weekend or holiday, never more than a
+    # few days from a trading day.
+    slack = pd.Timedelta(days=5)
+
+    def covers_window(ticker):
+        if ticker not in crash_prices.columns:
+            return False
+        days = crash_prices[ticker].dropna().index
+        return (len(days) >= 2 and days[0] <= pd.Timestamp(crash_start) + slack
+                and days[-1] >= pd.Timestamp(crash_end) - slack)
+
+    valid = [t for t in tickers if covers_window(t)]
     if not valid:
         return None
 
@@ -595,7 +605,8 @@ def compute_stress_scenario(
     peak_date   = crash_wealth.loc[:trough_date].idxmax()
 
     after_trough  = wealth.loc[trough_date:]
-    recovered     = np.flatnonzero(after_trough.to_numpy() >= wealth[peak_date])
+    # The tolerance is for rounding in the compounded product, not for a near miss.
+    recovered     = np.flatnonzero(after_trough.to_numpy() >= wealth[peak_date] * (1 - 1e-9))
 
     return {
         "max_drawdown":     float(drawdown.min()),

@@ -89,6 +89,7 @@ Portfolio Risk Analysis Engine/
         │   ├── histogramCanvas.js  # Shared binning and drawing for both histograms
         │   ├── monteCarlo.js       # Fan bands, final values and the Monte Carlo insight text
         │   ├── frontier.js         # Efficient boundary, Sharpe ramp, weight rows, frontier insight text
+        │   ├── stress.js           # Stress test: messages for holdings a window can't include
         │   ├── valuation.js        # Valuation ranking and insight text
         │   ├── dashboard.js        # Dashboard metric cards and return insight
         │   ├── compare.js          # Compare rows, shared-date growth, medians and insight text
@@ -110,7 +111,7 @@ Portfolio Risk Analysis Engine/
 | POST | `/api/analyse` | Full analysis in one response (Compare tab) |
 | POST | `/api/analyse-summary` | Fast first response: metrics and series, no simulations |
 | POST | `/api/analyse-full` | The rest: frontier, Monte Carlo, backtest |
-| POST | `/api/stress-test` | 2008 / 2020 / 2022 windows: worst peak-to-trough loss (`max_drawdown`) and trading days back to that peak |
+| POST | `/api/stress-test` | 2008 / 2020 / 2022 windows: worst peak-to-trough loss (`max_drawdown`) and trading days back to that peak. A ticker without prices for the whole window is left out |
 | GET | `/api/fundamentals?tickers=AAPL,MSFT` | Per-ticker fundamentals + risk flags |
 | GET | `/stock-detail/{ticker}` | Live quote and fundamentals for the drawer (no price history) |
 

@@ -1072,6 +1072,7 @@ html .card.chart-fullscreen-expanded {
 .data-table td.num { white-space: nowrap; color: var(--text-1); }
 .data-table .num-col { text-align: right; }
 .data-table-note { margin-top: 2px; font-size: 11px; color: var(--text-3); }
+.stress-excluded { max-width: 300px; }
 
 /* Correlation matrix: cells keep their size and the table scrolls instead. */
 .corr-table { margin-inline: auto; border-collapse: separate; border-spacing: 3px; }

@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from typing import List, Optional
-from datetime import date, timedelta
+from datetime import date
 import logging
 import os
 import pandas as pd
@@ -39,11 +39,17 @@ GENERIC_ERROR_DETAIL = "Something went wrong processing your request. Please try
 HOUR = 60 * 60
 DAY = 24 * HOUR
 
+# The 2008 window holds the S&P 500's whole fall, 9 Oct 2007 to 9 Mar 2009.
 STRESS_SCENARIOS = [
-    {"name": "2008 Financial Crisis", "start": "2008-09-01", "end": "2009-03-31"},
+    {"name": "2008 Financial Crisis", "start": "2007-10-01", "end": "2009-03-31"},
     {"name": "COVID Crash",           "start": "2020-02-01", "end": "2020-03-31"},
     {"name": "2022 Rate Shock",       "start": "2022-01-01", "end": "2022-12-31"},
 ]
+
+# Last day of prices fetched for the recovery search. Twelve Data returns at most
+# 5,000 rows per ticker and keeps the newest, so from about August 2027 an open
+# end would start cutting days off the front of the 2008 window.
+STRESS_LAST_DAY = "2027-06-30"
 
 app = FastAPI(title="Portfolio Risk Engine API", version="1.0.0")
 
@@ -487,31 +493,18 @@ def stress_test(request: Request, req: StressTestRequest):
         # portfolio alone is 3 x 3 = 9 credits, worse for 4-5 tickers.
         # Twelve Data has no per-request cost for a wider date range (1
         # credit/symbol regardless of row count), so fetching the full
-        # 2008-to-today span once, then slicing per scenario below, costs
+        # 2007-to-today span once, then slicing per scenario below, costs
         # the same as a single scenario used to and stays under the cap.
         earliest_start = min(s["start"] for s in STRESS_SCENARIOS)
-        combined_prices = fetch_closing_prices(tickers, start_date=earliest_start, end_date=date.today().isoformat())
+        combined_prices = fetch_closing_prices(tickers, start_date=earliest_start, end_date=min(date.today().isoformat(), STRESS_LAST_DAY))
 
         for scenario in STRESS_SCENARIOS:
             start = scenario["start"]
             crash_end = scenario["end"]
-            # Search up to 5 years past the crash for recovery — comfortably
-            # covers all three scenarios, capped at today for recent ones.
-            extended_end = min(
-                date.today(),
-                date.fromisoformat(start) + timedelta(days=5 * 365),
-            ).isoformat()
-
-            # Slice the combined fetch down to exactly this scenario's own
-            # window before handing it to compute_stress_scenario() — it
-            # computes a cumulative wealth index over whatever range it's
-            # given (see its docstring), so passing the full 2008-to-today
-            # frame unsliced would make every scenario's "recovery" and
-            # "peak" compound from 2008 onward instead of from its own
-            # crash date, silently changing the results this endpoint
-            # returns. Slicing first reproduces exactly what a standalone
-            # per-scenario fetch used to hand it.
-            prices = combined_prices.loc[start:extended_end]
+            # From this scenario's own first day, so its peak and recovery don't
+            # compound from an earlier one. Recovery is searched to the last
+            # price there is: "not yet" has to mean exactly that.
+            prices = combined_prices.loc[start:]
             result = compute_stress_scenario(
                 prices=prices,
                 crash_start=start,
