@@ -50,6 +50,9 @@ export function useComparison() {
     setLoading(true)
     setError(null)
     setRateLimited(false)
+    // The set-up card closes on the click, not when the result lands seconds
+    // later, so the results below it don't jump. A failure opens it again.
+    setEditing(false)
     const startDate = fmt(periodMap[period]())
     const endDate   = fmt(new Date())
     try {
@@ -69,19 +72,19 @@ export function useComparison() {
       setData(res.data)
       setRun({ tickers, weights: normWeights, period, portfolioValue })
       setHasRun(true)
-      setEditing(false)
     } catch (err) {
       // Same reasoning as useAnalysis.js: errorMessage() surfaces the
       // backend's real detail whenever it responded at all. This fallback
       // only fires when there's no response to read one from — a network
       // failure or timeout, not a tickers problem — so it must not imply
       // the user did anything wrong.
+      setEditing(editing)
       setRateLimited(isRateLimitError(err))
       setError(errorMessage(err, 'Something went wrong loading data. Please try again in a moment.'))
     } finally {
       setLoading(false)
     }
-  }, [tickers, weights, period, portfolioValue])
+  }, [tickers, weights, period, portfolioValue, editing])
 
   return {
     tickers, weights, period, portfolioValue,

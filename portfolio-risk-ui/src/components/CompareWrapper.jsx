@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Comparison from '../pages/Comparison'
 import InsightBox from './InsightBox'
 import BusyNotice from './BusyNotice'
@@ -21,7 +21,7 @@ function withWeight(count, idx, pct) {
   return Array.from({ length: count }, (_, i) => (i === idx ? mine : each + (extra-- > 0 ? 1 : 0)) / 100)
 }
 
-function ConfigCard({ compB, portfolios, tickersA, onRun }) {
+function ConfigCard({ cardRef, compB, portfolios, tickersA, onRun }) {
   const { tickers, weights, period, portfolioValue, loading, hasRun, setTickers, setWeightsAll, setPeriod, setPortfolioValue, setEditing } = compB
   const [tickerInput, setTickerInput] = useState(tickers.join(', '))
   const percents = wholePercents(weights)
@@ -45,7 +45,7 @@ function ConfigCard({ compB, portfolios, tickersA, onRun }) {
   }
 
   return (
-    <section className="card chart-card" aria-label="Set up Portfolio B">
+    <section ref={cardRef} tabIndex={-1} className="card chart-card" aria-label="Set up Portfolio B">
       <div className="chart-card-head">
         <h2 className="heading">Set up Portfolio B</h2>
         {portfolios.length > 0 && (
@@ -118,6 +118,16 @@ export default function CompareWrapper({ dataA, runA, compB, portfolios = [], he
   const { data: dataB, run: runB, loading, error, rateLimited, editing, setEditing, runComparison } = compB
   const onRun = () => runComparison(dataA?.benchmark)
 
+  // Opening and closing the set-up removes the button that was pressed, so the
+  // focus moves to what took its place.
+  const setupRef = useRef(null)
+  const wasEditing = useRef(editing)
+  useEffect(() => {
+    if (wasEditing.current === editing) return
+    wasEditing.current = editing
+    if (document.activeElement === document.body) setupRef.current?.focus({ preventScroll: true })
+  }, [editing])
+
   return (
     <div className="tab-page tab-scroll-root">
       <InsightBox
@@ -131,10 +141,10 @@ export default function CompareWrapper({ dataA, runA, compB, portfolios = [], he
         ? <BusyNotice onRetry={onRun} />
         : <div className="notice" role="alert">{error}</div>)}
 
-      {editing ? <ConfigCard compB={compB} portfolios={portfolios} tickersA={runA?.tickers} onRun={onRun} /> : (
+      {editing ? <ConfigCard cardRef={setupRef} compB={compB} portfolios={portfolios} tickersA={runA?.tickers} onRun={onRun} /> : (
         <div className="compare-actions">
           <button type="button" className="btn-outline" onClick={onRun} disabled={loading}>{loading ? 'Running...' : 'Run again'}</button>
-          <button type="button" className="btn-quiet" onClick={() => setEditing(true)}>Reconfigure Portfolio B</button>
+          <button ref={setupRef} type="button" className="btn-quiet" onClick={() => setEditing(true)}>Reconfigure Portfolio B</button>
         </div>
       )}
 
