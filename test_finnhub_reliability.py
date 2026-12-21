@@ -298,7 +298,7 @@ class FundamentalsCachingTests(unittest.TestCase):
     def test_success_cached_24h_not_1h(self, mock_get):
         mock_get.side_effect = [make_response(200, QUOTE_OK), make_response(200, PROFILE_OK), make_response(200, METRIC_OK)]
         api._fetch_ticker_fundamentals("AAPL")
-        key = "varense:fundamentals:v2:AAPL"
+        key = "varense:fundamentals:v3:AAPL"
         ttl = self.fake_redis.ttl_of(key)
         self.assertGreater(ttl, 23 * 3600, "should be cached for ~24h (DAY), not the old 1h")
         # Second call must not touch Finnhub again.
@@ -332,7 +332,7 @@ class FundamentalsCachingTests(unittest.TestCase):
         self.assertEqual(mock_get.call_count, calls_after_first_failure,
                           "a second request within the failure window must not re-hit Finnhub")
 
-        key = "varense:fundamentals:v2:MSFT"
+        key = "varense:fundamentals:v3:MSFT"
         ttl = self.fake_redis.ttl_of(key)
         self.assertLessEqual(ttl, 60, "transient failures must use the short ~60s bucket")
         self.assertLess(ttl, 3600, "must not accidentally land in the 24h success bucket")
@@ -356,7 +356,7 @@ class FundamentalsCachingTests(unittest.TestCase):
         mock_get.return_value = make_response(200, QUOTE_ZERO)
         with self.assertRaises(ValueError):
             api._fetch_ticker_fundamentals("NOTATICKER")
-        key = "varense:fundamentals:v2:NOTATICKER"
+        key = "varense:fundamentals:v3:NOTATICKER"
         ttl = self.fake_redis.ttl_of(key)
         self.assertGreater(ttl, 23 * 3600)
 
@@ -595,6 +595,22 @@ class CurrencyAndGrowthTests(unittest.TestCase):
             self.assertEqual((f["rev_growth"], f["vg_score"], f["rev_growth_dropped"]), (None, None, "bank"))
             self.assertFalse(any("growth" in p for p in f["positives"]))
         self.assertEqual(self.growth(14.76, "Financial Services")["rev_growth"], 0.1476)
+
+    def test_bank_has_no_revenue_based_metrics(self):
+        metrics = {"metric": {
+            "psTTM": 2.9, "grossMarginTTM": 80, "netProfitMarginTTM": -33, "revenueGrowthTTMYoy": 109,
+            "roeTTM": 17.9, "beta": 1.06, "totalDebt/totalEquityAnnual": 3}}
+        bank = self.fundamentals(QUOTE_OK, {**PROFILE_OK, "finnhubIndustry": "Banking"}, metrics)
+        for key in ("ps_ratio", "gross_margin", "profit_margin", "rev_growth", "vg_score"):
+            self.assertIsNone(bank[key], key)
+        self.assertEqual([f["title"] for f in bank["flags"]], ["Very high leverage"])
+        self.assertEqual(bank["positives"], [])
+        self.assertEqual((bank["roe"], bank["beta"], bank["debt_equity"]), (0.179, 1.06, 300))
+        # The reason is given even when Finnhub sends no growth figure at all.
+        no_growth = {"metric": {k: v for k, v in metrics["metric"].items() if k != "revenueGrowthTTMYoy"}}
+        self.assertEqual(self.fundamentals(QUOTE_OK, {**PROFILE_OK, "finnhubIndustry": "Banking"}, no_growth)["rev_growth_dropped"], "bank")
+        other = self.fundamentals(QUOTE_OK, {**PROFILE_OK, "finnhubIndustry": "Financial Services"}, metrics)
+        self.assertEqual((other["ps_ratio"], other["gross_margin"], other["profit_margin"]), (2.9, 0.8, -0.33))
 
     def test_implausible_growth_is_missing_and_real_growth_is_kept(self):
         for percent in (200.1, 5000, -100.1):

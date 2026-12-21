@@ -38,7 +38,7 @@ test('insight explains dropped growth and other currencies', () => {
   const jpm = s('JPM', null, { rev_growth_dropped: 'bank', currency: 'USD', market_cap: 8e11 })
   const tsm = s('TSM', 0.4, { currency: 'TWD', market_cap: 5.4e13 })
   const all = text([jpm, tsm, s('BIO', null, { rev_growth_dropped: 'implausible' })])
-  assert.match(all, /JPM is a bank, so it has no score/)
+  assert.match(all, /JPM is a bank, so it has no score: reported revenue is not reliable for banks/)
   assert.match(all, /BIO has no score: its reported revenue growth is too large/)
   assert.match(all, /TSM has its market cap in another currency/)
   assert.doesNotMatch(all, /needs sales data/)

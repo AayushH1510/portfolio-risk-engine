@@ -45,11 +45,11 @@ export const metricExplanations = {
   // Valuation tab — per-ticker fundamentals, distinct from the portfolio-level
   // metrics above (e.g. stock_beta is one holding's own market sensitivity,
   // not "beta" further up which describes the whole portfolio).
-  ps_ratio: "Price-to-Sales ratio - how much investors pay per $1 of revenue. Lower is cheaper relative to sales, though high-growth companies often carry a high P/S anyway.",
+  ps_ratio: "Price-to-Sales ratio - how much investors pay per $1 of revenue. Lower is cheaper relative to sales, though high-growth companies often carry a high P/S anyway. Left blank for banks, because the source data is not reliable there.",
   ev_ebitda: "Enterprise Value divided by EBITDA - a measure of overall company value against operating profit. Lower is cheaper; negative means the company's EBITDA itself is negative (unprofitable at the operating level).",
-  gross_margin: "Revenue kept after the direct cost of goods sold. Higher means stronger pricing power and more left over for R&D, sales, and profit - software companies often exceed 70%, manufacturers typically sit at 20-40%.",
+  gross_margin: "Revenue kept after the direct cost of goods sold. Higher means stronger pricing power and more left over for R&D, sales, and profit - software companies often exceed 70%, manufacturers typically sit at 20-40%. Left blank for banks, because the source data is not reliable there.",
   rev_growth: "Year-over-year revenue growth - how fast the company is growing its top line. Strong growth is generally 15%+; shrinking revenue is a serious warning sign. Left blank for banks and for figures too large to be believed, because the source data is not reliable there.",
-  profit_margin: "Revenue kept after every cost, not just cost of goods sold - the bottom-line percentage of revenue that becomes actual profit.",
+  profit_margin: "Revenue kept after every cost, not just cost of goods sold - the bottom-line percentage of revenue that becomes actual profit. Left blank for banks, because the source data is not reliable there.",
   debt_equity: "Total debt as a percentage of shareholder equity. Above 100% means the company owes more than its equity is worth; above 200% is heavy leverage, vulnerable in a rising-rate environment.",
   current_ratio: "Short-term assets divided by short-term liabilities. Below 1.0 means liabilities coming due exceed the cash and assets on hand to cover them.",
   roe: "Return on Equity - net income as a percentage of shareholder equity. Higher means the company generates more profit from the capital shareholders have put in.",

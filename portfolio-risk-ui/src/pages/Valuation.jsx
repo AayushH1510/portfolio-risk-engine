@@ -23,12 +23,14 @@ const COLUMNS = [
   { key: 'vg_score',     label: 'Score',        text: s => fmtRatio(s.vg_score) },
 ]
 
+// Metrics with `revenue` are built on reported revenue, which the API drops for banks.
+const BANK_NOTE = 'Revenue data is not reliable for banks'
 const METRICS = [
-  { key: 'ps_ratio',      label: 'Price to sales', note: 'Price per $1 of revenue',        text: s => fmtMultiple(s.ps_ratio) },
+  { key: 'ps_ratio',      label: 'Price to sales', note: 'Price per $1 of revenue', revenue: true,        text: s => fmtMultiple(s.ps_ratio) },
   { key: 'ev_ebitda',     label: 'EV/EBITDA',      note: 'Company value against earnings', text: s => fmtMultiple(s.ev_ebitda) },
-  { key: 'gross_margin',  label: 'Gross margin',   note: 'Kept after cost of goods',       text: s => fmtPct(s.gross_margin) },
-  { key: 'profit_margin', label: 'Net margin',     note: 'Kept after all costs',           text: s => fmtPct(s.profit_margin) },
-  { key: 'rev_growth',    label: 'Revenue growth', note: 'Year over year',                 text: s => fmtPct(s.rev_growth, { signed: true }) },
+  { key: 'gross_margin',  label: 'Gross margin',   note: 'Kept after cost of goods', revenue: true,       text: s => fmtPct(s.gross_margin) },
+  { key: 'profit_margin', label: 'Net margin',     note: 'Kept after all costs', revenue: true,           text: s => fmtPct(s.profit_margin) },
+  { key: 'rev_growth',    label: 'Revenue growth', note: 'Year over year', revenue: true,                 text: s => fmtPct(s.rev_growth, { signed: true }) },
   // Percent already, unlike the other fractions.
   { key: 'debt_equity',   label: 'Debt to equity', note: 'Leverage',                       text: s => fmtPct(isNum(s.debt_equity) ? s.debt_equity / 100 : null, { digits: 0 }) },
   { key: 'current_ratio', label: 'Current ratio',  note: 'Short-term liquidity',           text: s => fmtMultiple(s.current_ratio, { digits: 2 }) },
@@ -196,7 +198,7 @@ export default function Valuation({ tickers, onTickerClick, onValuationLoaded })
               <dl className="fact-list">
                 {METRICS.map(m => (
                   <div key={m.key}>
-                    <dt><MetricTooltip metricKey={m.explain ?? m.key}>{m.label}</MetricTooltip><span>{m.note}</span></dt>
+                    <dt><MetricTooltip metricKey={m.explain ?? m.key}>{m.label}</MetricTooltip><span>{m.revenue && stock.rev_growth_dropped === 'bank' ? BANK_NOTE : m.note}</span></dt>
                     <dd className="num" title={m.title && isNum(stock[m.key]) ? m.title(stock) : undefined} style={lossStyle(stock[m.key])}>
                       {loading ? <span className="skeleton cell-skeleton" /> : m.text(stock)}
                     </dd>

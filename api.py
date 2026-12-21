@@ -213,6 +213,10 @@ def _fetch_ticker_fundamentals_raw(ticker: str) -> dict:
     name          = profile.get('name') or ticker
 
     rev_growth, growth_dropped = usable_rev_growth(rev_growth, industry)
+    if industry == "Banking":
+        # Everything built on revenue, before any flag, strength or score reads it.
+        ps_ratio = gross_margin = profit_margin = None
+        growth_dropped = "bank"
 
     # Finnhub's /stock/profile2 and /stock/metric are company-fundamentals
     # endpoints — an ETF/fund genuinely has no P/S ratio, gross margin, etc.
@@ -371,8 +375,8 @@ def _fetch_ticker_fundamentals(ticker: str) -> dict:
     Finnhub budget on tickers that were never going to succeed within that
     same request anyway.
     """
-    # v2: added currency and rev_growth_dropped.
-    key = f"varense:fundamentals:v2:{ticker}"
+    # v3: revenue-based metrics dropped for banks.
+    key = f"varense:fundamentals:v3:{ticker}"
     cached_value = cache_get(key)
     if cached_value is not None:
         failure = cached_value.get("_cached_failure")
