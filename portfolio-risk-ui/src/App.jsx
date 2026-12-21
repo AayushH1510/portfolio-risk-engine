@@ -109,6 +109,9 @@ export default function App() {
   // running, the drawer needs to stay open and Run Analysis (step 4's own
   // anchor) must not auto-close it out from under the tour.
   const [tourActive, setTourActive]   = useState(false)
+  // Read when a run finishes: the tour's last step starts one and ends the tour.
+  const tourActiveRef = useRef(false)
+  tourActiveRef.current = tourActive
 
   const { user, loading: authLoading, signInWithGoogle, signInWithEmail, signUpWithEmail, signOut } = useAuth()
   const analysis = useAnalysis()
@@ -269,7 +272,7 @@ export default function App() {
   const handleRunAnalysis = (customDates) => {
     setStressTestData(null)
     setValuationData(null)
-    runAnalysis(customDates, () => { if (!tourActive) closeSidebarDrawer() })
+    runAnalysis(customDates, () => { if (!tourActiveRef.current) closeSidebarDrawer() })
   }
 
   const handleLoadPortfolio = (p) => {
@@ -338,6 +341,7 @@ export default function App() {
         onShowAuth={() => setShowAuth(true)}
         onTickerClick={openDrawer}
         drawerOpen={sidebarOpen}
+        tourActive={tourActive}
         onCloseDrawer={closeSidebarDrawer}
         sectorData={sectorData}
         comparison={comparisonForExport}

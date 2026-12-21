@@ -43,7 +43,7 @@ export default function Sidebar({
   portfolios, onSavePortfolio, onLoadPortfolio, onDeletePortfolio,
   setPortfolioValue, setBenchmark, setRollingWindow,
   onRun, loading, onTickerClick,
-  data, run, hasRun, drawerOpen, onCloseDrawer,
+  data, run, hasRun, drawerOpen, tourActive, onCloseDrawer,
   user, authLoading, onSignOut, onShowAuth,
   sectorData, comparison, stressTestData, valuationData,
 }) {
@@ -79,8 +79,9 @@ export default function Sidebar({
   // Body scroll lock, focus trap, and focus in/out — only while genuinely
   // acting as an overlay drawer (isDrawerActive), not just because
   // drawerOpen happens to be true at a width where CSS has already put the
-  // sidebar back in the normal flex row. See useOverlay.js.
-  useOverlay(isDrawerActive, asideRef, onCloseDrawer)
+  // sidebar back in the normal flex row. See useOverlay.js. During the tour
+  // the tour's own popover holds the focus instead.
+  useOverlay(isDrawerActive && !tourActive, asideRef, onCloseDrawer)
 
   const [tickerInput, setTickerInput]     = useState(tickers.join(', '))
   const [inputMode, setInputMode]         = useState('pct')

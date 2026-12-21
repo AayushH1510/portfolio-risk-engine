@@ -2,20 +2,19 @@ import { useEffect, useRef } from 'react'
 
 const FOCUSABLE_SELECTOR = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-// Shared overlay chrome for anything that temporarily covers part or all of
-// the viewport above the page — the sidebar drawer (Sidebar.jsx) and the
-// Dashboard growth chart's fullscreen expand both need the exact same three
-// behaviours (body scroll lock, a Tab focus trap, Escape-to-close with focus
-// restored to whatever triggered it) and none of the three is specific to
-// being a drawer versus a fullscreen panel. Extracted out of Sidebar.jsx
-// (where it originated) so the second caller reuses it instead of
-// reimplementing it.
+// Open overlays, oldest first. Overlays can nest (the stock drawer opens over
+// the sidebar on a phone), and only the top one answers Escape and Tab. The page
+// is locked from the first one opening until the last one closes.
+const stack = []
+let unlockedOverflow = ''
+
+// Behaviour shared by everything that covers the page (dialogs, both drawers,
+// full-screen charts, the tour): no scrolling behind it, Tab kept inside, Escape
+// to close, and focus moved in on opening and back to where it was on closing.
 //
-// `containerRef` must point at the element whose focusable descendants
-// should be trapped — active on mount/activation, it moves focus into that
-// element and won't release it until `active` goes false.
+// `containerRef` points at the element to keep focus in. The first control in it
+// takes focus, or the one marked data-autofocus.
 export default function useOverlay(active, containerRef, onClose) {
-  const previouslyFocusedRef = useRef(null)
   // Through a ref, so an onClose that changes on every render doesn't re-run
   // the effect below and pull focus back to the first control mid-typing.
   const onCloseRef = useRef(onClose)
@@ -24,14 +23,22 @@ export default function useOverlay(active, containerRef, onClose) {
   useEffect(() => {
     if (!active) return
 
-    previouslyFocusedRef.current = document.activeElement
-    const prevBodyOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const self = {}
+    const previouslyFocused = document.activeElement
+    if (!stack.length) {
+      unlockedOverflow = document.body.style.overflow
+      document.body.style.overflow = 'hidden'
+    }
+    stack.push(self)
 
-    const focusables = containerRef.current?.querySelectorAll(FOCUSABLE_SELECTOR)
-    ;(focusables?.[0] || containerRef.current)?.focus()
+    const container = containerRef.current
+    const firstControl = (el) => el?.querySelector('[data-autofocus]') ?? el?.querySelector(FOCUSABLE_SELECTOR)
+    const target = firstControl(container) ?? container
+    // The drawer is still off screen here; scrolling to it would shift the page.
+    target?.focus({ preventScroll: true })
 
     const handleKeydown = (e) => {
+      if (stack[stack.length - 1] !== self) return
       if (e.key === 'Escape') {
         onCloseRef.current?.()
         return
@@ -51,8 +58,13 @@ export default function useOverlay(active, containerRef, onClose) {
 
     return () => {
       document.removeEventListener('keydown', handleKeydown)
-      document.body.style.overflow = prevBodyOverflow
-      previouslyFocusedRef.current?.focus?.()
+      stack.splice(stack.indexOf(self), 1)
+      if (!stack.length) document.body.style.overflow = unlockedOverflow
+      // A full-screen chart is rebuilt as it moves in and out of its portal, so
+      // the button that opened it is gone: its new copy takes the focus.
+      const rebuilt = containerRef.current && containerRef.current !== container
+      const returnTo = rebuilt ? firstControl(containerRef.current) : previouslyFocused
+      returnTo?.focus?.({ preventScroll: true })
     }
   }, [active, containerRef])
 }

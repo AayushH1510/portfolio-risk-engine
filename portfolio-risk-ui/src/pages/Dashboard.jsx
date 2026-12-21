@@ -210,6 +210,7 @@ export default function Dashboard({ data, run, onTickerClick, sectorData, sector
           <button
             type="button"
             className="chart-expand-btn"
+            data-autofocus
             onClick={() => setExpanded(v => !v)}
             aria-label={expanded ? 'Close full screen chart' : 'Show chart full screen'}
           >
