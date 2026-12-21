@@ -59,6 +59,9 @@ Portfolio Risk Analysis Engine/
         │   ├── InsightBox.jsx, RiskGauge.jsx, ReturnHistogram.jsx, SectorChart.jsx
         │   ├── FinalValueHistogram.jsx  # Monte Carlo final values (canvas)
         │   ├── FrontierChart.jsx   # Efficient frontier scatter and boundary (canvas)
+        │   ├── ChartCard.jsx       # Chart card with heading, legend slot and full-screen button
+        │   ├── SeriesLegend.jsx    # Legend that hides and shows lines, and its tooltip
+        │   ├── CompareWrapper.jsx  # Compare tab: Portfolio B set-up; results are in pages/Comparison
         │   ├── HeavyTierPending.jsx  # Loading/missing states for full-analysis data
         │   ├── Segmented.jsx       # Segmented control (period, weight mode, chart mode)
         │   ├── TickerLink.jsx      # Clickable ticker that opens the drawer
@@ -77,6 +80,7 @@ Portfolio Risk Analysis Engine/
         │   ├── histogramCanvas.js  # Shared binning and drawing for both histograms
         │   ├── monteCarlo.js       # Fan bands, final values and the Monte Carlo insight text
         │   ├── frontier.js         # Efficient boundary, Sharpe ramp, weight rows, frontier insight text
+        │   ├── compare.js          # Compare rows, shared-date growth, medians and insight text
         │   ├── backtest.js         # Backtest series, years in a period, ranking and insight text
         │   ├── exportPdfReport.js, exportFullReportPdf.js, pdfReportShared.js, reportCharts.js
         │   └── *.test.js           # node --test src/lib/*.test.js
