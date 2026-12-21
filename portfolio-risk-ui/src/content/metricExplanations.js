@@ -54,6 +54,6 @@ export const metricExplanations = {
   current_ratio: "Short-term assets divided by short-term liabilities. Below 1.0 means liabilities coming due exceed the cash and assets on hand to cover them.",
   roe: "Return on Equity - net income as a percentage of shareholder equity. Higher means the company generates more profit from the capital shareholders have put in.",
   stock_beta: "How much this ticker moves relative to the overall market. A beta of 1.5 means it tends to swing about 50% more than the market, in either direction - the same idea as portfolio beta above, just for one holding.",
-  market_cap: "Total value of all shares outstanding - share price x shares outstanding. Gives a sense of scale: mega-cap ($1T+), large-cap ($10B+), mid-cap ($2B+), small-cap (under $2B). Shown in the currency the data provider reports, not converted to dollars.",
+  market_cap: "Total value of all shares outstanding - share price x shares outstanding. Gives a sense of scale: mega-cap ($1T+), large-cap ($10B+), mid-cap ($2B+), small-cap (under $2B). Shown in the currency of the stock exchange it comes from, not converted to dollars.",
   vg_score: "Value/Growth Score = P/S ÷ Revenue Growth %. Lower is better - it means more growth per dollar of valuation, similar in spirit to a revenue-based PEG ratio. Below 0.15 is excellent.",
 }

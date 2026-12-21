@@ -23,7 +23,7 @@ from data_fetcher import (
     MIN_ROWS_TO_CACHE,
 )
 from stats_engine import compute_all_metrics, compute_stress_scenario, compute_monte_carlo
-from stock_detail_route import router as stock_router, _finnhub_get, money_currency, FinnhubRateLimitError, FinnhubAuthError
+from stock_detail_route import router as stock_router, _finnhub_get, market_currency, FinnhubRateLimitError, FinnhubAuthError
 from cache import cache_get, cache_set, is_available as redis_is_available
 from twelvedata_utils import TwelveDataRateLimitError, TwelveDataAuthError, TickerNotFoundError
 from rate_limit import limiter
@@ -137,6 +137,8 @@ def usable_rev_growth(growth, industry):
     (growth, reason it was dropped). Finnhub's year-over-year figure is wrong for
     the whole "Banking" industry, not just for outliers (in 2026: JPM +109%, BAC
     +99%, WFC +73%, HDB +47%), so a bound alone would let some of them through.
+    No other field can replace it: its bank revenue has no consistent basis. For
+    JPM, market cap / P/S implies $279B but revenue per share implies $139B.
     """
     if growth is None:
         return None, None
@@ -205,8 +207,7 @@ def _fetch_ticker_fundamentals_raw(ticker: str) -> dict:
 
     market_cap    = profile.get('marketCapitalization')
     market_cap    = round(market_cap * 1_000_000) if market_cap else None
-    currency, cap_usable = money_currency(profile, metric, quote.get("c"))
-    market_cap    = market_cap if cap_usable else None
+    currency      = market_currency(profile)
     sector        = profile.get('finnhubIndustry') or 'Unknown'
     industry      = profile.get('finnhubIndustry') or 'Unknown'
     name          = profile.get('name') or ticker

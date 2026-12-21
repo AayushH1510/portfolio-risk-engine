@@ -42,7 +42,7 @@ export function valuationInsight(ranked) {
   group(dropped('bank'), 'is a bank, so it has no score: reported revenue growth is not reliable for banks', 'are banks, so they have no score: reported revenue growth is not reliable for banks')
   group(dropped('implausible'), 'has no score: its reported revenue growth is too large to be believed', 'have no score: their reported revenue growth is too large to be believed')
   const foreign = loaded.filter(s => isNum(s.market_cap) && s.currency && s.currency !== 'USD')
-  if (loaded.length > 1) group(foreign, 'reports its market cap in another currency, so do not compare it directly', 'report their market caps in other currencies, so do not compare them directly')
+  if (loaded.length > 1) group(foreign, 'has its market cap in another currency, so do not compare it directly', 'have their market caps in other currencies, so do not compare them directly')
   group(ranked.filter(s => s.error), 'did not load', 'did not load')
 
   const serious = loaded.filter(s => s.flags?.some(f => f.severity === 'high'))

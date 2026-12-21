@@ -513,7 +513,7 @@ class HealthEndpointTests(unittest.TestCase):
 # TSM as production returned it in Dec 2026: a USD quote beside TWD figures.
 TSM = (
     {"c": 355.35, "d": 1.0, "dp": 0.3},
-    {"name": "Taiwan Semiconductor", "finnhubIndustry": "Semiconductors", "currency": "TWD", "marketCapitalization": 54_198_639.257812},
+    {"name": "Taiwan Semiconductor", "finnhubIndustry": "Semiconductors", "currency": "TWD", "ticker": "2330.TW", "exchange": "TAIWAN STOCK EXCHANGE", "marketCapitalization": 54_198_639.257812},
     {"metric": {"epsTTM": 98.25, "52WeekHigh": 2590, "52WeekLow": 1415, "psTTM": 10.96, "revenueGrowthTTMYoy": 30.0}},
 )
 
@@ -543,25 +543,50 @@ class CurrencyAndGrowthTests(unittest.TestCase):
         d = self.drawer(*TSM)
         self.assertEqual((d["currency"], d["market_cap"], d["eps"], d["week_52_high"], d["price"]),
                          ("TWD", 54_198_639_257_812, 98.25, 2590, 355.35))
+        self.assertEqual((d["eps_currency"], d["listing"]), ("TWD", "2330.TW"))
 
     def test_market_cap_never_enters_the_score(self):
         quote, profile, metric = TSM
-        usd = self.fundamentals(quote, {**profile, "currency": "USD", "marketCapitalization": 1}, metric)
+        usd = self.fundamentals(quote, {**profile, "exchange": "NASDAQ NMS - GLOBAL MARKET", "marketCapitalization": 1}, metric)
         self.assertEqual(self.fundamentals(*TSM)["vg_score"], usd["vg_score"])
         self.assertEqual(usd["vg_score"], round(10.96 / 30, 3))
 
-    def test_usd_label_that_the_price_contradicts_drops_the_figures(self):
-        # Shell: a $95 quote, a 52-week high in pence.
-        quote = {"c": 95.48, "d": 0, "dp": 0}
-        profile = {"name": "Shell", "finnhubIndustry": "Energy", "currency": "USD", "marketCapitalization": 201_200}
-        metric = {"metric": {"52WeekHigh": 4110, "52WeekLow": 2400, "epsTTM": 5.76, "beta": 0.5}}
-        d = self.drawer(quote, profile, metric)
-        self.assertEqual([d[k] for k in ("market_cap", "eps", "week_52_high", "week_52_low")], [None] * 4)
-        self.assertEqual(d["beta"], 0.5)
-        self.assertIsNone(self.fundamentals(quote, profile, metric)["market_cap"])
+    def test_currency_follows_the_listing_not_the_accounts(self):
+        nyse = "NEW YORK STOCK EXCHANGE, INC."
+        for ticker, exchange, files, expected in [
+            ("BABA", nyse, "CNY", "USD"),
+            ("SPOT", nyse, "EUR", "USD"),
+            ("BRK.A", nyse, "USD", "USD"),
+            ("AAPL", "NASDAQ NMS - GLOBAL MARKET", "USD", "USD"),
+            ("2330.TW", "TAIWAN STOCK EXCHANGE", "TWD", "TWD"),
+            ("SHEL.L", "LONDON STOCK EXCHANGE", "USD", "GBP"),
+            ("ULVR.L", "LONDON STOCK EXCHANGE", "EUR", "GBP"),
+            ("ASML.AS", "NYSE EURONEXT - EURONEXT AMSTERDAM", "EUR", "EUR"),
+            ("NOVO B.CO", "OMX NORDIC EXCHANGE COPENHAGEN A/S", "DKK", "DKK"),
+            ("ABC.XX", "SOMEWHERE ELSE", "USD", None),
+        ]:
+            with self.subTest(ticker):
+                self.assertEqual(sdr.market_currency({"ticker": ticker, "exchange": exchange, "currency": files}), expected)
+        self.assertIsNone(sdr.market_currency(None))
+
+    def test_baba_has_a_usd_market_cap_and_cny_eps(self):
+        d = self.drawer(
+            {"c": 85.02, "d": 0, "dp": 0},
+            {"name": "Alibaba", "ticker": "BABA", "exchange": "NEW YORK STOCK EXCHANGE, INC.", "currency": "CNY",
+             "finnhubIndustry": "Retail", "marketCapitalization": 208370.456},
+            {"metric": {"52WeekHigh": 181.1, "52WeekLow": 80.96, "epsTTM": 5.9724}})
+        self.assertEqual((d["currency"], d["eps_currency"], d["listing"], d["week_52_high"]), ("USD", "CNY", "BABA", 181.1))
+
+    def test_london_range_is_converted_from_pence(self):
+        d = self.drawer(
+            {"c": 95.54, "d": 0, "dp": 0},
+            {"name": "Shell", "ticker": "SHEL.L", "exchange": "LONDON STOCK EXCHANGE", "currency": "USD",
+             "finnhubIndustry": "Energy", "marketCapitalization": 201_200},
+            {"metric": {"52WeekHigh": 4110, "52WeekLow": 2554, "epsTTM": 5.76}})
+        self.assertEqual((d["currency"], d["eps_currency"], d["week_52_high"], d["week_52_low"]), ("GBP", "USD", 41.1, 25.54))
 
     def test_us_company_is_unchanged(self):
-        f = self.fundamentals(QUOTE_OK, {**PROFILE_OK, "currency": "USD"}, METRIC_OK)
+        f = self.fundamentals(QUOTE_OK, {**PROFILE_OK, "currency": "USD", "exchange": "NASDAQ NMS - GLOBAL MARKET"}, METRIC_OK)
         self.assertEqual((f["currency"], f["market_cap"]), ("USD", 3_000_000_000_000))
 
     def test_bank_growth_is_missing_whatever_its_size(self):

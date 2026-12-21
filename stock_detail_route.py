@@ -11,8 +11,8 @@
 #                                                          combined industry field,
 #                                                          no separate sector/industry)
 #   market_cap                 <- /stock/profile2        (marketCapitalization, in
-#                                                          millions of `currency`, which
-#                                                          is not always USD)
+#                                                          millions; see market_currency:
+#                                                          not always USD)
 #   pe_ratio, eps, beta,
 #   week_52_high/low,
 #   dividend_yield, avg_volume <- /stock/metric?metric=all
@@ -21,6 +21,7 @@
 
 import logging
 import os
+import re
 import threading
 import time
 from collections import deque
@@ -155,23 +156,30 @@ def _get_metric(ticker: str) -> dict:
     return _finnhub_get("stock/metric", {"symbol": ticker, "metric": "all"}).get("metric", {})
 
 
-# Finnhub quotes are for the US listing, in USD, but it reports a foreign
-# company's market cap, EPS and 52-week range in another currency (TSM: a $355
-# quote beside a market cap of 54.2T New Taiwan dollars).
-def money_currency(profile, metric, price):
-    """
-    (currency, usable) for the money figures in `profile` and `metric`.
-    `currency` is the code Finnhub reports, or None when it reports none.
-    `usable` is False when a "USD" label can't be right: today's price always
-    lies inside a 52-week range in the same currency, so a price far outside it
-    means the figures are in some other, unstated currency.
-    """
-    currency = ((profile or {}).get("currency") or "").strip().upper() or None
-    low, high = (metric or {}).get("52WeekLow"), (metric or {}).get("52WeekHigh")
-    if currency == "USD" and price and low and high:
-        # The range can be a day old (cached), so allow for a big daily move.
-        return currency, low * 0.7 <= price <= high * 1.3
-    return currency, True
+# Finnhub's quote is always for the US listing, but its profile and metrics can be
+# for the company's home listing: asking for TSM returns 2330.TW. The market cap
+# and 52-week range are then in that exchange's currency. The profile's own
+# `currency` field is the one the company files its accounts in, which is right for
+# EPS but not for the market cap: BABA (NYSE) files in CNY with a USD market cap,
+# and Shell (London) files in USD with a GBP one.
+MARKET_CURRENCY = {
+    "TW": "TWD", "TWO": "TWD", "T": "JPY", "HK": "HKD", "KS": "KRW", "KQ": "KRW",
+    "SS": "CNY", "SZ": "CNY", "NS": "INR", "BO": "INR", "AX": "AUD", "NZ": "NZD", "SI": "SGD",
+    "L": "GBP", "PA": "EUR", "AS": "EUR", "BR": "EUR", "LS": "EUR", "MI": "EUR", "MC": "EUR",
+    "DE": "EUR", "F": "EUR", "HE": "EUR", "VI": "EUR", "IR": "EUR", "SW": "CHF", "CO": "DKK",
+    "ST": "SEK", "OL": "NOK", "WA": "PLN", "TO": "CAD", "V": "CAD", "SA": "BRL", "MX": "MXN",
+}
+# "NYSE EURONEXT - EURONEXT AMSTERDAM" is not a US exchange.
+US_EXCHANGE = re.compile(r"NEW YORK STOCK EXCHANGE|NASDAQ (NMS|CM|GM|GS)|NYSE (MKT|ARCA|AMERICAN)|(BATS|CBOE|OTC) ", re.I)
+
+
+def market_currency(profile) -> str | None:
+    """Currency of the market cap and 52-week range, or None if the listing is unknown."""
+    profile = profile or {}
+    if US_EXCHANGE.match(profile.get("exchange") or ""):
+        return "USD"
+    _, dot, suffix = (profile.get("ticker") or "").rpartition(".")
+    return MARKET_CURRENCY.get(suffix) if dot else None
 
 
 def _try_fetch(fn, ticker: str):
@@ -264,8 +272,12 @@ def stock_detail(request: Request, ticker: str):
     market_cap = profile.get("marketCapitalization") if profile else None
     market_cap = round(market_cap * 1_000_000) if market_cap else None
 
-    currency, usable = money_currency(profile, metric, price)
-    money = (lambda value: value) if usable else (lambda value: None)
+    currency = market_currency(profile)
+    # London prices are quoted in pence.
+    pence = currency == "GBP"
+    year_high, year_low = (
+        round(v / 100, 2) if v and pence else v
+        for v in (metric.get("52WeekHigh"), metric.get("52WeekLow")))
 
     dividend_yield = metric.get("dividendYieldIndicatedAnnual")
     dividend_yield = round(dividend_yield / 100, 6) if dividend_yield is not None else None
@@ -280,13 +292,16 @@ def stock_detail(request: Request, ticker: str):
         "price":          round(price, 2) if price else None,
         "change":         round(change, 4) if change is not None else None,
         "change_pct":     change_pct,
-        # Of market_cap, eps and the 52-week range. price and change are USD.
+        # price and change are USD. `currency` is for market_cap and the 52-week
+        # range, which belong to `listing`: 2330.TW for TSM, BRK.A for BRK.B.
+        "listing":        profile.get("ticker") if profile else None,
         "currency":       currency,
-        "market_cap":     money(market_cap),
+        "eps_currency":   profile.get("currency") if profile else None,
+        "market_cap":     market_cap,
         "pe_ratio":       metric.get("peTTM") or metric.get("peBasicExclExtraTTM") or metric.get("peAnnual"),
-        "eps":            money(metric.get("epsTTM") or metric.get("epsInclExtraItemsTTM")),
-        "week_52_high":   money(metric.get("52WeekHigh")),
-        "week_52_low":    money(metric.get("52WeekLow")),
+        "eps":            metric.get("epsTTM") or metric.get("epsInclExtraItemsTTM"),
+        "week_52_high":   year_high,
+        "week_52_low":    year_low,
         "beta":           metric.get("beta"),
         "dividend_yield": dividend_yield,
         "avg_volume":     avg_volume,

@@ -20,7 +20,7 @@ const Row = ({ label, children }) => <div className="drawer-row"><span>{label}</
 const FUNDAMENTALS = [
   ['Market cap',     s => fmtMoneyCompact(s.market_cap, { currency: s.currency })],
   ['P/E ratio',      s => fmtMultiple(s.pe_ratio)],
-  ['EPS (TTM)',      s => fmtPrice(s.eps, { currency: s.currency })],
+  ['EPS (TTM)',      s => fmtPrice(s.eps, { currency: s.eps_currency })],
   ['52-week high',   s => fmtPrice(s.week_52_high, { currency: s.currency })],
   ['52-week low',    s => fmtPrice(s.week_52_low, { currency: s.currency })],
   ['Beta',           s => fmtRatio(s.beta)],
@@ -208,7 +208,8 @@ export default function StockDrawer({ ticker, weight, history, onClose }) {
               </div>
               <div className="drawer-source">
                 Quote and fundamentals via Finnhub.
-                {stock?.currency && stock.currency !== 'USD' && ` The price is in US dollars for the US listing; market cap, EPS and the 52-week range are reported in ${stock.currency}.`}
+                {stock?.listing && stock.listing !== ticker && ` Market cap, EPS and the 52-week range are for the ${stock.listing} listing, not the ${ticker} shares priced above.`}
+                {stock?.eps_currency && stock.eps_currency !== stock.currency && ` EPS is per ordinary share in ${stock.eps_currency}, the currency of the company’s accounts.`}
               </div>
             </>
           )}
