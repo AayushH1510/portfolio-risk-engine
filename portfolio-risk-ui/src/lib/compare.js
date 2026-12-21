@@ -42,9 +42,13 @@ function rowsFor(metrics, a, b) {
   })
 }
 
-// Beta and alpha need a benchmark on both sides, so they only appear when both
-// have them.
-export const compareRows = (a, b) => rowsFor(METRICS, a, b).filter(r => !r.optional || r.diff != null)
+// Beta and alpha only mean something side by side when both were measured
+// against the same benchmark. A can be rerun with another one after B.
+export const sameBenchmark = (a, b) => !!a?.beta_alpha && !!b?.beta_alpha && a.benchmark === b.benchmark
+
+// Before B has run, A shows the rows it has.
+export const compareRows = (a, b) =>
+  rowsFor(METRICS, a, b).filter(r => !r.optional || (b ? sameBenchmark(a, b) : r.a != null))
 export const monteCarloRows = (a, b) => rowsFor(MC_METRICS, a, b)
 
 export const hasMonteCarlo = d => !!d?.monte_carlo?.percentile_50?.length

@@ -43,12 +43,15 @@ export function useComparison() {
 
   const setWeightsAll = useCallback((w) => setWeights(w), [])
 
-  const runComparison = useCallback(async (customDates = null) => {
+  // `benchmark` is the ticker portfolio A was measured against, so beta and alpha
+  // compare like with like. The API downloads a benchmark for every run whether
+  // or not it is shown, so asking for it here costs no extra credit.
+  const runComparison = useCallback(async (benchmark = null) => {
     setLoading(true)
     setError(null)
     setRateLimited(false)
-    const startDate = customDates ? customDates.start : fmt(periodMap[period]())
-    const endDate   = customDates ? customDates.end   : fmt(new Date())
+    const startDate = fmt(periodMap[period]())
+    const endDate   = fmt(new Date())
     try {
       // Normalise weights to exactly 1.0 before sending
       const total = weights.reduce((a, b) => a + b, 0)
@@ -60,7 +63,8 @@ export function useComparison() {
         start_date:      startDate,
         end_date:        endDate,
         portfolio_value: portfolioValue,
-        show_benchmark:  false,
+        show_benchmark:  !!benchmark,
+        ...(benchmark && { benchmark }),
       })
       setData(res.data)
       setRun({ tickers, weights: normWeights, period, portfolioValue })

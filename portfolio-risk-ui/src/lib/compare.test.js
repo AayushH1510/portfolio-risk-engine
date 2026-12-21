@@ -41,6 +41,13 @@ test('beta and alpha appear only when both sides have them', () => {
   assert.equal(rows.find(r => r.key === 'beta').better, null)
 })
 
+test('beta and alpha: shown for A alone, dropped when the benchmarks differ', () => {
+  const on = benchmark => make({ benchmark, beta_alpha: { beta: 1.1, alpha: 0.02 } })
+  assert.equal(compareRows(on('SPY'), null).length, 9)
+  assert.equal(compareRows(on('SPY'), on('SPY')).length, 9)
+  assert.equal(compareRows(on('QQQ'), on('SPY')).length, 7)
+})
+
 test('a missing Monte Carlo block on either side never throws', () => {
   const full = make({ monte_carlo: mc(1000, 1100) })
   for (const [a, b] of [[make(), full], [full, make()], [full, null], [null, null]]) {

@@ -26,7 +26,7 @@
 // Backtest), which keeps the plainer "Not run in this session" wording.
 import { getBenchmarkLabel, getBenchmarkPhrase } from './benchmarks'
 import { winner } from './compareMetrics'
-import { mergeGrowth } from './compare'
+import { mergeGrowth, sameBenchmark } from './compare'
 import { fmtDate, fmtInt, isNum } from './format'
 import { fmt, fmt0, fmtCap, fmtD, fmtN, fmtSign, fmtX, docTokenCSS, FONT_LINKS, MARK_PATHS, openReportPopup } from './pdfReportShared'
 import {
@@ -515,7 +515,7 @@ function buildCompareSection({ data, tickers, comparison }) {
     { key: 'drawdown', label: 'Drawdown', aV: data.max_drawdown, bV: dataB.max_drawdown, fmtFn: fmt },
     { key: 'var95', label: 'VaR 95%', aV: data.var_cvar.var_pct, bV: dataB.var_cvar.var_pct, fmtFn: fmt },
     { key: 'cvar95', label: 'CVaR 95%', aV: data.var_cvar.cvar_pct, bV: dataB.var_cvar.cvar_pct, fmtFn: fmt },
-    ...(data.beta_alpha && dataB.beta_alpha ? [
+    ...(sameBenchmark(data, dataB) ? [
       { key: 'beta', label: 'Beta', aV: data.beta_alpha.beta, bV: dataB.beta_alpha.beta, fmtFn: fmtN },
       { key: 'alpha', label: 'Alpha', aV: data.beta_alpha.alpha, bV: dataB.beta_alpha.alpha, fmtFn: fmt },
     ] : []),

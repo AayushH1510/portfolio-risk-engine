@@ -21,8 +21,8 @@ function withWeight(count, idx, pct) {
   return Array.from({ length: count }, (_, i) => (i === idx ? mine : each + (extra-- > 0 ? 1 : 0)) / 100)
 }
 
-function ConfigCard({ compB, portfolios, tickersA }) {
-  const { tickers, weights, period, portfolioValue, loading, hasRun, setTickers, setWeightsAll, setPeriod, setPortfolioValue, setEditing, runComparison } = compB
+function ConfigCard({ compB, portfolios, tickersA, onRun }) {
+  const { tickers, weights, period, portfolioValue, loading, hasRun, setTickers, setWeightsAll, setPeriod, setPortfolioValue, setEditing } = compB
   const [tickerInput, setTickerInput] = useState(tickers.join(', '))
   const percents = wholePercents(weights)
 
@@ -104,7 +104,7 @@ function ConfigCard({ compB, portfolios, tickersA }) {
       </div>
 
       <div className="compare-actions">
-        <button type="button" className="btn-primary" onClick={() => runComparison()} disabled={loading}>
+        <button type="button" className="btn-primary" onClick={onRun} disabled={loading}>
           {loading ? 'Running...' : 'Run comparison'}
         </button>
         {hasRun && <button type="button" className="btn-quiet" onClick={() => setEditing(false)}>Cancel</button>}
@@ -116,6 +116,7 @@ function ConfigCard({ compB, portfolios, tickersA }) {
 // Portfolio A is the main analysis; portfolio B is set up and run here.
 export default function CompareWrapper({ dataA, runA, compB, portfolios = [], heavyLoading = false, heavyError, heavyRateLimited, onRetryHeavy }) {
   const { data: dataB, run: runB, loading, error, rateLimited, editing, setEditing, runComparison } = compB
+  const onRun = () => runComparison(dataA?.benchmark)
 
   return (
     <div className="tab-page tab-scroll-root">
@@ -127,12 +128,12 @@ export default function CompareWrapper({ dataA, runA, compB, portfolios = [], he
 
       {/* Outside the set-up card, so a failed second run still says so. */}
       {error && (rateLimited
-        ? <BusyNotice onRetry={() => runComparison()} />
+        ? <BusyNotice onRetry={onRun} />
         : <div className="notice" role="alert">{error}</div>)}
 
-      {editing ? <ConfigCard compB={compB} portfolios={portfolios} tickersA={runA?.tickers} /> : (
+      {editing ? <ConfigCard compB={compB} portfolios={portfolios} tickersA={runA?.tickers} onRun={onRun} /> : (
         <div className="compare-actions">
-          <button type="button" className="btn-outline" onClick={() => runComparison()} disabled={loading}>{loading ? 'Running...' : 'Run again'}</button>
+          <button type="button" className="btn-outline" onClick={onRun} disabled={loading}>{loading ? 'Running...' : 'Run again'}</button>
           <button type="button" className="btn-quiet" onClick={() => setEditing(true)}>Reconfigure Portfolio B</button>
         </div>
       )}
