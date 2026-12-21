@@ -14,10 +14,10 @@ export function LandingPage({ children }) {
 export function LandingHeader({ crossLinkLabel, crossLinkTo }) {
   return (
     <header className="page-header">
-      <Link to="/" className="page-brand"><Logo variant="horizontal" size={30} /></Link>
+      <Link to="/" className="page-brand"><Logo variant="horizontal" size={36} /></Link>
       <div className="page-nav">
         <Link to={crossLinkTo} className="page-link">{crossLinkLabel}</Link>
-        <Link to="/app" className="btn-outline">Launch app</Link>
+        <Link to="/app" className="btn-outline btn-md">Launch app</Link>
       </div>
     </header>
   )
