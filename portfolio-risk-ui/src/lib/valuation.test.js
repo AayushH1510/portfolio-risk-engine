@@ -32,3 +32,16 @@ test('insight names the ends, the unranked, the failed and the serious flags', (
   assert.match(valuationInsight(rankHoldings([s('A', 0.4)])).text, /Only <strong>A/)
   assert.match(valuationInsight(rankHoldings([s('A', null)])).text, /no ranking/)
 })
+
+test('insight explains dropped growth and other currencies', () => {
+  const text = list => valuationInsight(rankHoldings(list)).text
+  const jpm = s('JPM', null, { rev_growth_dropped: 'bank', currency: 'USD', market_cap: 8e11 })
+  const tsm = s('TSM', 0.4, { currency: 'TWD', market_cap: 5.4e13 })
+  const all = text([jpm, tsm, s('BIO', null, { rev_growth_dropped: 'implausible' })])
+  assert.match(all, /JPM is a bank, so it has no score/)
+  assert.match(all, /BIO has no score: its reported revenue growth is too large/)
+  assert.match(all, /TSM reports its market cap in another currency/)
+  assert.doesNotMatch(all, /needs sales data/)
+  assert.doesNotMatch(text([tsm]), /another currency/)
+  assert.deepEqual(order([s('AAPL', 0.5, { currency: 'USD', market_cap: 3e12 }), jpm, tsm]), ['TSM:1', 'AAPL:2', 'JPM:—'])
+})

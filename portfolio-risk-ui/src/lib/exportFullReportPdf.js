@@ -484,7 +484,7 @@ function buildValuationSection({ valuationData }) {
         <td>${fmtX(stock.ev_ebitda)}</td>
         <td>${fmt(stock.gross_margin)}</td>
         <td style="color:${revGrowthColor}">${fmtSign(stock.rev_growth)}</td>
-        <td>${fmtCap(stock.market_cap)}</td>
+        <td>${fmtCap(stock.market_cap, stock.currency)}</td>
         <td style="font-weight:700;color:${vgColor}">${fmtN(stock.vg_score)}</td>
       </tr>`
   }).join('')

@@ -23,7 +23,7 @@ from data_fetcher import (
     MIN_ROWS_TO_CACHE,
 )
 from stats_engine import compute_all_metrics, compute_stress_scenario, compute_monte_carlo
-from stock_detail_route import router as stock_router, _finnhub_get, FinnhubRateLimitError, FinnhubAuthError
+from stock_detail_route import router as stock_router, _finnhub_get, money_currency, FinnhubRateLimitError, FinnhubAuthError
 from cache import cache_get, cache_set, is_available as redis_is_available
 from twelvedata_utils import TwelveDataRateLimitError, TwelveDataAuthError, TickerNotFoundError
 from rate_limit import limiter
@@ -126,6 +126,27 @@ def validate(req: ValidateRequest):
     return {"valid": valid, "invalid": invalid}
 
 
+# Revenue more than tripling in a year is far more often a merger, a change in
+# reporting or a near-zero base than growth. NVIDIA, the fastest large company of
+# recent years, peaked at about 195%, so real growth stays under the bound.
+MAX_PLAUSIBLE_REV_GROWTH = 2.0
+
+
+def usable_rev_growth(growth, industry):
+    """
+    (growth, reason it was dropped). Finnhub's year-over-year figure is wrong for
+    the whole "Banking" industry, not just for outliers (in 2026: JPM +109%, BAC
+    +99%, WFC +73%, HDB +47%), so a bound alone would let some of them through.
+    """
+    if growth is None:
+        return None, None
+    if industry == "Banking":
+        return None, "bank"
+    if growth > MAX_PLAUSIBLE_REV_GROWTH or growth < -1:
+        return None, "implausible"
+    return growth, None
+
+
 def _fetch_ticker_fundamentals_raw(ticker: str) -> dict:
     """Fetch + derive one ticker's fundamentals via Finnhub. Raises on failure
     — split out from _fetch_ticker_fundamentals below (which is what
@@ -184,9 +205,13 @@ def _fetch_ticker_fundamentals_raw(ticker: str) -> dict:
 
     market_cap    = profile.get('marketCapitalization')
     market_cap    = round(market_cap * 1_000_000) if market_cap else None
+    currency, cap_usable = money_currency(profile, metric, quote.get("c"))
+    market_cap    = market_cap if cap_usable else None
     sector        = profile.get('finnhubIndustry') or 'Unknown'
     industry      = profile.get('finnhubIndustry') or 'Unknown'
     name          = profile.get('name') or ticker
+
+    rev_growth, growth_dropped = usable_rev_growth(rev_growth, industry)
 
     # Finnhub's /stock/profile2 and /stock/metric are company-fundamentals
     # endpoints — an ETF/fund genuinely has no P/S ratio, gross margin, etc.
@@ -205,6 +230,8 @@ def _fetch_ticker_fundamentals_raw(ticker: str) -> dict:
     revenue       = None
     free_cashflow = None
 
+    # Ratios only: market_cap is in `currency`, which differs between holdings, so
+    # it must never go into a score or a comparison.
     vg_score = None
     if ps_ratio and rev_growth and rev_growth > 0:
         vg_score = round(ps_ratio / (rev_growth * 100), 3)
@@ -293,6 +320,8 @@ def _fetch_ticker_fundamentals_raw(ticker: str) -> dict:
         "roe":          round(roe, 4)           if roe           else None,
         "beta":         round(beta, 2)          if beta          else None,
         "market_cap":   market_cap,
+        "currency":     currency,
+        "rev_growth_dropped": growth_dropped,
         "vg_score":     vg_score,
         "is_fund":      is_fund,
         "flags":        flags,
@@ -341,7 +370,8 @@ def _fetch_ticker_fundamentals(ticker: str) -> dict:
     Finnhub budget on tickers that were never going to succeed within that
     same request anyway.
     """
-    key = f"varense:fundamentals:{ticker}"
+    # v2: added currency and rev_growth_dropped.
+    key = f"varense:fundamentals:v2:{ticker}"
     cached_value = cache_get(key)
     if cached_value is not None:
         failure = cached_value.get("_cached_failure")

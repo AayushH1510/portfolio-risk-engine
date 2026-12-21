@@ -298,7 +298,7 @@ class FundamentalsCachingTests(unittest.TestCase):
     def test_success_cached_24h_not_1h(self, mock_get):
         mock_get.side_effect = [make_response(200, QUOTE_OK), make_response(200, PROFILE_OK), make_response(200, METRIC_OK)]
         api._fetch_ticker_fundamentals("AAPL")
-        key = "varense:fundamentals:AAPL"
+        key = "varense:fundamentals:v2:AAPL"
         ttl = self.fake_redis.ttl_of(key)
         self.assertGreater(ttl, 23 * 3600, "should be cached for ~24h (DAY), not the old 1h")
         # Second call must not touch Finnhub again.
@@ -332,7 +332,7 @@ class FundamentalsCachingTests(unittest.TestCase):
         self.assertEqual(mock_get.call_count, calls_after_first_failure,
                           "a second request within the failure window must not re-hit Finnhub")
 
-        key = "varense:fundamentals:MSFT"
+        key = "varense:fundamentals:v2:MSFT"
         ttl = self.fake_redis.ttl_of(key)
         self.assertLessEqual(ttl, 60, "transient failures must use the short ~60s bucket")
         self.assertLess(ttl, 3600, "must not accidentally land in the 24h success bucket")
@@ -356,7 +356,7 @@ class FundamentalsCachingTests(unittest.TestCase):
         mock_get.return_value = make_response(200, QUOTE_ZERO)
         with self.assertRaises(ValueError):
             api._fetch_ticker_fundamentals("NOTATICKER")
-        key = "varense:fundamentals:NOTATICKER"
+        key = "varense:fundamentals:v2:NOTATICKER"
         ttl = self.fake_redis.ttl_of(key)
         self.assertGreater(ttl, 23 * 3600)
 
@@ -504,6 +504,81 @@ class HealthEndpointTests(unittest.TestCase):
         `status` must stay "ok" even when `redis` is False."""
         r = self.client.get("/api/health")
         self.assertEqual(r.json(), {"status": "ok", "redis": False})
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# Currencies and revenue growth that can't be trusted
+# ─────────────────────────────────────────────────────────────────────────
+
+# TSM as production returned it in Dec 2026: a USD quote beside TWD figures.
+TSM = (
+    {"c": 355.35, "d": 1.0, "dp": 0.3},
+    {"name": "Taiwan Semiconductor", "finnhubIndustry": "Semiconductors", "currency": "TWD", "marketCapitalization": 54_198_639.257812},
+    {"metric": {"epsTTM": 98.25, "52WeekHigh": 2590, "52WeekLow": 1415, "psTTM": 10.96, "revenueGrowthTTMYoy": 30.0}},
+)
+
+
+class CurrencyAndGrowthTests(unittest.TestCase):
+    def setUp(self):
+        patcher = patch.object(cache, "_client", FakeRedis())
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def fundamentals(self, quote, profile, metric):
+        with patch("requests.get", side_effect=[make_response(200, x) for x in (quote, profile, metric)]):
+            return api._fetch_ticker_fundamentals_raw("X")
+
+    def drawer(self, quote, profile, metric):
+        with patch.object(sdr, "FINNHUB_API_KEY", "test"), \
+             patch("requests.get", side_effect=[make_response(200, x) for x in (quote, profile, metric)]):
+            return TestClient(api.app).get("/stock-detail/X").json()
+
+    def growth(self, percent, industry="Technology"):
+        return self.fundamentals(
+            QUOTE_OK, {**PROFILE_OK, "finnhubIndustry": industry},
+            {"metric": {"psTTM": 5, "revenueGrowthTTMYoy": percent}})
+
+    def test_non_usd_figures_carry_their_currency(self):
+        self.assertEqual(self.fundamentals(*TSM)["currency"], "TWD")
+        d = self.drawer(*TSM)
+        self.assertEqual((d["currency"], d["market_cap"], d["eps"], d["week_52_high"], d["price"]),
+                         ("TWD", 54_198_639_257_812, 98.25, 2590, 355.35))
+
+    def test_market_cap_never_enters_the_score(self):
+        quote, profile, metric = TSM
+        usd = self.fundamentals(quote, {**profile, "currency": "USD", "marketCapitalization": 1}, metric)
+        self.assertEqual(self.fundamentals(*TSM)["vg_score"], usd["vg_score"])
+        self.assertEqual(usd["vg_score"], round(10.96 / 30, 3))
+
+    def test_usd_label_that_the_price_contradicts_drops_the_figures(self):
+        # Shell: a $95 quote, a 52-week high in pence.
+        quote = {"c": 95.48, "d": 0, "dp": 0}
+        profile = {"name": "Shell", "finnhubIndustry": "Energy", "currency": "USD", "marketCapitalization": 201_200}
+        metric = {"metric": {"52WeekHigh": 4110, "52WeekLow": 2400, "epsTTM": 5.76, "beta": 0.5}}
+        d = self.drawer(quote, profile, metric)
+        self.assertEqual([d[k] for k in ("market_cap", "eps", "week_52_high", "week_52_low")], [None] * 4)
+        self.assertEqual(d["beta"], 0.5)
+        self.assertIsNone(self.fundamentals(quote, profile, metric)["market_cap"])
+
+    def test_us_company_is_unchanged(self):
+        f = self.fundamentals(QUOTE_OK, {**PROFILE_OK, "currency": "USD"}, METRIC_OK)
+        self.assertEqual((f["currency"], f["market_cap"]), ("USD", 3_000_000_000_000))
+
+    def test_bank_growth_is_missing_whatever_its_size(self):
+        for percent in (108.98, 47.44, 5):
+            f = self.growth(percent, "Banking")
+            self.assertEqual((f["rev_growth"], f["vg_score"], f["rev_growth_dropped"]), (None, None, "bank"))
+            self.assertFalse(any("growth" in p for p in f["positives"]))
+        self.assertEqual(self.growth(14.76, "Financial Services")["rev_growth"], 0.1476)
+
+    def test_implausible_growth_is_missing_and_real_growth_is_kept(self):
+        for percent in (200.1, 5000, -100.1):
+            f = self.growth(percent)
+            self.assertEqual((f["rev_growth"], f["vg_score"], f["rev_growth_dropped"]), (None, None, "implausible"))
+            self.assertEqual(f["flags"], [])
+        for percent in (195, 125.9, -99):
+            f = self.growth(percent)
+            self.assertEqual((f["rev_growth"], f["rev_growth_dropped"]), (round(percent / 100, 4), None))
 
 
 # ─────────────────────────────────────────────────────────────────────────

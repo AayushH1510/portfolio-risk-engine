@@ -11,7 +11,8 @@
 #                                                          combined industry field,
 #                                                          no separate sector/industry)
 #   market_cap                 <- /stock/profile2        (marketCapitalization, in
-#                                                          millions — scaled to raw USD)
+#                                                          millions of `currency`, which
+#                                                          is not always USD)
 #   pe_ratio, eps, beta,
 #   week_52_high/low,
 #   dividend_yield, avg_volume <- /stock/metric?metric=all
@@ -154,6 +155,25 @@ def _get_metric(ticker: str) -> dict:
     return _finnhub_get("stock/metric", {"symbol": ticker, "metric": "all"}).get("metric", {})
 
 
+# Finnhub quotes are for the US listing, in USD, but it reports a foreign
+# company's market cap, EPS and 52-week range in another currency (TSM: a $355
+# quote beside a market cap of 54.2T New Taiwan dollars).
+def money_currency(profile, metric, price):
+    """
+    (currency, usable) for the money figures in `profile` and `metric`.
+    `currency` is the code Finnhub reports, or None when it reports none.
+    `usable` is False when a "USD" label can't be right: today's price always
+    lies inside a 52-week range in the same currency, so a price far outside it
+    means the figures are in some other, unstated currency.
+    """
+    currency = ((profile or {}).get("currency") or "").strip().upper() or None
+    low, high = (metric or {}).get("52WeekLow"), (metric or {}).get("52WeekHigh")
+    if currency == "USD" and price and low and high:
+        # The range can be a day old (cached), so allow for a big daily move.
+        return currency, low * 0.7 <= price <= high * 1.3
+    return currency, True
+
+
 def _try_fetch(fn, ticker: str):
     """Run one Finnhub fetch, returning (result, error) instead of raising —
     so a failure in one of the three independent calls below doesn't take
@@ -244,6 +264,9 @@ def stock_detail(request: Request, ticker: str):
     market_cap = profile.get("marketCapitalization") if profile else None
     market_cap = round(market_cap * 1_000_000) if market_cap else None
 
+    currency, usable = money_currency(profile, metric, price)
+    money = (lambda value: value) if usable else (lambda value: None)
+
     dividend_yield = metric.get("dividendYieldIndicatedAnnual")
     dividend_yield = round(dividend_yield / 100, 6) if dividend_yield is not None else None
 
@@ -257,11 +280,13 @@ def stock_detail(request: Request, ticker: str):
         "price":          round(price, 2) if price else None,
         "change":         round(change, 4) if change is not None else None,
         "change_pct":     change_pct,
-        "market_cap":     market_cap,
+        # Of market_cap, eps and the 52-week range. price and change are USD.
+        "currency":       currency,
+        "market_cap":     money(market_cap),
         "pe_ratio":       metric.get("peTTM") or metric.get("peBasicExclExtraTTM") or metric.get("peAnnual"),
-        "eps":            metric.get("epsTTM") or metric.get("epsInclExtraItemsTTM"),
-        "week_52_high":   metric.get("52WeekHigh"),
-        "week_52_low":    metric.get("52WeekLow"),
+        "eps":            money(metric.get("epsTTM") or metric.get("epsInclExtraItemsTTM")),
+        "week_52_high":   money(metric.get("52WeekHigh")),
+        "week_52_low":    money(metric.get("52WeekLow")),
         "beta":           metric.get("beta"),
         "dividend_yield": dividend_yield,
         "avg_volume":     avg_volume,

@@ -22,7 +22,7 @@ export const fmtSign = v => orNA(fmtPct(v, { signed: true }))
 export const fmtN    = v => orNA(fmtRatio(v))
 export const fmtX    = v => orNA(fmtMultiple(v))
 export const fmtD    = v => orNA(fmtMoneyFull(v))
-export const fmtCap  = v => orNA(fmtMoneyCompact(v || null))
+export const fmtCap  = (v, currency) => orNA(fmtMoneyCompact(v || null, { currency }))
 
 // Mirrors scripts/tokens-to-css.mjs's own walk() — same recursive
 // leaf-with-"value"-key traversal, same `--color-a-b-c` naming — but run

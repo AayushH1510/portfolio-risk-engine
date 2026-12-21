@@ -18,11 +18,11 @@ const Pending = ({ width = 56 }) => <span className="skeleton drawer-pending" st
 const Row = ({ label, children }) => <div className="drawer-row"><span>{label}</span><span className="num">{children}</span></div>
 
 const FUNDAMENTALS = [
-  ['Market cap',     s => fmtMoneyCompact(s.market_cap)],
+  ['Market cap',     s => fmtMoneyCompact(s.market_cap, { currency: s.currency })],
   ['P/E ratio',      s => fmtMultiple(s.pe_ratio)],
-  ['EPS (TTM)',      s => fmtPrice(s.eps)],
-  ['52-week high',   s => fmtPrice(s.week_52_high)],
-  ['52-week low',    s => fmtPrice(s.week_52_low)],
+  ['EPS (TTM)',      s => fmtPrice(s.eps, { currency: s.currency })],
+  ['52-week high',   s => fmtPrice(s.week_52_high, { currency: s.currency })],
+  ['52-week low',    s => fmtPrice(s.week_52_low, { currency: s.currency })],
   ['Beta',           s => fmtRatio(s.beta)],
   ['Dividend yield', s => (s.dividend_yield ? fmtPct(s.dividend_yield) : 'None')],
   ['Average volume', s => fmtCount(s.avg_volume)],
@@ -206,7 +206,10 @@ export default function StockDrawer({ ticker, weight, history, onClose }) {
                 <h3 className="label" style={{ marginBottom: 4 }}>Fundamentals</h3>
                 {FUNDAMENTALS.map(([label, get]) => <Row key={label} label={label}>{value(get)}</Row>)}
               </div>
-              <div className="drawer-source">Quote and fundamentals via Finnhub</div>
+              <div className="drawer-source">
+                Quote and fundamentals via Finnhub.
+                {stock?.currency && stock.currency !== 'USD' && ` The price is in US dollars for the US listing; market cap, EPS and the 52-week range are reported in ${stock.currency}.`}
+              </div>
             </>
           )}
         </div>

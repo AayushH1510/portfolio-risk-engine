@@ -1,6 +1,7 @@
 // Ranking and text for the Valuation tab. The score is price-to-sales divided
 // by revenue growth, so a holding without positive growth, a fund, or one whose
-// data did not load has none: it gets no rank and sorts last.
+// data did not load has none: it gets no rank and sorts last. Market caps can be
+// in different currencies, so nothing here may compare them.
 import { fmtRatio, isNum } from './format.js'
 
 export const hasFundamentals = s => !!s && !s.error && !s.is_fund
@@ -34,7 +35,14 @@ export function valuationInsight(ranked) {
     parts.push('None of these holdings has a score, so there is no ranking.')
   }
   const group = (list, one, many) => { if (list.length) parts.push(`${names(list.map(s => s.ticker))} ${list.length === 1 ? one : many}.`) }
-  if (scored.length) group(loaded.filter(s => s.rank == null), 'has no score: that needs sales data and growing revenue', 'have no score: that needs sales data and growing revenue')
+  // The API drops growth figures it can't trust: every bank's, and implausible ones.
+  const unscored = loaded.filter(s => s.rank == null)
+  const dropped = reason => unscored.filter(s => s.rev_growth_dropped === reason)
+  if (scored.length) group(unscored.filter(s => !s.rev_growth_dropped), 'has no score: that needs sales data and growing revenue', 'have no score: that needs sales data and growing revenue')
+  group(dropped('bank'), 'is a bank, so it has no score: reported revenue growth is not reliable for banks', 'are banks, so they have no score: reported revenue growth is not reliable for banks')
+  group(dropped('implausible'), 'has no score: its reported revenue growth is too large to be believed', 'have no score: their reported revenue growth is too large to be believed')
+  const foreign = loaded.filter(s => isNum(s.market_cap) && s.currency && s.currency !== 'USD')
+  if (loaded.length > 1) group(foreign, 'reports its market cap in another currency, so do not compare it directly', 'report their market caps in other currencies, so do not compare them directly')
   group(ranked.filter(s => s.error), 'did not load', 'did not load')
 
   const serious = loaded.filter(s => s.flags?.some(f => f.severity === 'high'))

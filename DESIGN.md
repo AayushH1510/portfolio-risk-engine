@@ -145,6 +145,7 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
   ```
   `cqi` measures the card's content box, which is about 173px in a five-card row at 1440px, so these reach 32px and 20px there. The longest formatted values are 7 characters and fill at most three quarters of the card.
 - Dollar values over 7 characters use compact notation (`−$1.28M`), with the full value in the tooltip. Two places write them in full: the sidebar's dollar split, whose rows must visibly add up, and the PDF reports. One shared formatter in `src/lib/format.js` handles sign, minus glyph, compact notation and `—` for null. No component formats numbers on its own.
+- Company figures keep the currency Finnhub reports, with its symbol or code (`NT$54.2T`, `DKK 1.24T`), and are never converted, compared or scored across currencies. An unknown currency gets no symbol.
 
 **Text wraps deliberately or not at all.**
 - Labels: one line, `overflow: hidden; text-overflow: ellipsis`, full text in `title`. Exception: stress-test scenario names are words the reader needs whole, so they wrap.
