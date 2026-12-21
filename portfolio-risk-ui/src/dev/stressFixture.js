@@ -169,7 +169,7 @@ const scenario = (name, period, max_drawdown, worst_day, recovery_days, excluded
 const stressTest = {
   portfolio_value: VALUE,
   scenarios: [
-    scenario('2008 Financial Crisis', '2008-09-01 to 2009-03-31', -0.8742, -0.3128, null, ['TSLA', 'GOOGL']),
+    scenario('2008 Financial Crisis', '2007-10-01 to 2009-03-31', -0.8742, -0.3128, null, ['TSLA', 'GOOGL']),
     scenario('COVID Crash', '2020-02-19 to 2020-03-23', -0.6231, -0.2284, 1378),
     scenario('2022 Rate Shock', '2022-01-03 to 2022-10-12', -0.7715, -0.1919, 912),
   ],

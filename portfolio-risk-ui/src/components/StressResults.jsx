@@ -2,10 +2,11 @@
 // Takes the scenarios from POST /api/stress-test and fetches nothing, so the
 // landing page's preview uses it too.
 import { EMPTY, fmtDate, fmtInt, fmtMoney, fmtMoneyFull, fmtPct, isNum } from '../lib/format'
+import { NO_COVERAGE, excludedNote } from '../lib/stress'
 import MetricCard, { MetricRow } from './MetricCard'
 import ScrollX from './ScrollX'
 
-// The API sends each window as "2008-09-01 to 2009-03-31".
+// The API sends each window as "2007-10-01 to 2009-03-31".
 const fmtPeriod = text => String(text ?? '').replace(/\d{4}-\d{2}-\d{2}/g, fmtDate)
 const fell = s => (s.peak_date && s.max_drawdown < 0 ? `${fmtDate(s.peak_date)} to ${fmtDate(s.trough_date)}` : EMPTY)
 const recovery = days => (days == null ? 'Not yet' : `${fmtInt(days)} day${days === 1 ? '' : 's'}`)
@@ -23,7 +24,7 @@ export function StressCards({ scenarios, portfolioValue }) {
               value={fmtPct(loss)}
               tone={loss < 0 ? 'bad' : 'neutral'}
               title={isNum(dollars) ? fmtMoneyFull(dollars) : undefined}
-              sub={isNum(loss) ? `${fmtMoney(dollars)}, peak to trough` : 'No price data for this window'}
+              sub={isNum(loss) ? `${fmtMoney(dollars)}, peak to trough` : NO_COVERAGE}
             />
           )
         })}
@@ -45,7 +46,7 @@ export function StressDetails({ scenarios }) {
                 <td>
                   {s.name}
                   <div className="data-table-note num">{fmtPeriod(s.period)}</div>
-                  {s.excluded_tickers?.length > 0 && <div className="data-table-note">Excludes {s.excluded_tickers.join(', ')}: no data then</div>}
+                  {excludedNote(s) && <div className="data-table-note stress-excluded">{excludedNote(s)}</div>}
                 </td>
                 <td className="num">{fell(s)}</td>
                 <td className="num num-col" style={s.worst_day < 0 ? { color: 'var(--loss)' } : undefined}>{fmtPct(s.worst_day)}</td>

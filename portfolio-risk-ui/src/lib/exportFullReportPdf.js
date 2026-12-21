@@ -29,6 +29,7 @@ import { winner } from './compareMetrics'
 import { mergeGrowth, sameBenchmark } from './compare'
 import { averageCorrelation, correlationLevel } from './correlation'
 import { fmtDate, fmtInt, isNum } from './format'
+import { NO_COVERAGE, excludedNote } from './stress'
 import { fmt, fmt0, fmtCap, fmtD, fmtN, fmtSign, fmtX, docTokenCSS, FONT_LINKS, MARK_PATHS, openReportPopup } from './pdfReportShared'
 import {
   buildAreaSparkline, buildMultiLineSVG, buildMonteCarloBandSVG,
@@ -215,16 +216,17 @@ function buildDashboardSection({ data, sectorData }) {
 // ScenarioCard (same fields, same "no historical data"/excluded-tickers
 // handling), simplified for print: no loading/retry state (this only ever
 // renders once stressTestData is already in hand).
-// The API sends the window as "2008-09-01 to 2009-03-31".
+// The API sends the window as "2007-10-01 to 2009-03-31".
 const fmtPeriod = text => String(text).replace(/\d{4}-\d{2}-\d{2}/g, fmtDate)
 
 function buildStressCard({ name, period, max_drawdown, peak_date, trough_date, worst_day, recovery_days, excluded_tickers }, portfolioValue) {
+  const excluded = excludedNote({ excluded_tickers, max_drawdown })
   if (max_drawdown == null) {
     return `
       <div class="fr-card">
         <div class="fr-metric-card-label">${name}</div>
         <div style="font-size:10px;color:var(--doc-ink-muted);margin-top:2px;font-family:var(--doc-font-mono)">${fmtPeriod(period)}</div>
-        <div style="font-size:11px;color:var(--doc-ink-muted);margin-top:10px">No historical data available for this portfolio in this window.</div>
+        <div style="font-size:11px;color:var(--doc-ink-muted);margin-top:10px">${NO_COVERAGE}.</div>
       </div>`
   }
   const lossColor = max_drawdown < -0.3 ? 'var(--color-signal-negative)' : max_drawdown < -0.1 ? 'var(--color-signal-warning)' : 'var(--color-accent-mint)'
@@ -240,7 +242,7 @@ function buildStressCard({ name, period, max_drawdown, peak_date, trough_date, w
         <span>Worst day <strong style="color:var(--color-signal-negative);font-family:var(--doc-font-mono)">${fmt(worst_day)}</strong></span>
         <span>Recovery <strong style="color:var(--doc-ink);font-family:var(--doc-font-mono)">${recovery_days == null ? 'Not yet' : `${recovery_days}d`}</strong></span>
       </div>
-      ${excluded_tickers?.length ? `<div style="font-size:9px;color:var(--doc-ink-muted);margin-top:8px">Excludes ${excluded_tickers.join(', ')}</div>` : ''}
+      ${excluded ? `<div style="font-size:9px;color:var(--doc-ink-muted);margin-top:8px">${excluded}</div>` : ''}
     </div>`
 }
 
