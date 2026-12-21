@@ -78,6 +78,7 @@ Portfolio Risk Analysis Engine/
         │   ├── weights.js          # Whole-percent and whole-dollar splits that add up
         │   ├── figures.js          # Finds the figures and formulas in prose (Learn)
         │   ├── toast.js            # showToast: failures with no place on the page
+        │   ├── correlation.js      # The Correlation metric: average, verdict limits
         │   ├── recentChange.js     # Drawer chart data from the analysis response
         │   ├── corrColor.js        # Correlation cell colours (oklch ramp, 4.5:1 text)
         │   ├── canvasLabels.js     # Round axis ticks and non-colliding canvas labels
@@ -150,9 +151,10 @@ Portfolio Risk Analysis Engine/
   what keeps "Your portfolio" dot inside the simulation cloud.
 - `compute_monte_carlo` uses **Cholesky decomposition** to model asset correlations.
   Falls back to univariate normal if matrix is non-positive-definite (rare).
-- `compute_diversification_score` — avg off-diagonal correlation → 0-100 scale.
-  Score = (1 − avg_corr) × 100, clamped. ≥70 = Low correlation, 40-69 = Moderate correlation, <40 = High correlation.
-  Labels describe correlation, not diversification: the score ignores sector/factor exposure.
+- `compute_diversification_score` — average off-diagonal correlation, and a 0-100 score from it.
+  `avg_pairwise_corr` is what the app shows, as **Correlation**: below 0.30 Low, 0.30-0.60 Moderate, above 0.60 High
+  (`src/lib/correlation.js`; the API's `label` follows the same rule).
+  The score, (1 − avg_corr) × 100 clamped, stays in the response but is shown nowhere. Neither covers sector/factor exposure.
 - `compute_cvar` is called twice — once at 0.95, once at 0.99. Both go into the response.
 - `TRADING_DAYS = 252`, `RISK_FREE_RATE = 0.045`
 
@@ -229,8 +231,7 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
 - Efficient frontier (canvas — 5,000 dots, efficient boundary as the upper hull, labelled markers, hover tooltips)
 - Monte Carlo (Recharts fan of percentile bands, canvas histogram of final values)
 - Correlation matrix (auto-scales for 3–5 tickers)
-- Correlation on the Dashboard's second metrics row: the card is named Diversification (score 0-100),
-  its verdict is worded as correlation ("Low correlation · avg corr 0.19 · 1yr window")
+- Correlation (average over each pair of holdings, −1 to 1) on the Dashboard's second metrics row, in Compare, both PDFs and the CSV
 - VaR/CVaR at 95% and 99% on Risk Analysis tab
 - 5-ticker support across all views
 - Redis caching (Upstash) — `cache.py` wraps `fetch_closing_prices` and
@@ -275,4 +276,4 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
   - **Twelve Data** (`data_fetcher.py` via `twelvedata_utils.py`, `TWELVEDATA_API_KEY`): historical price series, powering portfolio analysis, backtesting, and Monte Carlo simulation. Replaced yfinance in Sept 2026 — Yahoo's rate-limiting on Render's IP was silently misreporting valid tickers as "not found." Free tier: 800 calls/day, 8/minute, shared across every user — `twelvedata_utils.py` logs call volume as it approaches the daily cap. No free-tier access to the raw S&P 500 index (`^GSPC`/`SPX` are paywalled there), so the benchmark is `SPY` (S&P 500 ETF) instead of the literal index — see `fetch_with_benchmark`'s docstring.
 - **Streamlit prototype:** `https://portfolio-risk-engine.streamlit.app` (legacy — ignore)
 
-In stats_engine.py compute_diversification_score — verified correct Aug 2026. AAPL/MSFT/GOOGL scoring ~86/100 over trailing 1yr is accurate — the three stocks genuinely decorrelated in this window due to AI capex divergence. Not a bug. Score is window-dependent by design.
+In stats_engine.py compute_diversification_score — verified correct Aug 2026. AAPL/MSFT/GOOGL at an average correlation of ~0.14 (score 86) over trailing 1yr is accurate — the three stocks genuinely decorrelated in this window due to AI capex divergence. Not a bug. The figure is window-dependent by design.
