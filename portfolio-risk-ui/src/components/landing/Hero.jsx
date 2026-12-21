@@ -2,12 +2,12 @@ import { Fragment, useRef } from 'react'
 import tokens from '../../../design/tokens.json'
 import { useSmokeField } from '../../hooks/useSmokeField'
 import { prefersReducedMotion } from '../../lib/pointer'
-import { SAMPLE, SAMPLE_CAPTION } from '../../content/sampleData'
-import { dashboardMetrics } from '../../lib/dashboard'
+import { SAMPLE_CAPTION } from '../../content/sampleData'
 import MetricCard, { MetricRow } from '../MetricCard'
 import LandingLink from './LandingLink'
+import { sampleMetrics } from './sampleMetrics'
 
-const { primary, secondary } = dashboardMetrics(SAMPLE.data)
+const { primary, secondary } = sampleMetrics
 
 export default function Hero({ block }) {
   const canvasRef = useRef(null)

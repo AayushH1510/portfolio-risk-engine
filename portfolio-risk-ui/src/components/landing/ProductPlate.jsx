@@ -4,7 +4,7 @@
 import { SAMPLE } from '../../content/sampleData'
 import { AREAS, SERIES, ZERO_LINE, pctAxis } from '../../lib/chartTheme'
 import { getBenchmarkLabel, getBenchmarkPhrase } from '../../lib/benchmarks'
-import { dashboardMetrics, returnInsight } from '../../lib/dashboard'
+import { returnInsight } from '../../lib/dashboard'
 import { fmtDate, fmtInt, fmtMonth, fmtPct } from '../../lib/format'
 import { APP_VERSION } from '../../lib/version'
 import HeroPanel from '../HeroPanel'
@@ -17,11 +17,12 @@ import Segmented from '../Segmented'
 import TickerLink from '../TickerLink'
 import Plot, { PlotArea, PlotLine, scale } from './Plot'
 import Preview from './Preview'
+import { sampleMetrics } from './sampleMetrics'
 
 const { run, data, growth, drawdown } = SAMPLE
 const { annualised_return: ret, annualised_volatility: vol, max_drawdown: dd, var_cvar: vc, beta_alpha: ba, period } = data
 const benchmark = getBenchmarkLabel(data.benchmark)
-const { primary, secondary } = dashboardMetrics(data)
+const { primary, secondary } = sampleMetrics
 const insight = returnInsight({ ret, vsBenchmark: ret - ba.benchmark_return, benchmarkPhrase: getBenchmarkPhrase(data.benchmark), mc: data.monte_carlo })
 const PERIODS = ['1M', '3M', '6M', '1Y', '3Y', '5Y', 'Max']
 

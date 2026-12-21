@@ -13,7 +13,7 @@ const FEATURES = [
   },
   {
     title: 'Historical stress testing',
-    body: 'Realized portfolio returns during 2008 GFC, COVID crash, and 2022 rate shock, with reweighting for missing data.',
+    body: 'Worst peak-to-trough loss and recovery time in the 2008 GFC, COVID crash, and 2022 rate shock, with reweighting for missing data.',
   },
   {
     title: 'Treynor and Information ratio',

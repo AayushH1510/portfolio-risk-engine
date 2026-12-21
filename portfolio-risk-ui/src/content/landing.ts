@@ -225,7 +225,6 @@ export const landingPage: LandingPage = {
         'Varense takes the portfolio you already hold and answers a single question in a dozen ways: **what can this lose, and how often?**',
         'Enter your tickers and weights. The engine pulls real price history, builds the covariance structure between your holdings, and runs the full risk stack: value at risk, tail expectation, correlated Monte Carlo, crisis replay, a simulated efficient frontier. No recommendations. No signals. Just the distribution you are actually exposed to.',
       ],
-      moreLink: { label: 'See the full product overview →', href: '/overview', variant: 'quiet' },
     },
 
     {
@@ -306,7 +305,7 @@ export const landingPage: LandingPage = {
         {
           kicker: 'Historical stress testing',
           heading: 'Crises you have already lived through, replayed against what you hold now.',
-          body: "Simulation assumes tomorrow resembles the distribution. History doesn't. Varense replays 2008, the COVID crash, and the 2022 drawdown across your current book to show the loss you would have carried, and how long it took to come back.",
+          body: "Simulation assumes tomorrow resembles the distribution. History doesn't. Varense replays 2008, the COVID crash, and the 2022 drawdown across your current book to show the worst fall you would have sat through, peak to trough, and how long it took to get back to that peak.",
           visual: 'stress',
           visualSide: 'right',
         },
@@ -409,7 +408,6 @@ export const landingPage: LandingPage = {
           { label: 'What it is', href: '#what' },
           { label: 'The engine', href: '#features' },
           { label: 'Pricing', href: '#pricing' },
-          { label: 'Product overview', href: '/overview' },
         ],
       },
       {

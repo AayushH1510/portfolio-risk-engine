@@ -3,7 +3,6 @@
 import { SAMPLE } from '../../content/sampleData'
 import { SERIES, ZERO_LINE, monthTicks, moneyAxis } from '../../lib/chartTheme'
 import { niceTicks, stepDigits } from '../../lib/canvasLabels'
-import { dashboardMetrics } from '../../lib/dashboard'
 import { fmtInt, fmtMoney, fmtPct, fmtRatio } from '../../lib/format'
 import { RAMP_CSS, frontierCards, rampCss } from '../../lib/frontier'
 import { BONE_BAR } from '../../lib/histogramCanvas'
@@ -12,6 +11,7 @@ import MetricCard from '../MetricCard'
 import { StressCards, StressDetails } from '../StressResults'
 import Plot, { PlotArea, PlotBar, PlotLine, scale } from './Plot'
 import Preview from './Preview'
+import { sampleMetrics } from './sampleMetrics'
 
 const { run, data, bands, frontier, histogram, stress } = SAMPLE
 // Round percent ticks with as many decimals as their step needs.
@@ -51,7 +51,7 @@ function VisualCard({ title, legend, description, children }) {
   )
 }
 
-const tail = dashboardMetrics(data).secondary.slice(0, 2).map(m => ({ ...m, value: m.format(m.value) }))
+const tail = sampleMetrics.secondary.slice(0, 2).map(m => ({ ...m, value: m.format(m.value) }))
 
 function DistributionVisual() {
   const { start, end, cutoff, bins } = histogram
@@ -89,6 +89,12 @@ function DistributionVisual() {
   )
 }
 
+// Short enough for one line at every width, so neither card has an empty strip.
+const SHORT = {
+  median_outcome: { label: 'Median value', sub: `${fmtPct(data.monte_carlo.p50_final / data.monte_carlo.portfolio_value - 1, { signed: true })} return` },
+  chance_of_profit: { label: 'Profit chance', sub: `of ${fmtInt(data.monte_carlo.n_simulations)} years` },
+}
+
 function SimulationVisual() {
   const last = bands[bands.length - 1].day
   const x = scale(0, last)
@@ -118,7 +124,7 @@ function SimulationVisual() {
         <PlotLine data={at('p5')} series={{ ...SERIES.loss, strokeDasharray: '5 4' }} />
         <PlotLine data={at('p50')} series={SERIES.portfolio} />
       </Plot>
-      <Pair cards={mcCards(data.monte_carlo).slice(0, 2)} />
+      <Pair cards={mcCards(data.monte_carlo).slice(0, 2).map(c => ({ ...c, ...SHORT[c.key] }))} />
     </VisualCard>
   )
 }
@@ -127,9 +133,9 @@ function StressVisual() {
   return (
     <VisualCard
       title="Stress test"
-      description={stress.map(s => `${s.name}: ${fmtPct(s.portfolio_return)}, recovered in ${s.recovery_days} trading days.`).join(' ')}
+      description={stress.map(s => `${s.name}: ${fmtPct(s.max_drawdown)} from peak to trough, back at the peak ${s.recovery_days} trading days later.`).join(' ')}
     >
-      <StressCards scenarios={stress} portfolioValue={run.portfolioValue} />
+      <StressCards scenarios={stress.map(s => ({ ...s, name: s.name.replace('Financial ', '') }))} portfolioValue={run.portfolioValue} />
       <StressDetails scenarios={stress} />
     </VisualCard>
   )

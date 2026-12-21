@@ -124,13 +124,16 @@
 /* The app's components with the sample data. Not interactive: the wrapper is inert. */
 .preview { min-width: 0; font-weight: 400; }
 .preview-body { pointer-events: none; user-select: none; }
+/* Nothing loads or changes here, so a one-line note needs no room for a second. */
+.preview .metric-sub { min-height: 0; -webkit-line-clamp: none; }
 .preview-caption { margin-top: 12px; font-size: 12px; color: var(--text-3); }
 .preview-card { display: grid; gap: 14px; }
 .preview-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 /* Beside the copy there is no room for the dates column, or for long labels on one line. */
 .preview-card .label-line { white-space: normal; }
 .preview-card .data-table { min-width: 0; }
-.preview-card .data-table :is(th, td):nth-child(2) { display: none; }
+.preview-card > * { min-width: 0; }
+.preview-card .data-table :is(th, td):nth-child(2), .preview-card .data-table-note { display: none; }
 .preview-card .data-table :is(th, td):last-child { padding-right: 0; }
 
 /* A static chart: a stretched SVG for the shapes, HTML for the text and markers,
@@ -199,3 +202,6 @@
 @media (min-width: 600px) { .method-grid[data-kind="constants"] > .card { flex-basis: calc(50% - 6px); } }
 @media (min-width: 900px) { .method-grid > .card, .method-grid[data-kind="constants"] > .card { flex-basis: calc((100% - 24px) / 3); } }
 @media (max-width: 600px) { .method-back { display: none; } }
+@media (max-width: 359px) {
+  .preview-card .metric-inner { padding-inline: 8px; }
+}
