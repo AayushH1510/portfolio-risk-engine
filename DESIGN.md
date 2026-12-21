@@ -261,7 +261,7 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 - Correlation (Dashboard card, Compare, both PDFs, CSV): the average correlation between each pair of holdings, from −1 to 1, two decimals in `--font-num`. The sub-line is one word: "Low" below 0.30, "Moderate" from 0.30 to 0.60, "High" above 0.60, judged on the two decimals shown (`src/lib/correlation.js`). High is `--caution`. In Compare, lower is better. A single holding has no pair and gets `—`. The API also sends a 0 to 100 score; it is shown nowhere. Never call a result "well diversified": the figure ignores sector and factor exposure.
 - Correlation matrix: cells interpolate in oklch from `--surface-3` at 0 to `oklch(0.62 0.11 55)` at +1 (moving together reads warmer), and toward `oklch(0.74 0.09 245)` (the `--series-2` hue) at −1 (`src/lib/corrColor.js`). Text switches between `--text-1` and `--bg`, whichever is stronger. Where neither reaches 4.5:1, the cell's lightness is nudged out of that band. A test covers every value from −1 to 1 in steps of 0.01. The scale bar above the matrix uses the same ramp.
 - Sector exposure: horizontal bars in bone, largest first, opacity `0.4 + 0.6 × weight / largest` (unclassified 0.3). A holding with no sector data shows `— No sector data` in place of a bar; no data at all is the empty state.
-- Stress tests: one metric card per scenario (name as label, portfolio loss in `--loss`, dollar loss as the sub-line), then a details table (window, worst day, recovery) in a horizontal scroll.
+- Stress tests: one metric card per scenario (name as label, worst peak-to-trough loss in `--loss`, dollar loss as the sub-line), then a details table (window, peak and trough dates, worst day, recovery) in a horizontal scroll.
 
 ---
 
@@ -313,6 +313,8 @@ Never: hover scale, bounce, pulse, looping shimmer or ambient motion in the app.
 - Built from the app's own components (`HeroPanel`, `MetricCard`, `RiskGauge`, `StressResults`, `InsightBox`) and helpers (`lib/dashboard.js`, `lib/monteCarlo.js`, `lib/frontier.js`), so a change in the app shows here too.
 - Charts are static SVG (`components/landing/Plot.jsx`) in the styles of `lib/chartTheme.js`. Never import Recharts, axios, Supabase or a page of the app here.
 - All figures come from `src/content/sampleData.js`, a recorded run of the real engine. Regenerate it with `scripts/make-sample-data.mjs`; don't edit it.
+- Preview cards have no reserved second line, and their notes (`components/landing/sampleMetrics.js`) fit on one, so there is no empty strip under a card's text.
+- Nothing links to `/overview`, an older deck in the v1 look. The file stays reachable by its address.
 - Every preview is captioned as sample data, is `inert`, and has a text description for screen readers.
 
 **Copy.** Every factual claim has to be true of the code: counts, data sources, cache times, limits. Check it when the engine changes.

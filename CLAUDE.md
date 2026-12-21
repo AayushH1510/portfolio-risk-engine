@@ -110,7 +110,7 @@ Portfolio Risk Analysis Engine/
 | POST | `/api/analyse` | Full analysis in one response (Compare tab) |
 | POST | `/api/analyse-summary` | Fast first response: metrics and series, no simulations |
 | POST | `/api/analyse-full` | The rest: frontier, Monte Carlo, backtest |
-| POST | `/api/stress-test` | 2008 / 2020 / 2022 crisis windows |
+| POST | `/api/stress-test` | 2008 / 2020 / 2022 windows: worst peak-to-trough loss (`max_drawdown`) and trading days back to that peak |
 | GET | `/api/fundamentals?tickers=AAPL,MSFT` | Per-ticker fundamentals + risk flags |
 | GET | `/stock-detail/{ticker}` | Live quote and fundamentals for the drawer (no price history) |
 
