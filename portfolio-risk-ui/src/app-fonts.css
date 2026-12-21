@@ -1,6 +1,6 @@
 /* The app's four families, latin subset only, font-display: swap (the
    fontsource files' own setting). Imported by App.jsx so it ships with the app
-   chunk: the site pages keep landing-fonts.css, whose font-display: optional is
+   chunk: the landing page and /methodology use landing-fonts.css, whose font-display: optional is
    there to avoid layout shift on first paint. */
 @import "@fontsource/newsreader/latin-200.css";
 @import "@fontsource/newsreader/latin-200-italic.css";

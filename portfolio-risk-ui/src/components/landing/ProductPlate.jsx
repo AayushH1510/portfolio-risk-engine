@@ -1,197 +1,144 @@
-// A hand-built replica of the real /app dashboard, tilted in 3D. `block.source`
-// is 'mock' today; when the dashboard can render from a fixture without auth,
-// swap in the real component inside a pointer-events:none shell and flip the
-// flag to 'live' — see README > Roadmap note. Keep this mock as the SSR/no-JS
-// fallback, don't delete it once that lands.
-//
-// Its internal micro-typography (tab labels, metric labels) replicates the
-// real dashboard's own UI at miniature scale — it is illustrative content,
-// not the landing page's own typographic voice, so those sizes are literal
-// the way the growth-chart SVG path below is literal. Every colour still
-// routes through the token custom properties.
-//
-// The 232px + 1fr layout stacks below 768px — see product-plate.css.
+// The Dashboard, tilted: the app's own components and classes on the sample data,
+// with a static growth chart. Everything the app would load (Recharts, the API
+// client, auth) stays out.
+import { SAMPLE } from '../../content/sampleData'
+import { AREAS, SERIES, ZERO_LINE, pctAxis } from '../../lib/chartTheme'
+import { getBenchmarkLabel, getBenchmarkPhrase } from '../../lib/benchmarks'
+import { dashboardMetrics, returnInsight } from '../../lib/dashboard'
+import { fmtDate, fmtInt, fmtMonth, fmtPct } from '../../lib/format'
+import { APP_VERSION } from '../../lib/version'
+import HeroPanel from '../HeroPanel'
+import { PlayIcon } from '../Icons'
+import InsightBox from '../InsightBox'
+import Logo from '../Logo'
+import MetricCard, { MetricRow } from '../MetricCard'
+import RiskGauge from '../RiskGauge'
+import Segmented from '../Segmented'
+import TickerLink from '../TickerLink'
+import Plot, { PlotArea, PlotLine, scale } from './Plot'
+import Preview from './Preview'
 
-import './product-plate.css'
+const { run, data, growth, drawdown } = SAMPLE
+const { annualised_return: ret, annualised_volatility: vol, max_drawdown: dd, var_cvar: vc, beta_alpha: ba, period } = data
+const benchmark = getBenchmarkLabel(data.benchmark)
+const { primary, secondary } = dashboardMetrics(data)
+const insight = returnInsight({ ret, vsBenchmark: ret - ba.benchmark_return, benchmarkPhrase: getBenchmarkPhrase(data.benchmark), mc: data.monte_carlo })
+const PERIODS = ['1M', '3M', '6M', '1Y', '3Y', '5Y', 'Max']
 
-function Dot() {
-  return <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: 'var(--color-chart-neutral300)', display: 'block' }} />
-}
-
-function WeightRow({ ticker, pct }) {
+function PlateSidebar() {
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--color-text-muted)', marginBottom: '7px' }}>
-        <span>{ticker}</span>
-        <span style={{ color: 'var(--color-accent-mint)' }}>{pct}%</span>
+    <div className="sidebar-shell">
+      <div className="sidebar-brand"><Logo variant="mark" size={20} /><span className="heading">Varense</span><span className="label">{APP_VERSION}</span></div>
+      <div className="sidebar-section">
+        <div className="field"><span className="label">1. Stocks</span><input className="num" readOnly value={run.tickers.join(', ')} /></div>
+        <div className="field">
+          <span className="label">2. Portfolio value</span>
+          <div className="money-input"><span>$</span><input className="num" readOnly value={run.portfolioValue} /></div>
+        </div>
+        <div className="field" style={{ gap: 10 }}>
+          <span className="label">3. Weights</span>
+          <Segmented value="pct" options={[{ value: 'pct', label: '% Split' }, { value: 'dollar', label: '$ Amount' }]} />
+          {run.tickers.map((t, i) => {
+            const share = Math.round(run.weights[i] * 100)
+            const auto = i === run.tickers.length - 1
+            return (
+              <div key={t} className="weight-row">
+                <div className="weight-row-head"><TickerLink ticker={t} /><span className="num">{share}%{auto && <span className="unit"> auto</span>}</span></div>
+                {auto ? <div className="weight-auto" style={{ '--fill': `${share}%` }} /> : <input type="range" readOnly value={share} />}
+              </div>
+            )
+          })}
+        </div>
+        <div className="field"><span className="label">4. Period</span><Segmented num columns={4} value={run.period} options={PERIODS.map(p => ({ value: p, label: p }))} /></div>
+        <div className="field"><span className="label">5. Risk window</span><input readOnly value="30d · standard" /></div>
+        <div className="field"><span className="label">6. Benchmark</span><input readOnly value={`${benchmark} (${data.benchmark})`} /></div>
       </div>
-      <div style={{ height: '3px', background: 'var(--color-line-default)', borderRadius: 'var(--radius-xs)' }}>
-        <div style={{ width: `${pct}%`, height: '3px', background: 'var(--color-accent-mint)', borderRadius: 'var(--radius-xs)' }} />
-      </div>
+      <div className="sidebar-actions"><div className="btn-primary"><PlayIcon />Run analysis</div></div>
     </div>
   )
 }
 
-function MetricTile({ label, value, color, accentTop }) {
+function GrowthCard() {
+  const axis = pctAxis(growth, ['portfolio', 'benchmark'])
+  const x = scale(0, growth.length - 1)
+  const y = scale(...axis.domain)
+  const line = key => growth.map((row, i) => [x(i), y(row[key])])
   return (
-    <div
-      style={{
-        border: '1px solid var(--color-line-default)',
-        borderTop: accentTop ? `1px solid ${accentTop}` : undefined,
-        borderRadius: 'var(--radius-xs)',
-        padding: '14px 16px',
-        background: 'var(--color-bg-inset)',
-      }}
-    >
-      <div style={{ fontFamily: 'var(--font-mono)', fontSize: '9.5px', letterSpacing: '0.14em', color: 'var(--color-text-ghost)', marginBottom: '8px' }}>{label}</div>
-      <div style={{ fontFamily: 'var(--font-mono)', fontSize: '21px', color }}>{value}</div>
+    <div className="card chart-card">
+      <div className="chart-card-head">
+        <span className="heading">Portfolio growth</span>
+        <div className="legend">
+          <span className="legend-item"><span className="legend-line" style={{ color: 'var(--text-1)' }} />Your portfolio</span>
+          <span className="legend-item"><span className="legend-line" data-dash="" style={{ color: 'var(--text-4)' }} />{benchmark}</span>
+        </div>
+      </div>
+      <Plot
+        height={250}
+        xTicks={[0.06, 0.28, 0.5, 0.72, 0.94].map(at => ({ at, label: fmtMonth(growth[Math.round(at * (growth.length - 1))].date) }))}
+        yTicks={axis.ticks.map(v => ({ at: y(v), label: axis.tickFormatter(v) }))}
+      >
+        <PlotArea data={line('portfolio')} base={y(0)} fill={AREAS.portfolio.fill} />
+        <PlotLine data={[[0, y(0)], [1, y(0)]]} series={{ ...ZERO_LINE, strokeWidth: 1 }} />
+        <PlotLine data={line('benchmark')} series={SERIES.benchmark} />
+        <PlotLine data={line('portfolio')} series={SERIES.portfolio} />
+      </Plot>
+      <InsightBox label="Return" tone={insight.tone} text={insight.text} />
     </div>
   )
 }
+
+function DrawdownCard() {
+  const rows = drawdown.map(v => ({ v }))
+  const axis = pctAxis(rows, ['v'], 3)
+  const x = scale(0, rows.length - 1)
+  const y = scale(...axis.domain)
+  const line = drawdown.map((v, i) => [x(i), y(v)])
+  return (
+    <div className="card chart-card">
+      <div className="label">Drawdown</div>
+      <Plot height={130} xTicks={[]} yTicks={axis.ticks.map(v => ({ at: y(v), label: axis.tickFormatter(v) }))}>
+        <PlotArea data={line} base={y(0)} fill={AREAS.loss.fill} />
+        <PlotLine data={line} series={SERIES.loss} />
+      </Plot>
+      <div className="worst-drop">Worst drop <span className="num" style={{ color: 'var(--loss)' }}>{fmtPct(dd)}</span></div>
+    </div>
+  )
+}
+
+const Metrics = ({ items, small }) => (
+  <MetricRow>
+    {items.map(m => <MetricCard key={m.key} small={small} label={m.label} value={m.format(m.value)} tone={m.tone} sub={m.sub} />)}
+  </MetricRow>
+)
 
 export default function ProductPlate({ block }) {
   return (
-    <section style={{ position: 'relative', padding: '40px 40px var(--layout-sectionPadYBand)', perspective: '2200px' }}>
-      <div data-parallax="0.22" style={{ maxWidth: 'var(--layout-maxWidth)', margin: '0 auto' }}>
-        <div
-          style={{
-            transform: 'rotateX(11deg) scale(0.985)',
-            transformOrigin: '50% 0%',
-            border: '1px solid var(--color-line-strong)',
-            borderRadius: 'var(--radius-2xl)',
-            background: 'var(--color-bg-panel)',
-            boxShadow: 'var(--shadow-plate)',
-            overflow: 'hidden',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '26px', padding: '0 22px', height: '46px', borderBottom: '1px solid var(--color-line-default)', background: 'var(--color-bg-raised)' }}>
-            <div style={{ display: 'flex', gap: '7px' }}>
-              <Dot /><Dot /><Dot />
-            </div>
-            <div style={{ display: 'flex', gap: '26px', fontFamily: 'var(--font-mono)', fontSize: '11px', letterSpacing: '0.13em', textTransform: 'uppercase', color: 'var(--color-text-ghost)' }}>
-              {block.tabs.map((tab) => (
-                <span
-                  key={tab}
-                  style={
-                    tab === block.activeTab
-                      ? { color: 'var(--color-text-primary)', borderBottom: '2px solid var(--color-accent-mint)', paddingBottom: '2px' }
-                      : undefined
-                  }
-                >
-                  {tab}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <div className="product-plate-grid">
-            <div className="product-plate-sidebar" style={{ padding: '22px', background: 'var(--color-bg-raised)', display: 'flex', flexDirection: 'column', gap: '22px' }}>
-              <div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.16em', color: 'var(--color-text-ghost)', marginBottom: '10px' }}>1. STOCKS</div>
-                <div style={{ border: '1px solid var(--color-line-strong)', borderRadius: 'var(--radius-xs)', padding: '11px 12px', fontFamily: 'var(--font-mono)', fontSize: '13px', color: 'var(--color-text-body)', background: 'var(--color-bg-inset)' }}>
-                  AAPL, MSFT, GOOGL
+    <section className="site-plate">
+      <div data-parallax="0.22" className="site-wrap preview">
+        <Preview description={`The Varense dashboard for a sample portfolio of ${run.tickers.join(', ')}: annual return ${fmtPct(ret)}, volatility ${fmtPct(vol)}, max drawdown ${fmtPct(dd)}, and a chart of growth against the ${benchmark}.`}>
+          <div className="plate">
+            <PlateSidebar />
+            <div className="plate-main">
+              <div className="tab-bar">
+                <div className="tab-bar-scroll">
+                  {block.tabs.map((tab, i) => (
+                    <span key={tab} className="app-tab-btn" aria-current={i === 0 ? 'page' : undefined}>{tab}{i === 0 && <span className="tab-underline" />}</span>
+                  ))}
                 </div>
               </div>
-              <div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.16em', color: 'var(--color-text-ghost)', marginBottom: '10px' }}>2. PORTFOLIO VALUE</div>
-                <div style={{ border: '1px solid var(--color-line-strong)', borderRadius: 'var(--radius-xs)', padding: '11px 12px', fontFamily: 'var(--font-mono)', fontSize: '13px', color: 'var(--color-text-body)', background: 'var(--color-bg-inset)' }}>
-                  $ 10000
-                </div>
+              <div className="pill-row plate-wide">
+                {[fmtDate(period.start), fmtDate(period.end), `${fmtInt(period.n_days)} trading days`, `${period.n_years}yr`].map(p => <span key={p} className="pill num">{p}</span>)}
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.16em', color: 'var(--color-text-ghost)' }}>3. WEIGHTS</div>
-                <WeightRow ticker="AAPL" pct={34} />
-                <WeightRow ticker="MSFT" pct={33} />
-                <WeightRow ticker="GOOGL" pct={33} />
-              </div>
-              <div
-                style={{
-                  marginTop: 'auto',
-                  textAlign: 'center',
-                  background: 'var(--color-accent-mint)',
-                  color: 'var(--color-bg-base)',
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '12.5px',
-                  letterSpacing: '0.1em',
-                  padding: '13px',
-                  borderRadius: 'var(--radius-xs)',
-                  fontWeight: 500,
-                }}
-              >
-                RUN ANALYSIS
-              </div>
-            </div>
-
-            <div style={{ padding: '22px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(112px, 1fr))', gap: '12px' }}>
-                <MetricTile label="ANNUAL RETURN" value="33.6%" color="var(--color-accent-mint)" accentTop="var(--color-accent-mint)" />
-                <MetricTile label="VOLATILITY" value="19.6%" color="var(--color-text-body)" />
-                <MetricTile label="SORTINO" value="2.43" color="var(--color-text-body)" />
-                <MetricTile label="MAX DRAWDOWN" value="−17.6%" color="var(--color-signal-warning)" accentTop="var(--color-signal-warning)" />
-              </div>
-
-              <div style={{ flex: 1, border: '1px solid var(--color-line-default)', borderRadius: 'var(--radius-xs)', background: 'var(--color-bg-inset)', padding: '18px 20px', display: 'flex', flexDirection: 'column' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.16em', color: 'var(--color-text-faint)' }}>PORTFOLIO GROWTH</span>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: 'var(--color-text-ghost)', display: 'flex', gap: '16px' }}>
-                    <span style={{ color: 'var(--color-accent-mint)' }}>- Your portfolio</span>
-                    <span>--- S&amp;P 500</span>
-                  </span>
-                </div>
-                <svg viewBox="0 0 800 230" preserveAspectRatio="none" style={{ width: '100%', flex: 1, minHeight: '200px', display: 'block' }}>
-                  <defs>
-                    <linearGradient id="vgrow" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--color-accent-mint)" stopOpacity="0.28" />
-                      <stop offset="100%" stopColor="var(--color-accent-mint)" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
-                  {/* Points generated from a seeded random walk (scripts/
-                      gen-chart.mjs — same deterministic-LCG technique as
-                      this file's own visuals.jsx uses for the Monte Carlo
-                      paths), then hard-coded here rather than computed at
-                      runtime: irregular per-step volatility with slow
-                      regime drift (quiet vs. choppy stretches), one
-                      deliberate drawdown with a sharp decline and an
-                      uneven, longer recovery (not a symmetric V), pinned to
-                      the same start/end y-values and viewBox as the
-                      original hand-authored sawtooth so nothing else in
-                      the layout moves. Benchmark is its own independent
-                      draw with a shallower trend and its own offset,
-                      smaller dip — tracks loosely rather than running
-                      parallel to the portfolio line. */}
-                  <path
-                    d="M0,192.0 L18,191.6 L36,186.4 L55,179.5 L73,176.4 L91,170.3 L109,163.5 L127,157.1 L145,148.7 L164,148.3 L182,144.2 L200,132.0 L218,121.4 L236,111.3 L255,117.5 L273,120.0 L291,111.0 L309,101.3 L327,96.3 L345,95.6 L364,104.3 L382,111.5 L400,125.2 L418,131.0 L436,150.9 L455,145.5 L473,138.4 L491,134.7 L509,121.4 L527,102.9 L545,93.5 L564,90.5 L582,78.0 L600,71.1 L618,64.3 L636,67.0 L655,73.1 L673,70.8 L691,55.3 L709,41.8 L727,21.8 L745,38.8 L764,14.0 L782,21.6 L800,14.0 L800,230 L0,230 Z"
-                    fill="url(#vgrow)"
-                  />
-                  <path
-                    d="M0,192.0 L18,191.6 L36,186.4 L55,179.5 L73,176.4 L91,170.3 L109,163.5 L127,157.1 L145,148.7 L164,148.3 L182,144.2 L200,132.0 L218,121.4 L236,111.3 L255,117.5 L273,120.0 L291,111.0 L309,101.3 L327,96.3 L345,95.6 L364,104.3 L382,111.5 L400,125.2 L418,131.0 L436,150.9 L455,145.5 L473,138.4 L491,134.7 L509,121.4 L527,102.9 L545,93.5 L564,90.5 L582,78.0 L600,71.1 L618,64.3 L636,67.0 L655,73.1 L673,70.8 L691,55.3 L709,41.8 L727,21.8 L745,38.8 L764,14.0 L782,21.6 L800,14.0"
-                    fill="none"
-                    stroke="var(--color-accent-mint)"
-                    strokeWidth="2"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                  <path
-                    d="M0,200.0 L18,195.4 L36,196.0 L55,191.7 L73,187.4 L91,189.4 L109,186.0 L127,183.1 L145,183.4 L164,182.3 L182,181.4 L200,178.6 L218,176.9 L236,175.7 L255,171.6 L273,167.6 L291,168.6 L309,166.6 L327,168.3 L345,163.9 L364,161.6 L382,157.5 L400,156.2 L418,158.1 L436,163.4 L455,167.7 L473,172.9 L491,180.5 L509,175.4 L527,170.8 L545,162.1 L564,153.2 L582,145.9 L600,141.8 L618,136.4 L636,132.1 L655,128.5 L673,125.7 L691,124.0 L709,122.1 L727,120.2 L745,121.0 L764,120.9 L782,118.0 L800,116.0"
-                    fill="none"
-                    stroke="var(--color-text-ghost)"
-                    strokeWidth="1.5"
-                    strokeDasharray="5 5"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                </svg>
-              </div>
-
-              <div style={{ borderLeft: '2px solid var(--color-accent-mint)', background: 'var(--color-alpha-mintWash)', padding: '13px 18px' }}>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '9.5px', letterSpacing: '0.16em', color: 'var(--color-accent-mint)', marginBottom: '6px' }}>RETURN</div>
-                <div style={{ fontSize: '12.5px', color: 'var(--color-text-muted)' }}>
-                  Portfolio grew at <span style={{ color: 'var(--color-text-body)' }}>33.6%/yr</span>. Beat the S&amp;P 500 by{' '}
-                  <span style={{ color: 'var(--color-text-body)' }}>14.5%</span>. Median 1-year projection:{' '}
-                  <span style={{ color: 'var(--color-text-body)' }}>$13,603</span>.
-                </div>
+              <HeroPanel dd={dd} run={run} period={period} benchmark={benchmark} />
+              <Metrics items={primary} />
+              <div className="plate-wide"><Metrics items={secondary} small /></div>
+              <div className="dashboard-split">
+                <div className="dashboard-split__main"><GrowthCard /></div>
+                <div className="dashboard-split__side plate-wide"><RiskGauge vol={vol} drawdown={dd} varPct={vc.var_pct} /><DrawdownCard /></div>
               </div>
             </div>
           </div>
-        </div>
+        </Preview>
       </div>
     </section>
   )

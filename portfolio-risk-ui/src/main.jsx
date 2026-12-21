@@ -1,6 +1,6 @@
-import { StrictMode, lazy, Suspense, useLayoutEffect } from 'react'
+import { StrictMode, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import ScrollManager from './components/ScrollManager.jsx'
 // react, not /next — this is Vite, not Next.js. The Vercel dashboard's
 // setup instructions default to the Next.js import; that one silently
@@ -13,6 +13,7 @@ import { Analytics } from '@vercel/analytics/react'
 // first paint of "/". See that script's own comment for the full reasoning.
 import './landing-fonts.css'
 import './index.css'
+import './site.css'
 import Landing from './pages/Landing.jsx'
 import Logo from './components/Logo.jsx'
 import { SpinnerIcon } from './components/Icons.jsx'
@@ -51,22 +52,6 @@ function AppLoading() {
   )
 }
 
-// Two sets of styles share one bundle: site.css covers the landing and
-// methodology pages, which have their own look, and index.css everything else.
-// Set before the first render so neither paints with the other's styles, then
-// kept in step with client-side navigation.
-const SITE_PATHS = ['', '/methodology']
-const applySurface = pathname => {
-  document.documentElement.dataset.surface = SITE_PATHS.includes(pathname.replace(/\/+$/, '')) ? 'site' : 'app'
-}
-applySurface(window.location.pathname)
-
-function Surface() {
-  const { pathname } = useLocation()
-  useLayoutEffect(() => applySurface(pathname), [pathname])
-  return null
-}
-
 // /app?fixture=stress, in development builds only: import.meta.env.DEV is a
 // literal false in production, so this branch and src/dev/ are dropped there.
 if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('fixture') === 'stress') {
@@ -76,7 +61,6 @@ if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('fixt
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <Surface />
       <ScrollManager />
       <Suspense fallback={<AppLoading />}>
         <Routes>

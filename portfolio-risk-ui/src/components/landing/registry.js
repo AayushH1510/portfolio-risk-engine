@@ -10,11 +10,8 @@ import Pricing from './Pricing'
 import Faq from './Faq'
 import Cta from './Cta'
 
-// This is .jsx, not .ts, so there's no `satisfies Record<Block['type'], ...>`
-// to fail the build on an unhandled variant. Landing.jsx checks every block
-// against this map at render time instead, and throws in dev if one is
-// missing — see README > Definition of done > "A missing block renderer
-// fails loudly, not silently."
+// Landing.jsx checks every block in the content against this map, and throws in
+// development when a renderer is missing.
 export const BLOCK_RENDERERS = {
   hero: Hero,
   productPlate: ProductPlate,

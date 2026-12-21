@@ -1,51 +1,201 @@
-/* The landing page (/) and /methodology, scoped to <html data-surface="site">
-   (set in main.jsx). Their palette and type come from landing-theme.css
-   (generated from design/tokens.json); this file holds the few values they
-   resolve differently, and the globals they were built against. The app and
-   every other page use index.css. */
-html[data-surface="site"] {
-  --font-mono: monospace;
-  --radius-lg: 16px;
-  --radius-sm: 8px;
-  --radius-xs: 2px;
-  --space-10: 40px;
-  --space-12: 48px;
-  --space-16: 64px;
+/* The landing page (/) and /methodology: their layout and editorial spacing.
+   Colours, fonts, radii, buttons, cards, inputs, labels and metric cards are the
+   app's, from index.css. The type scale (.type-*) and --layout-* values come from
+   design/tokens.json through landing-theme.css. See DESIGN.md, Landing pages. */
+
+.site { position: relative; overflow-x: clip; font-size: 15px; font-weight: 300; color: var(--text-1); }
+.site--solid { background: var(--bg); }
+.site-wrap { width: 100%; max-width: var(--layout-maxWidth); margin: 0 auto; }
+.site-section { padding: var(--layout-sectionPadY) var(--layout-gutter); }
+.site-section--band { padding-block: var(--layout-sectionPadYBand); border-top: 1px solid var(--line-1); background: var(--surface-1); }
+.site-section--tight { padding-block: 80px; border-top: 1px solid var(--line-1); }
+.site-section h1, .site-section h2 { text-wrap: balance; }
+.site-body { color: var(--text-2); text-wrap: pretty; }
+.site-body strong { font-weight: 400; color: var(--text-1); }
+.site-rule { padding-top: 16px; border-top: 1px solid var(--line-2); }
+
+/* A numbered label on the left, content on the right. Below 768px it stacks:
+   the label column's 150px floor would leave the content about 100px. */
+.site-frame { display: grid; grid-template-columns: var(--layout-labelColumn) minmax(0, 1fr); gap: var(--layout-sectionGap); align-items: start; }
+.site-frame > :last-child { min-width: 0; }
+
+/* ── Nav ────────────────────────────────────────────────────────────────── */
+.site-nav { top: 0; left: 0; right: 0; z-index: 50; padding: 0 var(--layout-gutter); border-bottom: 1px solid transparent; transition: background var(--dur-slow) var(--ease), border-color var(--dur-slow) var(--ease); }
+.site-nav[data-over="hero"] { position: fixed; }
+.site-nav[data-over="page"] { position: sticky; }
+.site-nav[data-scrolled] { border-bottom-color: var(--line-1); background: rgb(12 9 8 / 0.8); backdrop-filter: blur(16px); }
+.site-nav-row { display: flex; align-items: center; justify-content: space-between; gap: clamp(12px, 2.5vw, 40px); min-height: var(--layout-navHeight); }
+.site-brand { display: flex; align-items: center; gap: 14px; min-height: 44px; border-radius: 4px; }
+.site-nav-links { display: flex; align-items: center; gap: clamp(16px, 2vw, 34px); }
+/* Over the smoke, so the brightest text rather than .page-link's --text-2. */
+.site-nav-links .page-link { padding-inline: 4px; color: var(--text-1); }
+.site-nav-links .page-link:hover { color: var(--accent); }
+/* A dark backing keeps mint on the smoke above 4.5:1. */
+.site-nav .btn-outline { background: rgb(12 9 8 / 0.78); }
+.site-nav .btn-outline:hover { background: linear-gradient(var(--accent-wash) 0 0), rgb(12 9 8 / 0.78); }
+.site-nav-toggle { display: none; place-items: center; flex: none; width: 44px; height: 44px; margin-left: auto; border: 1px solid var(--line-2); border-radius: var(--r-section); background: rgb(12 9 8 / 0.78); color: var(--text-1); }
+.site-menu { position: fixed; top: calc(var(--layout-navHeight) + 8px); left: var(--layout-gutter); right: var(--layout-gutter); z-index: 61; display: grid; padding: 6px; border: 1px solid var(--line-strong); border-radius: var(--r-section); background: var(--surface-4); }
+.site-menu a { display: flex; align-items: center; min-height: 48px; padding: 0 14px; border-radius: var(--r-input); font-size: 15px; font-weight: 400; color: var(--text-1); }
+.site-menu a:hover { background: rgb(246 241 234 / 0.06); }
+.site-menu-scrim { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / 0.55); }
+
+/* ── Hero ───────────────────────────────────────────────────────────────── */
+.site-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100dvh;
+  /* Never less than the fixed nav's height plus a gap. */
+  padding: max(clamp(100px, 14vh, 150px), calc(var(--layout-navHeight) + 24px)) var(--layout-gutter) 0;
+}
+.site-hero > .site-wrap { position: relative; z-index: 1; }
+.site-smoke { position: absolute; inset: -10% -5% 0; z-index: 0; overflow: hidden; }
+/* smoke-field.ts sets the canvas size (it scales one fixed-resolution field up
+   to cover the hero); this only centres it, so the overflow clips evenly. */
+.site-smoke canvas { display: block; position: absolute; top: 0; left: 50%; transform: translateX(-50%); filter: saturate(1.15); }
+.site-smoke::before, .site-smoke::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.site-smoke::before { background: radial-gradient(125% 95% at 50% 6%, rgb(12 9 8 / 0) 0%, rgb(12 9 8 / 0.14) 54%, rgb(12 9 8 / 0.82) 86%, var(--bg) 100%); }
+.site-smoke::after { background: linear-gradient(to bottom, rgb(12 9 8 / 0.32) 0%, rgb(12 9 8 / 0) 24%, rgb(12 9 8 / 0) 64%, var(--bg) 100%); }
+.site-hero-copy .label { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; }
+/* Brighter than body text elsewhere: the smoke moves behind it. */
+.site-hero-copy :is(.label, .type-lead, .site-note) { color: rgb(246 241 234 / 0.86); }
+.site-hero-copy h1 { max-width: 960px; text-wrap: balance; }
+.site-hero-copy h1 em { font-style: italic; color: var(--text-2); }
+.site-hero-copy .type-lead { max-width: 640px; margin: 32px 0 40px; }
+.site-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.site-note { font-size: 13px; font-weight: 400; color: var(--text-2); }
+.site-hero-metrics { margin: 80px 0 0; }
+
+/* ── Sections ───────────────────────────────────────────────────────────── */
+.site-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 24px; padding-block: 46px; }
+.site-stats .num { font-size: 46px; font-weight: 200; line-height: 1; letter-spacing: -0.06em; }
+.site-stats .label { margin-top: 14px; }
+.site-prose { display: grid; justify-items: start; gap: 24px; }
+.site-prose h2 { max-width: 780px; margin-bottom: 8px; }
+.site-prose p { max-width: 700px; }
+.site-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 12px; margin-top: 56px; }
+.site-cards .card { padding: 32px 28px; }
+.site-cards h3 { margin: 22px 0 14px; }
+.site-ordinal { font-size: 13px; color: var(--text-3); }
+
+.site-steps { margin-top: 72px; border-bottom: 1px solid var(--line-2); list-style: none; }
+.site-step { display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(0, 240px); gap: clamp(18px, 2.5vw, 40px); align-items: start; padding: 40px 0; border-top: 1px solid var(--line-2); }
+.site-step > .num:first-child { font-size: 36px; font-weight: 200; line-height: 1; letter-spacing: -0.06em; color: var(--text-3); }
+.site-step .site-body { max-width: 460px; margin-top: 12px; }
+.site-step-detail { padding-left: 24px; border-left: 1px solid var(--line-2); font-size: 12px; font-weight: 400; line-height: 1.95; white-space: pre; color: var(--text-3); }
+
+.site-feature { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); gap: clamp(36px, 5vw, 90px); align-items: center; padding: 84px 0; }
+.site-feature + .site-feature { border-top: 1px solid var(--line-1); }
+.site-feature h3 { margin: 20px 0; text-wrap: balance; }
+.site-feature .site-body { max-width: 500px; }
+.site-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 24px; list-style: none; }
+
+.site-pillars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr)); gap: 44px clamp(30px, 4vw, 70px); margin-top: 50px; }
+.site-pillars .site-body { margin-top: 12px; }
+.site-more { margin-top: 50px; padding-top: 24px; border-top: 1px solid var(--line-2); }
+.site-more-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; }
+
+.site-center { max-width: 800px; margin: 0 auto; text-align: center; }
+.site-center .type-lead { margin: 24px auto 32px; }
+.site-center .site-actions { justify-content: center; }
+.site-center .site-note { margin-top: 24px; }
+
+.site-faq details { padding: 20px 0; border-bottom: 1px solid var(--line-2); }
+.site-faq details:last-child { border-bottom: 0; }
+.site-faq summary { padding: 8px 0; color: var(--text-3); cursor: pointer; }
+.site-faq summary > span { color: var(--text-1); }
+.site-faq summary:hover, .site-faq summary:hover > span { color: var(--accent); }
+.site-faq p { max-width: 640px; margin-top: 10px; }
+
+/* ── Footer ─────────────────────────────────────────────────────────────── */
+.site-footer { padding: 60px var(--layout-gutter) 46px; border-top: 1px solid var(--line-1); font-weight: 400; }
+.site-footer-main { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 48px; }
+.site-footer-about { max-width: 380px; font-size: 13px; line-height: 1.7; color: var(--text-3); }
+.site-footer-about .site-brand { margin-bottom: 14px; color: var(--text-1); }
+.site-footer-columns { display: flex; flex-wrap: wrap; gap: 32px clamp(32px, 5vw, 70px); }
+.site-footer-columns > div { display: grid; align-content: start; }
+.site-footer-columns .label { margin-bottom: 8px; }
+.site-footer-columns a { padding: 7px 0; font-size: 14px; color: var(--text-2); transition: color var(--dur-fast) var(--ease); }
+.site-footer-columns a:hover { color: var(--accent); }
+.site-footer-end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; margin-top: 46px; padding-top: 24px; border-top: 1px solid var(--line-1); font-size: 12px; color: var(--text-4); }
+
+/* ── Product previews ───────────────────────────────────────────────────── */
+/* The app's components with the sample data. Not interactive: the wrapper is inert. */
+.preview { min-width: 0; font-weight: 400; }
+.preview-body { pointer-events: none; user-select: none; }
+.preview-caption { margin-top: 12px; font-size: 12px; color: var(--text-3); }
+.preview-card { display: grid; gap: 14px; }
+.preview-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+/* Beside the copy there is no room for the dates column, or for long labels on one line. */
+.preview-card .label-line { white-space: normal; }
+.preview-card .data-table { min-width: 0; }
+.preview-card .data-table :is(th, td):nth-child(2) { display: none; }
+.preview-card .data-table :is(th, td):last-child { padding-right: 0; }
+
+/* A static chart: a stretched SVG for the shapes, HTML for the text and markers,
+   so lines and type keep their size at any width. */
+.plot { flex: 1 1 auto; display: grid; min-width: 0; padding: 0 8px 22px 48px; font-size: 10px; color: var(--text-3); }
+.plot-area { position: relative; }
+.plot-area > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plot-area > svg path { vector-effect: non-scaling-stroke; }
+.plot-y { position: absolute; right: calc(100% + 8px); transform: translateY(-50%); }
+.plot-x { position: absolute; top: calc(100% + 7px); transform: translateX(-50%); }
+.plot-mark { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; }
+.plot-label { position: absolute; padding: 0 4px; background: var(--surface-2); white-space: nowrap; }
+
+.site-plate { position: relative; padding: 72px var(--layout-gutter) var(--layout-sectionPadYBand); perspective: 2200px; }
+.plate { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 12px; padding: 12px; border: 1px solid var(--line-2); border-radius: 30px; background: var(--bg); transform: rotateX(8deg) scale(0.985); transform-origin: 50% 0; }
+.plate-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.plate .app-tab-btn { position: relative; display: inline-flex; align-items: center; }
+.plate .tab-underline { left: 14px; right: 14px; }
+.plate .tab-bar-scroll { overflow: hidden; }
+.plate .sidebar-actions { margin-top: auto; }
+.plate .btn-primary { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; }
+
+@media (max-width: 1023px) {
+  .plate { grid-template-columns: minmax(0, 1fr); }
+  .plate .sidebar-shell { display: none; }
+}
+@media (max-width: 768px) {
+  .site-frame { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .site-nav-links { display: none; }
+  .site-nav-toggle { display: grid; }
+  .site-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .site-section { padding-block: 96px; }
+  .site-section--tight { padding-block: 64px; }
+  .site-step { grid-template-columns: 48px minmax(0, 1fr); }
+  .site-step-detail { grid-column: 2; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line-2); }
+  .site-feature { padding: 56px 0; }
+  /* The copy first, then its picture, whichever side the picture is on. */
+  .site-feature > .preview { order: 1; }
+  .site-plate { padding-top: 48px; }
+  .plate { padding: 8px; border-radius: 28px; }
+  .plate-wide { display: none; }
+}
+/* The mark alone: logo, menu and button have to share one line. */
+@media (max-width: 379px) {
+  .site-nav .site-brand > span > span { display: none; }
+  .site-nav .btn-outline { padding: 0 14px; }
 }
 
-:where(html[data-surface="site"]) *,
-:where(html[data-surface="site"]) *::before,
-:where(html[data-surface="site"]) *::after { border-radius: 0 !important; }
-
-html[data-surface="site"] { line-height: 1.5; }
-html[data-surface="site"],
-html[data-surface="site"] body,
-html[data-surface="site"] #root { height: 100%; width: 100%; overflow: hidden; }
-
-html[data-surface="site"] body {
-  background: var(--color-bg-base);
-  color: var(--color-text-primary);
-  font-family: var(--font-body);
-  font-size: 13px;
-  -webkit-font-smoothing: antialiased;
-}
-
-html[data-surface="site"] ::-webkit-scrollbar { width: 4px; height: 4px; }
-html[data-surface="site"] ::-webkit-scrollbar-track { background: transparent; }
-html[data-surface="site"] ::-webkit-scrollbar-thumb { background: var(--color-text-faint); }
-
-:where(html[data-surface="site"]) button {
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  border: none;
-  outline: none;
-}
-
-/* Hero eyebrow's blinking status dot (components/landing/Hero.jsx). */
-@keyframes varense-eyebrow-blink {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0.25; }
-}
+/* ── /methodology ───────────────────────────────────────────────────────── */
+/* Long identifiers in the text have to be able to break on a phone. */
+.method { overflow-wrap: anywhere; }
+.method code { padding: 1px 5px; border-radius: 5px; background: rgb(246 241 234 / 0.06); font-family: var(--font-num); font-size: 0.84em; font-weight: 400; color: var(--text-1); }
+.method pre { min-width: 0; padding: 16px 18px; border: 1px solid var(--line-1); border-radius: 14px; background: var(--surface-2); font-family: var(--font-num); font-size: 13px; font-weight: 400; line-height: 1.75; white-space: pre-wrap; color: var(--text-1); }
+.method pre[data-kind="code"] { background: var(--surface-3); color: var(--text-2); }
+.method .site-body { max-width: 760px; }
+.method-block { display: grid; gap: 12px; min-width: 0; }
+.method-metric { display: grid; gap: 28px; }
+.method-where { padding-left: 20px; border-left: 1px solid var(--line-strong); }
+.method-back { color: var(--text-3); }
+/* Wrapped rows, not auto-fit columns, so a short last row fills its line
+   (six constants, five choices). */
+.method-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.method-grid > .card { flex: 1 1 100%; }
+.method-grid .num { margin: 8px 0 10px; font-size: 22px; font-weight: 300; letter-spacing: -0.06em; }
+.method-grid .heading { margin-bottom: 14px; font-size: 22px; overflow-wrap: break-word; }
+@media (min-width: 600px) { .method-grid[data-kind="constants"] > .card { flex-basis: calc(50% - 6px); } }
+@media (min-width: 900px) { .method-grid > .card, .method-grid[data-kind="constants"] > .card { flex-basis: calc((100% - 24px) / 3); } }
+@media (max-width: 600px) { .method-back { display: none; } }
