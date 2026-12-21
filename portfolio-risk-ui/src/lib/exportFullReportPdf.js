@@ -411,7 +411,7 @@ function buildFrontierSection({ data, tickers, weights }) {
   return `
     <section class="fr-page fr-pagebreak">
       ${pageHeader('Efficient Frontier')}
-      ${whyBox('You already picked the stocks. This shows if you picked the right mix — somewhere on this curve is the version of your portfolio that gets more return for the same risk, or the same return for less.')}
+      ${whyBox('You already picked the stocks. This shows how other mixes of them did: each dot is one simulated mix, and those along the top edge earned the most for the risk they took.')}
       ${group(sectionLabel('5,000 Simulated Portfolios'), `
       <div class="fr-card">
         <div class="fr-chart-legend">
