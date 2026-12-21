@@ -176,6 +176,17 @@ const stockDetail = ticker => ({
   pe_ratio: null, eps: -12.34, week_52_high: 12840.5, week_52_low: 0.42, beta: -3.41, dividend_yield: null, avg_volume: 4_210_000,
 })
 
+// Portfolio B on the Compare tab: far worse than A on every measure.
+const worse = fallingSeries(-0.9987, 53)
+const comparison = {
+  ...full,
+  annualised_return: -1, annualised_volatility: 4.812, sharpe_ratio: -31.94, sortino_ratio: -28.07,
+  var_cvar: { ...summary.var_cvar, var_pct: -0.6128, cvar_pct: -0.9471 },
+  max_drawdown: -0.9991,
+  cumulative_returns: series(worse),
+  monte_carlo: monteCarlo('base', 59, 1.07, 1284.33, 912_400),
+}
+
 // The response for a request URL, or undefined to let it through.
 // ?fixture=stress&mc=none drops the Monte Carlo block, and &heavy=none
 // everything the full analysis adds (frontier, Monte Carlo, backtest), as
@@ -191,7 +202,8 @@ function fullResponse() {
 
 export function stressResponse(url) {
   if (url.includes('/api/analyse-summary')) return summary
-  if (url.includes('/api/analyse')) return fullResponse()
+  if (url.includes('/api/analyse-full')) return fullResponse()
+  if (url.includes('/api/analyse')) return comparison
   if (url.includes('/api/fundamentals')) return fundamentals
   if (url.includes('/api/stress-test')) return stressTest
   const detail = url.match(/\/stock-detail\/([^/?]+)/)
