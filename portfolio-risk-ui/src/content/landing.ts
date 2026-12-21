@@ -31,7 +31,7 @@ export interface Metric {
   label: string;
   value: string;
   tone?: Tone;
-  /** Small trailing unit rendered dimmer, e.g. the "/100" in "86/100". */
+  /** Small trailing unit rendered dimmer, e.g. a "/100" after a score. */
   suffix?: string;
   note?: string;
 }
@@ -231,7 +231,7 @@ export const landingPage: LandingPage = {
         { label: 'CVaR 95%', value: '−$245', tone: 'negative' },
         { label: 'Sharpe', value: '1.48', tone: 'positive' },
         { label: 'Max drawdown', value: '−17.6%', tone: 'warning' },
-        { label: 'Diversification', value: '86', suffix: '/100', tone: 'positive' },
+        { label: 'Correlation', value: '0.14', tone: 'positive' },
       ],
     },
 

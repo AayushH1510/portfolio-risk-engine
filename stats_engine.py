@@ -103,7 +103,7 @@ METRIC_TOOLTIPS = {
     "diversification_score": (
         "How much your holdings have moved together over the chosen window, "
         "from the average pairwise correlation between them. "
-        "100 = uncorrelated. 0 = all move in lockstep. "
+        "The score (100 = uncorrelated, 0 = lockstep) is not shown in the app. "
         "Does not account for sector or factor exposure."
     ),
 }
@@ -350,11 +350,14 @@ def compute_diversification_score(corr_matrix: pd.DataFrame) -> dict:
 
     LABELS (describe correlation only, not overall diversification: low
     correlation says nothing about shared sector or factor exposure, e.g.
-    three large-cap tech stocks can score ≥ 70 over a window where they
+    three large-cap tech stocks can read "Low" over a window where they
     happened to diverge):
-      ≥ 70  — Low correlation
-      40–69 — Moderate correlation
-      < 40  — High correlation
+      below 0.30    — Low correlation
+      0.30 to 0.60  — Moderate correlation
+      above 0.60    — High correlation
+    Judged on the average rounded to the two decimals the app shows, by the
+    same rule as portfolio-risk-ui/src/lib/correlation.js. The app shows the
+    average, not the score.
     """
     n = len(corr_matrix)
 
@@ -371,9 +374,10 @@ def compute_diversification_score(corr_matrix: pd.DataFrame) -> dict:
     avg_corr  = float(off_diag.mean())
     score     = int(round(max(0, min(100, (1 - avg_corr) * 100))))
 
-    if score >= 70:
+    shown = round(avg_corr, 2)
+    if shown < 0.30:
         label = "Low correlation"
-    elif score >= 40:
+    elif shown <= 0.60:
         label = "Moderate correlation"
     else:
         label = "High correlation"

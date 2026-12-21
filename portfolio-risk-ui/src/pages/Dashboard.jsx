@@ -21,8 +21,9 @@ import {
   AREAS, CHART_MARGIN, CURSOR, GRID, SERIES, X_AXIS, Y_AXIS, ZERO_LINE, dateTickFor, drawIn, holdingSeries, pctAxis,
 } from '../lib/chartTheme'
 import {
-  EMPTY, fmtDate, fmtInt, fmtMoney, fmtMoneyFull, fmtPct, fmtRatio, fmtScore, isNum, splitUnit,
+  EMPTY, fmtDate, fmtInt, fmtMoney, fmtMoneyFull, fmtPct, fmtRatio, isNum, splitUnit,
 } from '../lib/format'
+import { averageCorrelation, correlationLevel } from '../lib/correlation'
 
 const PERIOD_PHRASES = {
   '1M': 'over the last month', '3M': 'over the last 3 months', '6M': 'over the last 6 months',
@@ -116,7 +117,7 @@ function MetricRow({ items, offset, small }) {
         <div key={m.key} className="metric-cell rise" style={{ '--i': offset + i }} data-tour={m.tour}>
           <MetricCard
             label={term(m.key, m.label)}
-            value={<CountUp value={m.value} format={m.format} dimUnit={m.dimUnit} />}
+            value={<CountUp value={m.value} format={m.format} />}
             title={m.title}
             tone={m.tone}
             sub={m.sub}
@@ -156,8 +157,10 @@ export default function Dashboard({ data, run, onTickerClick, sectorData, sector
 
   const {
     annualised_return: ret, annualised_volatility: vol, sharpe_ratio: sharpe, sortino_ratio: sortino,
-    max_drawdown: dd, var_cvar: vc, beta_alpha: ba, period, diversification_score: div,
+    max_drawdown: dd, var_cvar: vc, beta_alpha: ba, period,
   } = data
+  const correlation = averageCorrelation(data)
+  const level = correlationLevel(correlation)
 
   const hasBenchmark = !!data.benchmark
   const benchmarkLabel = hasBenchmark ? getBenchmarkLabel(data.benchmark) : 'None'
@@ -176,8 +179,8 @@ export default function Dashboard({ data, run, onTickerClick, sectorData, sector
       sub: 'One day in 20 is worse than this' },
     { key: 'cvar_95', label: 'CVaR 95%', value: vc?.cvar_dollar, format: fmtMoney, title: fmtMoneyFull(vc?.cvar_dollar), tone: loss(vc?.cvar_dollar),
       sub: 'Average loss on those days' },
-    { key: 'diversification_score', label: 'Diversification', value: div?.score, format: fmtScore, dimUnit: true, tone: watch(div?.score < 40),
-      sub: div ? `${div.label} · avg corr ${fmtRatio(div.avg_pairwise_corr)} · ${period.n_years}yr window` : 'Needs at least two holdings' },
+    { key: 'average_correlation', label: 'Correlation', value: correlation, format: fmtRatio, tone: watch(level === 'High'),
+      sub: level ?? 'Needs at least two holdings' },
     { key: 'beta', label: 'Beta', value: ba?.beta, format: fmtRatio, tone: watch(ba?.beta > 1.5), sub: ba ? `${benchmarkLabel} = 1.00` : noBeta },
     { key: 'alpha', label: 'Alpha', value: ba?.alpha, format: fmtPct, tone: loss(ba?.alpha), sub: ba ? 'Return per year beyond its market risk' : noBeta },
   ]

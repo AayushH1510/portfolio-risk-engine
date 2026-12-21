@@ -26,26 +26,33 @@ test('the difference matches the rounded figures beside it', () => {
   assert.equal(sharpe.diff.toFixed(2), '-0.21')
 })
 
+test('correlation: lower is better, and a single holding has none', () => {
+  const corr = (avg_pairwise_corr, label) => make({ diversification_score: { score: 50, avg_pairwise_corr, label } })
+  const row = (a, b) => compareRows(a, b).find(r => r.key === 'correlation')
+  assert.deepEqual([row(corr(0.19), corr(0.42)).better, row(corr(0.19), corr(0.42)).diff.toFixed(2)], ['A', '0.23'])
+  assert.deepEqual([row(corr(0, 'Single asset'), corr(0.42)).a, row(corr(0, 'Single asset'), corr(0.42)).better], [null, null])
+})
+
 test('no B yet: A keeps its values, nothing is a difference or a winner', () => {
   const rows = compareRows(make(), null)
-  assert.equal(rows.length, 7)
+  assert.equal(rows.length, 8)
   for (const r of rows) assert.deepEqual([r.b, r.diff, r.better], [null, null, null])
   assert.equal(rows[0].a, 0.2)
 })
 
 test('beta and alpha appear only when both sides have them', () => {
   const beta_alpha = { beta: 1.1, alpha: 0.02 }
-  assert.equal(compareRows(make({ beta_alpha }), make()).length, 7)
+  assert.equal(compareRows(make({ beta_alpha }), make()).length, 8)
   const rows = compareRows(make({ beta_alpha }), make({ beta_alpha: { beta: 0.8, alpha: 0.01 } }))
-  assert.equal(rows.length, 9)
+  assert.equal(rows.length, 10)
   assert.equal(rows.find(r => r.key === 'beta').better, null)
 })
 
 test('beta and alpha: shown for A alone, dropped when the benchmarks differ', () => {
   const on = benchmark => make({ benchmark, beta_alpha: { beta: 1.1, alpha: 0.02 } })
-  assert.equal(compareRows(on('SPY'), null).length, 9)
-  assert.equal(compareRows(on('SPY'), on('SPY')).length, 9)
-  assert.equal(compareRows(on('QQQ'), on('SPY')).length, 7)
+  assert.equal(compareRows(on('SPY'), null).length, 10)
+  assert.equal(compareRows(on('SPY'), on('SPY')).length, 10)
+  assert.equal(compareRows(on('QQQ'), on('SPY')).length, 8)
 })
 
 test('a missing Monte Carlo block on either side never throws', () => {

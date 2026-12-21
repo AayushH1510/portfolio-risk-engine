@@ -27,6 +27,7 @@
 import { getBenchmarkLabel, getBenchmarkPhrase } from './benchmarks'
 import { winner } from './compareMetrics'
 import { mergeGrowth, sameBenchmark } from './compare'
+import { averageCorrelation, correlationLevel } from './correlation'
 import { fmtDate, fmtInt, isNum } from './format'
 import { fmt, fmt0, fmtCap, fmtD, fmtN, fmtSign, fmtX, docTokenCSS, FONT_LINKS, MARK_PATHS, openReportPopup } from './pdfReportShared'
 import {
@@ -151,7 +152,9 @@ function buildCoverSection({ data, tickers, weights, portfolioValue, date }) {
 function buildDashboardSection({ data, sectorData }) {
   const { annualised_return: ret, annualised_volatility: vol, sharpe_ratio: sharpe,
           sortino_ratio: sortino, max_drawdown: dd, var_cvar: vc, beta_alpha: ba,
-          diversification_score: divScore, cumulative_returns: cum } = data
+          cumulative_returns: cum } = data
+  const correlation = averageCorrelation(data)
+  const level = correlationLevel(correlation)
 
   const metrics = [
     { label: 'Annual Return', val: fmt(ret), good: ret > 0 },
@@ -169,12 +172,12 @@ function buildDashboardSection({ data, sectorData }) {
 
   const growthChart = buildAreaSparkline(cum.values, { gradientId: 'fg1' })
 
-  const divBlock = divScore ? `
+  const corrBlock = level ? `
     <div class="fr-card">
-      <div class="fr-metric-card-label">Diversification score</div>
+      <div class="fr-metric-card-label">Correlation</div>
       <div style="display:flex;align-items:baseline;gap:10px;margin-top:6px">
-        <div style="font-size:26px;font-weight:700;font-family:var(--doc-font-mono);color:${divScore.score >= 70 ? 'var(--color-accent-mint)' : divScore.score >= 40 ? 'var(--color-signal-warning)' : 'var(--color-signal-negative)'}">${divScore.score}/100</div>
-        <div style="font-size:11px;color:var(--doc-ink-secondary);line-height:1.5">${divScore.label}<br/>avg pairwise corr ${fmtN(divScore.avg_pairwise_corr)}</div>
+        <div style="font-size:26px;font-weight:700;font-family:var(--doc-font-mono);color:${level === 'Low' ? 'var(--color-accent-mint)' : level === 'Moderate' ? 'var(--color-signal-warning)' : 'var(--color-signal-negative)'}">${fmtN(correlation)}</div>
+        <div style="font-size:11px;color:var(--doc-ink-secondary);line-height:1.5">${level}<br/>average of each pair of holdings</div>
       </div>
     </div>` : ''
 
@@ -184,7 +187,7 @@ function buildDashboardSection({ data, sectorData }) {
       ${allocRows(sectorData.map(r => ({ label: r.sector, w: r.weight })), () => 'var(--doc-ink-secondary)')}
     </div>` : ''
 
-  const extras = [divBlock, sectorBlock].filter(Boolean)
+  const extras = [corrBlock, sectorBlock].filter(Boolean)
   const extrasHTML = extras.length === 2 ? `<div class="fr-grid2">${extras.join('')}</div>` : extras.join('')
 
   return `
@@ -515,6 +518,7 @@ function buildCompareSection({ data, tickers, comparison }) {
     { key: 'drawdown', label: 'Drawdown', aV: data.max_drawdown, bV: dataB.max_drawdown, fmtFn: fmt },
     { key: 'var95', label: 'VaR 95%', aV: data.var_cvar.var_pct, bV: dataB.var_cvar.var_pct, fmtFn: fmt },
     { key: 'cvar95', label: 'CVaR 95%', aV: data.var_cvar.cvar_pct, bV: dataB.var_cvar.cvar_pct, fmtFn: fmt },
+    { key: 'correlation', label: 'Correlation', aV: averageCorrelation(data), bV: averageCorrelation(dataB), fmtFn: fmtN },
     ...(sameBenchmark(data, dataB) ? [
       { key: 'beta', label: 'Beta', aV: data.beta_alpha.beta, bV: dataB.beta_alpha.beta, fmtFn: fmtN },
       { key: 'alpha', label: 'Alpha', aV: data.beta_alpha.alpha, bV: dataB.beta_alpha.alpha, fmtFn: fmt },

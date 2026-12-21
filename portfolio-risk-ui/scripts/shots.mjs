@@ -519,7 +519,7 @@ async function capture(page, outDir, slug, viewportLabel, results, extra = {}) {
 // on its own scrollWidth vs clientWidth. Deliberately NOT measureOverflow()'s
 // "uncontained" bucket: that bucket also catches elements clipped by a
 // plain overflow:hidden ancestor — safe, invisible, unreachable content
-// (the same kind of false positive the "Diversification" MetricCard label
+// (the same kind of false positive a long MetricCard label
 // ellipsis already produces there) — which is exactly what the
 // overflow:hidden containment fix (Dashboard.jsx, Comparison.jsx) now
 // produces on purpose: a tooltip clipped mid-text at a card's edge, still
