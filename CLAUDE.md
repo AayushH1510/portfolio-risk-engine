@@ -80,6 +80,7 @@ Portfolio Risk Analysis Engine/
         │   ├── histogramCanvas.js  # Shared binning and drawing for both histograms
         │   ├── monteCarlo.js       # Fan bands, final values and the Monte Carlo insight text
         │   ├── frontier.js         # Efficient boundary, Sharpe ramp, weight rows, frontier insight text
+        │   ├── valuation.js        # Valuation ranking and insight text
         │   ├── compare.js          # Compare rows, shared-date growth, medians and insight text
         │   ├── backtest.js         # Backtest series, years in a period, ranking and insight text
         │   ├── exportPdfReport.js, exportFullReportPdf.js, pdfReportShared.js, reportCharts.js
@@ -214,7 +215,7 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
 ## What's been built ✅
 
 - All 8 tabs working: Dashboard, Risk Analysis, Monte Carlo, Efficient Frontier, Valuation, Compare, Backtest, Learn
-- Design system v2: tokens, shell, shared components, the Dashboard, Risk Analysis, Monte Carlo, Efficient Frontier and Backtest. The other
+- Design system v2: tokens, shell, shared components, the Dashboard, Risk Analysis, Monte Carlo, Efficient Frontier, Valuation, Compare and Backtest. The other
   tabs use the v2 colours, formatter and chart theme but keep their v1 layouts.
 - Sector exposure chart, stress test, backtest, Treynor and Information ratios, CSV export
 - Stock detail drawer (quote, last 30 trading days from the analysis data, fundamentals)
@@ -239,7 +240,7 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
 
 ## What's next
 
-- Rebuild the remaining tabs to DESIGN.md, then delete the alias block in `index.css`
+- Rebuild the Learn tab to DESIGN.md, then delete the alias block in `index.css`
 - Watchlists (Supabase table)
 - Volatility regime detection
 
