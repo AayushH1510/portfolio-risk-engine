@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Segmented from '../components/Segmented'
 import { learnContent } from '../content/learnContent'
+import { splitFigures } from '../lib/figures'
 
 const TIERS = [
   { key: 'baby',       label: 'Beginner Investor' },
@@ -63,89 +64,50 @@ const SECTIONS = [
   },
 ]
 
+// Prose with its figures and formulas in the number font.
+function Prose({ text }) {
+  return splitFigures(text).map((p, i) => (p.type === 'text'
+    ? p.text
+    : <span key={i} className={p.type === 'formula' ? 'prose-formula' : 'num prose-figure'}>{p.text}</span>))
+}
+
 export default function Learn() {
   const [tier, setTier] = useState('individual')
 
   return (
-    <div className="tab-scroll-root" style={{ height: '100%', overflowY: 'auto', paddingRight: 8 }}>
-
-      <div style={{
-        marginBottom: 16,
-        padding: '12px 16px',
-        background: 'var(--surface-2)', borderRadius: 12,
-        border: '1px solid var(--line-2)',
-        fontSize: 12,
-        color: 'var(--text-secondary)',
-        lineHeight: 1.6,
-      }}>
-        Every concept used in this tool, explained at three levels. Pick the one that matches how
-        deep you want to go, you can switch anytime.
+    <div className="learn">
+      {/* Outside the scrolling part, so the level can be changed from anywhere. */}
+      <div className="learn-levels">
+        <Segmented label="Level" options={TIERS.map(t => ({ value: t.key, label: t.label }))} value={tier} onChange={setTier} />
       </div>
 
-      <div style={{
-        marginBottom: 24, position: 'sticky', top: 0, zIndex: 5,
-        background: 'var(--surface-canvas)', paddingBottom: 10, paddingTop: 2,
-      }}>
-        <Segmented compact label="Level" options={TIERS.map(t => ({ value: t.key, label: t.label }))} value={tier} onChange={setTier} />
-      </div>
+      <div className="learn-scroll tab-scroll-root">
+        <p className="learn-intro">
+          Every concept used in this tool, explained at three levels. Pick the one that matches how
+          deep you want to go, you can switch anytime.
+        </p>
 
-      {SECTIONS.map(section => (
-        <div key={section.category} style={{ marginBottom: 28 }}>
-
-          <div style={{
-            fontSize: 10,
-            fontWeight: 700,
-            letterSpacing: '0.1em',
-            textTransform: 'uppercase',
-            color: 'var(--text-2)',
-            marginBottom: 12,
-            paddingBottom: 8,
-            borderBottom: 'var(--border-default)',
-          }}>
-            {section.category}
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {SECTIONS.map((section, i) => (
+          <section key={section.category} className="card learn-section rise" style={{ '--i': i }} aria-label={section.category}>
+            <h2 className="heading">{section.category}</h2>
             {section.items.map(item => {
               const content = learnContent[item.key]
               if (!content) return null
               return (
-                <div key={item.key} className="card" style={{ padding: '14px 16px' }}>
-                  <div style={{
-                    fontSize: 13,
-                    fontWeight: 700,
-                    color: 'var(--text-primary)',
-                    marginBottom: 6,
-                  }}>
-                    {item.label}
-                  </div>
-
-                  <div style={{
-                    fontSize: 12,
-                    color: 'var(--text-secondary)',
-                    lineHeight: 1.65,
-                  }}>
-                    {content[tier]}
-                  </div>
-                </div>
+                <article key={item.key} className="learn-item">
+                  <h3><Prose text={item.label} /></h3>
+                  <p><Prose text={content[tier]} /></p>
+                </article>
               )
             })}
-          </div>
+          </section>
+        ))}
 
-        </div>
-      ))}
-
-      <div style={{
-        fontSize: 10,
-        color: 'var(--text-muted)',
-        textAlign: 'center',
-        padding: '16px 0 8px',
-        borderTop: 'var(--border-default)',
-      }}>
-        This tool is for educational purposes only and does not constitute financial advice.
-        Past performance does not guarantee future results.
+        <p className="learn-note">
+          This tool is for educational purposes only and does not constitute financial advice.
+          Past performance does not guarantee future results.
+        </p>
       </div>
-
     </div>
   )
 }
