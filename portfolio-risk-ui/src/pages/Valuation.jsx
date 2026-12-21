@@ -19,7 +19,7 @@ const COLUMNS = [
   { key: 'ev_ebitda',    label: 'EV/EBITDA',    text: s => fmtMultiple(s.ev_ebitda) },
   { key: 'gross_margin', label: 'Gross margin', text: s => fmtPct(s.gross_margin) },
   { key: 'rev_growth',   label: 'Growth',       text: s => fmtPct(s.rev_growth, { signed: true }) },
-  { key: 'market_cap',   label: 'Market cap',   text: s => fmtMoneyCompact(s.market_cap), title: s => fmtMoneyFull(s.market_cap) },
+  { key: 'market_cap',   label: 'Market cap',   text: s => fmtMoneyCompact(s.market_cap, { currency: s.currency }), title: s => fmtMoneyFull(s.market_cap, { currency: s.currency }) },
   { key: 'vg_score',     label: 'Score',        text: s => fmtRatio(s.vg_score) },
 ]
 
@@ -34,7 +34,7 @@ const METRICS = [
   { key: 'current_ratio', label: 'Current ratio',  note: 'Short-term liquidity',           text: s => fmtMultiple(s.current_ratio, { digits: 2 }) },
   { key: 'roe',           label: 'Return on equity', note: 'Profit on shareholder capital', text: s => fmtPct(s.roe) },
   { key: 'beta',          label: 'Beta',           note: 'Market sensitivity', explain: 'stock_beta', text: s => fmtRatio(s.beta) },
-  { key: 'market_cap',    label: 'Market cap',     note: 'Total company value',            text: s => fmtMoneyCompact(s.market_cap), title: s => fmtMoneyFull(s.market_cap) },
+  { key: 'market_cap',    label: 'Market cap',     note: 'Total company value',            text: s => fmtMoneyCompact(s.market_cap, { currency: s.currency }), title: s => fmtMoneyFull(s.market_cap, { currency: s.currency }) },
 ]
 
 const lossStyle = v => (isNum(v) && v < 0 ? { color: 'var(--loss)' } : undefined)

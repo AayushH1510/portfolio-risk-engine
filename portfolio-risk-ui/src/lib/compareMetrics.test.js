@@ -30,6 +30,12 @@ test('return: higher raw value wins, negative values (a smaller loss beats a big
   assert.equal(winner(-0.10, -0.02, 'return'), 'B')
 })
 
+test('correlation: lower wins, and negative beats zero', () => {
+  assert.equal(winner(0.19, 0.42, 'correlation'), 'A')
+  assert.equal(winner(0.1, -0.2, 'correlation'), 'B')
+  assert.equal(winner(null, 0.2, 'correlation'), null)
+})
+
 test('return: tie', () => {
   assert.equal(winner(0.10, 0.10, 'return'), null)
 })

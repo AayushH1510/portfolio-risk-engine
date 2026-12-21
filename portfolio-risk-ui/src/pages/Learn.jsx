@@ -46,7 +46,7 @@ const SECTIONS = [
   {
     category: 'Diversification',
     items: [
-      { key: 'diversification_score', label: 'Diversification Score' },
+      { key: 'average_correlation',   label: 'Correlation' },
       { key: 'correlation_matrix',    label: 'Correlation Matrix' },
       { key: 'sector_exposure',       label: 'Sector Exposure' },
     ],

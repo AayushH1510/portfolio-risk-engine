@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from api import _serialize_monte_carlo
-from stats_engine import compute_monte_carlo
+from stats_engine import compute_diversification_score, compute_monte_carlo
 
 
 def synthetic_returns(n_days=250, n_assets=3, seed=7, mean=0.0005, vol=0.012):
@@ -24,6 +24,21 @@ def synthetic_returns(n_days=250, n_assets=3, seed=7, mean=0.0005, vol=0.012):
     )
     weights = [1 / n_assets] * n_assets
     return assets.dot(weights), assets, weights
+
+
+class CorrelationLabelTests(unittest.TestCase):
+    def label(self, corr):
+        m = pd.DataFrame([[1, corr], [corr, 1]], columns=["A", "B"])
+        return compute_diversification_score(m)
+
+    def test_limits_follow_the_two_decimals_shown(self):
+        for corr, label in [(-0.4, "Low"), (0.29, "Low"), (0.30, "Moderate"), (0.604, "Moderate"), (0.61, "High")]:
+            self.assertEqual(self.label(corr)["label"], f"{label} correlation", corr)
+
+    def test_average_and_score_are_both_returned(self):
+        d = self.label(0.19)
+        self.assertEqual((d["avg_pairwise_corr"], d["score"]), (0.19, 81))
+        self.assertEqual(self.label(-0.2)["avg_pairwise_corr"], -0.2)
 
 
 class MonteCarloBandTests(unittest.TestCase):

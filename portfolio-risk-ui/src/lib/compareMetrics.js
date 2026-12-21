@@ -23,6 +23,7 @@ export const METRIC_DIRECTIONS = {
   drawdown:   { label: 'Drawdown',   score: v => v },   // negative; less negative (smaller loss) = higher raw value = better
   var95:      { label: 'VaR 95%',    score: v => v },   // negative; smaller loss = higher raw value = better
   cvar95:     { label: 'CVaR 95%',   score: v => v },   // negative; smaller loss = higher raw value = better
+  correlation: { label: 'Correlation', score: v => -v }, // lower raw value = better, and negative beats zero
   // Beta has no "better" direction — a lower beta is more defensive
   // (tracks the market less), not objectively superior; a higher beta is a
   // deliberate, equally valid choice for someone seeking more upside

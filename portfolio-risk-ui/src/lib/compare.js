@@ -2,6 +2,7 @@
 // be the summary response only; portfolio B is a full one, or null before the
 // first comparison. Everything here accepts either being incomplete.
 import { winner } from './compareMetrics.js'
+import { averageCorrelation } from './correlation.js'
 import { fmtPct, fmtRatio, isNum } from './format.js'
 
 // explain is the key in content/metricExplanations.js.
@@ -13,6 +14,7 @@ const METRICS = [
   { key: 'drawdown',   explain: 'max_drawdown',  label: 'Max drawdown',  get: d => d?.max_drawdown },
   { key: 'var95',      explain: 'var_95',        label: 'VaR 95%',       get: d => d?.var_cvar?.var_pct },
   { key: 'cvar95',     explain: 'cvar_95',       label: 'CVaR 95%',      get: d => d?.var_cvar?.cvar_pct },
+  { key: 'correlation', explain: 'average_correlation', label: 'Correlation',  get: averageCorrelation, ratio: true },
   { key: 'beta',       explain: 'beta',          label: 'Beta',          get: d => d?.beta_alpha?.beta, ratio: true, optional: true },
   { key: 'alpha',      explain: 'alpha',         label: 'Alpha',         get: d => d?.beta_alpha?.alpha, optional: true },
 ]

@@ -58,15 +58,25 @@ function compactText(abs) {
   }
 }
 
-// Every digit: "−$1,284,330". For tooltips, titles and tables with room.
-export function fmtMoneyFull(v, { digits = 0, signed = false } = {}) {
-  if (!isNum(v)) return EMPTY
-  return withSign(v, group(Math.abs(v), digits), signed, '$')
+// "USD" → "$", "TWD" → "NT$", "DKK" → "DKK ". A currency that is null or not a
+// code gives no symbol: better a bare number than the wrong currency.
+function currencyPrefix(currency) {
+  if (currency === 'USD') return '$'
+  if (!/^[A-Z]{3}$/.test(currency ?? '')) return ''
+  const symbol = new Intl.NumberFormat('en-US', { style: 'currency', currency })
+    .formatToParts(0).find(p => p.type === 'currency').value
+  return symbol === currency ? `${currency}\u00a0` : symbol
 }
 
-export function fmtMoneyCompact(v, { signed = false } = {}) {
+// Every digit: "−$1,284,330". For tooltips, titles and tables with room.
+export function fmtMoneyFull(v, { digits = 0, signed = false, currency = 'USD' } = {}) {
   if (!isNum(v)) return EMPTY
-  return withSign(v, compactText(Math.abs(v)), signed, '$')
+  return withSign(v, group(Math.abs(v), digits), signed, currencyPrefix(currency))
+}
+
+export function fmtMoneyCompact(v, { signed = false, currency = 'USD' } = {}) {
+  if (!isNum(v)) return EMPTY
+  return withSign(v, compactText(Math.abs(v)), signed, currencyPrefix(currency))
 }
 
 // The default for dollars: written out up to 7 characters including the sign,
@@ -77,7 +87,7 @@ export function fmtMoney(v, { signed = false } = {}) {
 }
 
 // Share prices keep their cents: "$480.12".
-export const fmtPrice = v => fmtMoneyFull(v, { digits: 2 })
+export const fmtPrice = (v, { currency } = {}) => fmtMoneyFull(v, { digits: 2, currency })
 
 // Large counts without a currency, such as share volume: "52.3M".
 export const fmtCount = v => (isNum(v) ? withSign(v, compactText(Math.abs(v)), false) : EMPTY)

@@ -1,5 +1,6 @@
 import { getBenchmarkLabel } from '../lib/benchmarks'
-import { fmtPct, fmtRatio, fmtScore, toPlain } from '../lib/format'
+import { averageCorrelation } from '../lib/correlation'
+import { fmtPct, fmtRatio, toPlain } from '../lib/format'
 import { DownloadIcon } from './Icons'
 
 const fmt  = v => toPlain(fmtPct(v))
@@ -22,7 +23,6 @@ function buildCSV(data) {
   const vc   = data.var_cvar
   const vc99 = data.var_cvar_99
   const ba   = data.beta_alpha
-  const ds   = data.diversification_score
 
   lines.push(csvRow(['Metric', 'Value']))
   lines.push(csvRow(['Annual Return',        fmt(data.annualised_return)]))
@@ -38,7 +38,7 @@ function buildCSV(data) {
   lines.push(csvRow(['CVaR 99%',             fmt(vc99?.cvar_pct)]))
   lines.push(csvRow(['Beta',                 fmtN(ba?.beta)]))
   lines.push(csvRow(['Alpha',                fmt(ba?.alpha)]))
-  lines.push(csvRow(['Diversification Score', toPlain(fmtScore(ds?.score))]))
+  lines.push(csvRow(['Correlation',          fmtN(averageCorrelation(data))]))
 
   // ── Section 2: Daily Returns ───────────────────────────────────────────
   lines.push('')

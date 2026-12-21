@@ -109,6 +109,8 @@ All colours are authored in OKLCH. Hex in comments is the nearest sRGB value, fo
 
 Fonts are self-hosted (fontsource or files in `public/fonts`), latin subset, `font-display: swap`. Weights: Newsreader 200/300 (+ italic 200), IBM Plex Sans 300/400/500, IBM Plex Mono 400/500, Azeret Mono 200/300/400/500. `--font-num` always with `font-feature-settings: "tnum", "zero"`.
 
+**Where to change them.** The app's tokens are in `portfolio-risk-ui/src/index.css`; the landing pages and the PDF reports' light print palette come from `portfolio-risk-ui/design/tokens.json`. Fixed on purpose: the four Google logo colours in the sign-in dialog.
+
 ### Type roles
 
 | Role | Font | Size | Weight | Tracking | Notes |
@@ -118,13 +120,13 @@ Fonts are self-hosted (fontsource or files in `public/fonts`), latin subset, `fo
 | body-sm | body | 12–13px | 300–400 | 0 | |
 | body | body | 14–17px | 300 | 0 | |
 | heading | display | 24px | 300 | −0.02em | card titles ("Portfolio growth") |
-| verdict | display | 28px | 300 | −0.02em | "Elevated", "Low correlation" |
+| verdict | display | 28px | 300 | −0.02em | "Elevated", "Moderate" |
 | num-sm | num | 11–13px | 400–500 | 0 | inputs, pills, table cells |
 | num-md | num | fluid, 15–20px | 400 | −0.04em | secondary metric values |
 | num-lg | num | fluid, 22–32px | 300 | −0.06em | primary metric values |
 | num-hero | num | fluid, max 92px | 200 | −0.07em | the hero figure |
 
-Numbers use a true minus sign (−, U+2212), carry their sign and unit, and the unit may be dimmer (`81/100` with `/100` in `--text-3`; the hero `%` at 60% opacity).
+Numbers use a true minus sign (−, U+2212), carry their sign and unit, and the unit may be dimmer (the hero `%` at 60% opacity).
 
 ---
 
@@ -143,6 +145,7 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
   ```
   `cqi` measures the card's content box, which is about 173px in a five-card row at 1440px, so these reach 32px and 20px there. The longest formatted values are 7 characters and fill at most three quarters of the card.
 - Dollar values over 7 characters use compact notation (`−$1.28M`), with the full value in the tooltip. Two places write them in full: the sidebar's dollar split, whose rows must visibly add up, and the PDF reports. One shared formatter in `src/lib/format.js` handles sign, minus glyph, compact notation and `—` for null. No component formats numbers on its own.
+- Company figures keep the currency they come in, with its symbol or code (`NT$54.2T`, `DKK 1.24T`), and are never converted, compared or scored across currencies. An unknown currency gets no symbol.
 
 **Text wraps deliberately or not at all.**
 - Labels: one line, `overflow: hidden; text-overflow: ellipsis`, full text in `title`. Exception: stress-test scenario names are words the reader needs whole, so they wrap.
@@ -253,7 +256,7 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 - Histograms share `src/lib/histogramCanvas.js`. `binValues` aligns the bins so the cutoff (VaR, or the starting value) is a bar edge: each bar is wholly on one side of it and takes one colour. `drawHistogram` draws gridlines, bars, an optional overlay, the zero-style reference line, marker lines and labels, and the axis. New canvas histograms use it rather than drawing their own.
 - Monte Carlo fan: flat bone bands, 5th to 95th at `rgb(246 241 234 / 0.05)` and 25th to 75th at `/ 0.11`; median a 1.5px bone line; the 95th percentile (good year) bone dashed `5 4`; the 5th (bad year) `--loss` dashed `5 4`; the starting value as the zero-style dashed line. The bands are per-day percentiles over all simulations (`percentile_bands` from the API), so each ends on the matching metric card's value. The x axis reads Now, 3 mo … 12 mo; dollars are compact.
 - Final-value histogram: the 1st to 99th percentile of final values, with anything beyond collected in the end bars (their tooltip says "or more" / "up to"). Bars ending below the start `--loss`; Start (`--text-3`, dashed) and Median (bone, solid) are labelled markers.
-- Correlation on the Dashboard: the Diversification card shows the 0 to 100 score, and its sub-line gives the verdict as correlation ("Low correlation", "Moderate correlation", "High correlation"), the average pairwise correlation and the length of the window. Below 40 the score is `--caution`. Never call the result "well diversified": it ignores sector and factor exposure.
+- Correlation (Dashboard card, Compare, both PDFs, CSV): the average correlation between each pair of holdings, from −1 to 1, two decimals in `--font-num`. The sub-line is one word: "Low" below 0.30, "Moderate" from 0.30 to 0.60, "High" above 0.60, judged on the two decimals shown (`src/lib/correlation.js`). High is `--caution`. In Compare, lower is better. A single holding has no pair and gets `—`. The API also sends a 0 to 100 score; it is shown nowhere. Never call a result "well diversified": the figure ignores sector and factor exposure.
 - Correlation matrix: cells interpolate in oklch from `--surface-3` at 0 to `oklch(0.62 0.11 55)` at +1 (moving together reads warmer), and toward `oklch(0.74 0.09 245)` (the `--series-2` hue) at −1 (`src/lib/corrColor.js`). Text switches between `--text-1` and `--bg`, whichever is stronger. Where neither reaches 4.5:1, the cell's lightness is nudged out of that band. A test covers every value from −1 to 1 in steps of 0.01. The scale bar above the matrix uses the same ramp.
 - Sector exposure: horizontal bars in bone, largest first, opacity `0.4 + 0.6 × weight / largest` (unclassified 0.3). A holding with no sector data shows `— No sector data` in place of a bar; no data at all is the empty state.
 - Stress tests: one metric card per scenario (name as label, portfolio loss in `--loss`, dollar loss as the sub-line), then a details table (window, worst day, recovery) in a horizontal scroll.

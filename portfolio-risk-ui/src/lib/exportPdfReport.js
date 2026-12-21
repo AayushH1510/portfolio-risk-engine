@@ -10,6 +10,7 @@
 // results are on screen, so by the time someone actually taps Export the
 // import below has usually already resolved from cache.
 import { getBenchmarkLabel } from './benchmarks'
+import { averageCorrelation, correlationLevel } from './correlation'
 // fmt/fmtN/fmtD, tokensToCSSVars, docTokenCSS, FONT_LINKS, MARK_PATHS and
 // openReportPopup all moved to lib/pdfReportShared.js once a second report
 // (lib/exportFullReportPdf.js) needed the identical token-walking and
@@ -28,6 +29,7 @@ export function runExportPDF({ data, tickers, weights }) {
     const mc   = d.monte_carlo
     const vc   = d.var_cvar
     const ba   = d.beta_alpha
+    const correlation = averageCorrelation(d)
     const corr = d.correlation_matrix
     const date = new Date().toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' })
     const benchmarkLabel = getBenchmarkLabel(d.benchmark)
@@ -95,6 +97,7 @@ export function runExportPDF({ data, tickers, weights }) {
       { label:'VaR 95%',      a: fmt(vc.var_pct),    b:`${fmtD(vc.var_dollar)}/day` },
       { label:'CVaR 95%',     a: fmt(vc.cvar_pct),   b:`${fmtD(vc.cvar_dollar)} avg` },
       { label:'Max Drawdown', a: fmt(d.max_drawdown), b:'peak to trough' },
+      ...(correlation == null ? [] : [{ label:'Correlation', a: fmtN(correlation), b: correlationLevel(correlation), loss: false }]),
       ...(ba ? [
         { label:'Beta',  a: fmtN(ba.beta),  b:`vs ${benchmarkLabel}`, loss: false },
         { label:'Alpha', a: fmt(ba.alpha),  b:"Jensen's", loss: ba.alpha < 0 },

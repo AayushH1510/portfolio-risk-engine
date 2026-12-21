@@ -67,3 +67,13 @@ test('dates', () => {
   assert.equal(fmtDate('nope'), '')
   assert.equal(fmtDate(null), '')
 })
+
+test('money in other currencies carries its symbol or code', () => {
+  assert.equal(fmtMoneyCompact(54198639257812, { currency: 'TWD' }), 'NT$54.2T')
+  assert.equal(fmtMoneyCompact(1.238e12, { currency: 'DKK' }), 'DKK\u00a01.24T')
+  assert.equal(fmtPrice(-98.25, { currency: 'EUR' }), '\u2212\u20ac98.25')
+  assert.equal(fmtMoneyFull(1000, { currency: 'USD' }), '$1,000')
+  // Unknown currency: no symbol, never a dollar sign.
+  assert.equal(fmtMoneyCompact(2e9, { currency: null }), '2B')
+  assert.equal(fmtMoneyCompact(2e9, { currency: 'pence' }), '2B')
+})

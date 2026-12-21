@@ -158,7 +158,7 @@ const fundamentals = {
         { category: 'accounting', severity: 'high', title: 'Liquidity concern', detail: 'Current ratio is 0.02. Short-term liabilities exceed short-term assets.' },
         { category: 'competitive', severity: 'high', title: 'Revenue declining', detail: 'Revenue shrank 87.4% YoY. Declining top line is a serious competitive concern.' },
       ], positives: [] },
-    { ticker: 'MSFT', name: 'Microsoft Corporation', sector: 'Technology', industry: 'Technology', is_fund: false, error: null, ps_ratio: 12.1, ev_ebitda: 22.4, gross_margin: 0.69, rev_growth: 0.15, profit_margin: 0.36, debt_equity: 33.1, current_ratio: 1.35, roe: 0.33, beta: 0.91, market_cap: 3_100_000_000_000, vg_score: 0.81,
+    { ticker: 'MSFT', name: 'Microsoft Corporation', sector: 'Technology', industry: 'Technology', is_fund: false, error: null, currency: 'TWD', ps_ratio: 12.1, ev_ebitda: 22.4, gross_margin: 0.69, rev_growth: 0.15, profit_margin: 0.36, debt_equity: 33.1, current_ratio: 1.35, roe: 0.33, beta: 0.91, market_cap: 54_198_639_257_812, vg_score: 0.81,
       flags: [], positives: ['Healthy gross margin', 'Low debt'] },
     { ...FAILED, ticker: 'TSLA', error: 'Ticker not found.', transient: false },
   ],
@@ -178,7 +178,7 @@ const stressTest = {
 const stockDetail = ticker => ({
   ticker, company_name: 'Berkshire Hathaway Inc. Class B', sector: 'Diversified Financial Services & Insurance',
   price: 1284.33, change: -187.42, change_pct: -0.1274, market_cap: 1_050_000_000_000,
-  pe_ratio: -104.08, eps: -12.34, week_52_high: 12840.5, week_52_low: 0.42, beta: -3.41, dividend_yield: null, avg_volume: 4_210_000,
+  pe_ratio: -104.08, eps: -12.34, currency: 'TWD', eps_currency: 'CNY', listing: '2330.TW', week_52_high: 12840.5, week_52_low: 0.42, beta: -3.41, dividend_yield: null, avg_volume: 4_210_000,
 })
 
 // Portfolio B on the Compare tab: far worse than A on every measure.
