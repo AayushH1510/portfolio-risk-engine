@@ -6,6 +6,7 @@ import InsightBox from '../components/InsightBox'
 import MetricTooltip from '../components/MetricTooltip'
 import ScrollX from '../components/ScrollX'
 import { ChartEmpty, SquareMarker } from '../components/ChartParts'
+import { SeriesLegend, SeriesTooltip, useSeriesToggle } from '../components/SeriesLegend'
 import { NoteSwap, heavyPending } from '../components/HeavyTierPending'
 import { CollapseIcon, ExpandIcon } from '../components/Icons'
 import useOverlay from '../hooks/useOverlay'
@@ -23,55 +24,14 @@ const seriesFor = (key, meta) => (
       : SERIES.portfolio
 )
 
-// Every strategy on the hovered day, shown or not, in legend order.
-function BacktestTooltip({ active, payload, label, meta, visible }) {
-  const row = payload?.[0]?.payload
-  if (!active || !row) return null
-  return (
-    <div className="popover">
-      <div className="chart-tooltip-title num">{fmtDate(label)}</div>
-      {STRATEGY_KEYS.map(k => (
-        <div key={k} className="chart-tooltip-row" data-hidden={visible[k] ? undefined : ''}>
-          <span className="marker" style={{ color: meta[k].color }} />
-          {meta[k].label}
-          <span className="num">{fmtPct(row[k], { signed: true })}</span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-// The legend doubles as the series switch. One series always stays on.
-function LegendToggles({ meta, visible, onToggle }) {
-  const onCount = STRATEGY_KEYS.filter(k => visible[k]).length
-  return (
-    <div className="legend" role="group" aria-label="Show or hide lines">
-      {STRATEGY_KEYS.map(k => (
-        <button
-          key={k}
-          type="button"
-          className="legend-item legend-toggle"
-          aria-pressed={visible[k]}
-          aria-disabled={visible[k] && onCount === 1 ? true : undefined}
-          onClick={() => onToggle(k)}
-        >
-          <span className="legend-line" data-dash={meta[k].dashed ? '' : undefined} style={{ color: meta[k].color }} />
-          {meta[k].label}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 export default function Backtest({ data, heavyLoading, heavyError, heavyRateLimited, onRetryHeavy }) {
   const bt = data?.backtest
   const hasBacktest = !!bt?.your_portfolio?.cumulative_returns?.values?.length
 
-  const [visible, setVisible] = useState({ your_portfolio: true, equal_weight: true, sp500: true })
-  const toggle = useCallback(k => setVisible(v => {
-    const next = { ...v, [k]: !v[k] }
-    return STRATEGY_KEYS.some(x => next[x]) ? next : v
-  }), [])
+  const benchLabel = getBenchmarkLabel(data?.benchmark)
+  const meta = strategyMeta(benchLabel)
+  const series = STRATEGY_KEYS.map(k => ({ key: k, ...meta[k] }))
+  const { visible, shown, toggle } = useSeriesToggle(series)
 
   // Full screen holds only while there is a backtest to show.
   const [expandRequested, setExpandRequested] = useState(false)
@@ -88,8 +48,6 @@ export default function Backtest({ data, heavyLoading, heavyError, heavyRateLimi
 
   if (!data) return null
 
-  const benchLabel = getBenchmarkLabel(data.benchmark)
-  const meta = strategyMeta(benchLabel)
   const noBenchmark = !bt && !data.benchmark_cumulative
   const pending = noBenchmark
     ? {
@@ -102,7 +60,6 @@ export default function Backtest({ data, heavyLoading, heavyError, heavyRateLimi
   const you = bt?.your_portfolio
   const period = bt?.period ?? data.period
   const years = hasBacktest ? Object.keys(you.annual_returns ?? {}).sort() : yearsInPeriod(data.period)
-  const shownKeys = STRATEGY_KEYS.filter(k => visible[k])
   const insight = hasBacktest ? backtestInsight(bt, benchLabel, getBenchmarkPhrase(data.benchmark)) : { tone: 'neutral', text: pending.text }
 
   const vsBench = isNum(you?.annualised_return) && isNum(bt?.sp500?.annualised_return) ? you.annualised_return - bt.sp500.annualised_return : null
@@ -136,7 +93,7 @@ export default function Backtest({ data, heavyLoading, heavyError, heavyRateLimi
             {expanded ? <CollapseIcon size={12} /> : <ExpandIcon size={12} />}
           </button>
         </div>
-        <LegendToggles meta={meta} visible={visible} onToggle={toggle} />
+        <SeriesLegend series={series} visible={visible} onToggle={toggle} />
       </div>
       <div className="chart-box">
         {!hasBacktest ? pending.body : rows.length < 2 ? <ChartEmpty>Not enough days in this window to draw a chart</ChartEmpty> : (
@@ -145,9 +102,9 @@ export default function Backtest({ data, heavyLoading, heavyError, heavyRateLimi
               <ComposedChart data={rows} margin={CHART_MARGIN}>
                 <CartesianGrid {...GRID} />
                 <XAxis {...X_AXIS} dataKey="date" tickFormatter={dateTickFor(rows)} />
-                <YAxis {...Y_AXIS} {...pctAxis(rows, shownKeys)} />
+                <YAxis {...Y_AXIS} {...pctAxis(rows, shown)} />
                 <ReferenceLine {...ZERO_LINE} />
-                <Tooltip isAnimationActive={false} cursor={CURSOR} content={p => <BacktestTooltip {...p} meta={meta} visible={visible} />} />
+                <Tooltip isAnimationActive={false} cursor={CURSOR} content={p => <SeriesTooltip {...p} series={series} visible={visible} title={fmtDate} />} />
                 {[...STRATEGY_KEYS].reverse().map(k => (
                   <Line key={k} {...seriesFor(k, meta[k])} {...drawIn()} hide={!visible[k]} dataKey={k} name={meta[k].label} activeDot={<SquareMarker />} />
                 ))}

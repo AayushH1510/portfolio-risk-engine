@@ -10,7 +10,7 @@ import FinalValueHistogram from '../components/FinalValueHistogram'
 import { ChartEmpty, ChartTooltip, SquareMarker } from '../components/ChartParts'
 import { CollapseIcon, ExpandIcon } from '../components/Icons'
 import useOverlay from '../hooks/useOverlay'
-import { AREAS, CHART_MARGIN, CURSOR, GRID, SERIES, X_AXIS, Y_AXIS, ZERO_LINE, drawIn, moneyAxis } from '../lib/chartTheme'
+import { AREAS, CHART_MARGIN, CURSOR, GRID, SERIES, X_AXIS, Y_AXIS, ZERO_LINE, drawIn, monthTicks, moneyAxis } from '../lib/chartTheme'
 import { EMPTY, fmtInt, fmtMoney, fmtMoneyFull, fmtPct, isNum } from '../lib/format'
 import { chanceText, mcBands, mcFinals, mcInsight } from '../lib/monteCarlo'
 
@@ -25,13 +25,6 @@ const OUTER_BAND = { ...AREAS.portfolio, fill: 'rgb(246 241 234 / 0.05)' }
 const INNER_BAND = { ...AREAS.portfolio, fill: 'rgb(246 241 234 / 0.11)' }
 const GOOD_LINE = { ...SERIES.portfolio, strokeDasharray: '5 4' }
 const BAD_LINE = { ...SERIES.loss, strokeDasharray: '5 4' }
-
-// "Now", "3 mo", ... "12 mo" for a year of trading days.
-function monthTicks(lastDay) {
-  const ticks = [0, 1, 2, 3, 4].map(q => Math.round((q / 4) * lastDay))
-  const label = d => (d === 0 ? 'Now' : `${Math.round((d / lastDay) * 12)} mo`)
-  return { ticks, tickFormatter: label }
-}
 
 const lossTone = (v, start) => (isNum(v) && isNum(start) && v < start ? 'bad' : 'neutral')
 

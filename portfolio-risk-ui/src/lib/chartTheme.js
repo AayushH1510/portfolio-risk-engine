@@ -48,6 +48,13 @@ export function moneyAxis(rows, keys, count = 4) {
 // Day and month for up to about a year of daily rows, month and year beyond it.
 export const dateTickFor = rows => (rows.length > 280 ? fmtMonth : fmtDay)
 
+// "Now", "3 mo", ... "12 mo" for a year of trading days.
+export function monthTicks(lastDay) {
+  const ticks = [0, 1, 2, 3, 4].map(q => Math.round((q / 4) * lastDay))
+  const label = d => (d === 0 ? 'Now' : `${Math.round((d / lastDay) * 12)} mo`)
+  return { ticks, tickFormatter: label }
+}
+
 export const ZERO_LINE = { y: 0, stroke: 'rgb(246 241 234 / 0.16)', strokeDasharray: '4 4' }
 export const CURSOR = { stroke: 'var(--line-strong)', strokeWidth: 1 }
 
