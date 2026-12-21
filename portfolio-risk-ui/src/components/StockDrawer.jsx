@@ -12,9 +12,21 @@ import useOverlay from '../hooks/useOverlay'
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
-function Row({ label, value }) {
-  return <div className="drawer-row"><span>{label}</span><span className="num">{value}</span></div>
-}
+// Stands in for a figure that is still loading, on a line of the same height.
+const Pending = ({ width = 56 }) => <span className="skeleton drawer-pending" style={{ width }} />
+
+const Row = ({ label, children }) => <div className="drawer-row"><span>{label}</span><span className="num">{children}</span></div>
+
+const FUNDAMENTALS = [
+  ['Market cap',     s => fmtMoneyCompact(s.market_cap)],
+  ['P/E ratio',      s => fmtMultiple(s.pe_ratio)],
+  ['EPS (TTM)',      s => fmtPrice(s.eps)],
+  ['52-week high',   s => fmtPrice(s.week_52_high)],
+  ['52-week low',    s => fmtPrice(s.week_52_low)],
+  ['Beta',           s => fmtRatio(s.beta)],
+  ['Dividend yield', s => (s.dividend_yield ? fmtPct(s.dividend_yield) : 'None')],
+  ['Average volume', s => fmtCount(s.avg_volume)],
+]
 
 // Price change over the end of the analysed period, from the returns the last run
 // already downloaded. `history` is [{ date, change }], starting at 0%.
@@ -48,7 +60,7 @@ const FETCH_TIMEOUT_MS = 15000
 
 export default function StockDrawer({ ticker, weight, history, onClose }) {
   const [stock, setStock]         = useState(null)
-  const [loading, setLoading]     = useState(false)
+  const [loading, setLoading]     = useState(true)
   const [error, setError]         = useState(null)
   const [rateLimited, setRateLimited] = useState(false)
   const [visible, setVisible]     = useState(false)
@@ -131,6 +143,7 @@ export default function StockDrawer({ ticker, weight, history, onClose }) {
   if (!ticker) return null
 
   const fell = stock?.change_pct < 0
+  const value = (get, width) => (stock ? get(stock) : <Pending width={width} />)
 
   return (
     <>
@@ -145,64 +158,58 @@ export default function StockDrawer({ ticker, weight, history, onClose }) {
         tabIndex={-1}
         style={{ transform: visible ? 'none' : 'translateX(100%)' }}
       >
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, padding: '12px 14px 8px' }}>
+        <div className="drawer-head">
           <div style={{ minWidth: 0 }}>
-            <div className="num" style={{ fontSize: 20, letterSpacing: '-0.04em' }}>{ticker}</div>
-            {stock?.company_name && (
-              <div className="label-line" style={{ fontSize: 12, color: 'var(--text-3)' }} title={stock.company_name}>{stock.company_name}</div>
-            )}
+            <h2 className="num">{ticker}</h2>
+            <div className="label-line drawer-company" title={stock?.company_name}>{loading ? <Pending width={120} /> : stock?.company_name}</div>
           </div>
-          <button type="button" className="btn-icon" onClick={handleClose} aria-label="Close"><CloseIcon size={12} /></button>
+          <button type="button" className="drawer-close" onClick={handleClose} aria-label="Close"><CloseIcon size={16} stroke={1.5} /></button>
         </div>
 
-        {loading && (
-          <div role="status" aria-label={`Loading ${ticker}`} style={{ display: 'grid', gap: 6 }}>
-            {(history ? [78, 160, 96, 260] : [78, 96, 260]).map(h => <div key={h} className="sidebar-section" style={{ height: h }}><span className="skeleton" style={{ width: '50%', height: 14 }} /></div>)}
-          </div>
-        )}
+        {/* While loading, the sections are already in place with the figures
+            blanked out, so nothing moves when they arrive. */}
+        <div className="drawer-scroll" aria-busy={loading}>
+          {loading && <span role="status" className="visually-hidden">Loading {ticker}</span>}
 
-        {error && rateLimited && <BusyNotice onRetry={() => setRetryCount(c => c + 1)} />}
+          {error && rateLimited && <BusyNotice onRetry={() => setRetryCount(c => c + 1)} />}
 
-        {error && !rateLimited && (
-          <div role="alert" className="sidebar-section">
-            <div style={{ fontSize: 13, color: 'var(--text-2)' }}>{error}</div>
-            <button type="button" className="btn-outline" onClick={() => setRetryCount(c => c + 1)}>Try again</button>
-          </div>
-        )}
+          {error && !rateLimited && (
+            <div role="alert" className="sidebar-section">
+              <div style={{ fontSize: 13, color: 'var(--text-2)' }}>{error}</div>
+              <button type="button" className="btn-outline" onClick={() => setRetryCount(c => c + 1)}>Try again</button>
+            </div>
+          )}
 
-        {stock && (
-          <>
-            <div className="sidebar-section" style={{ gap: 4 }}>
-              <div className="num" style={{ fontSize: 28, fontWeight: 300, letterSpacing: '-0.06em', lineHeight: 1.2 }}>{fmtPrice(stock.price)}</div>
+          {!error && (
+            <div className="sidebar-section drawer-quote">
+              <div className="num drawer-price">{value(s => fmtPrice(s.price), 130)}</div>
               <div className="num" style={{ fontSize: 12, color: fell ? 'var(--loss)' : 'var(--text-2)' }}>
-                {fmtPrice(stock.change)} ({fmtPct(stock.change_pct, { digits: 2, signed: true })}) <span className="unit">today</span>
+                {value(s => <>{fmtPrice(s.change)} ({fmtPct(s.change_pct, { digits: 2, signed: true })}) <span className="unit">today</span></>, 150)}
               </div>
             </div>
+          )}
 
-            {history && <PriceHistory history={history} />}
+          {/* From the last analysis, so it needs no quote and shows either way. */}
+          {history && <PriceHistory history={history} />}
 
-            {weight != null && (
+          {!error && (
+            <>
+              {weight != null && (
+                <div className="sidebar-section" style={{ gap: 0 }}>
+                  <h3 className="label" style={{ marginBottom: 4 }}>Portfolio position</h3>
+                  <Row label="Weight">{fmtPct(weight, { digits: 0 })}</Row>
+                  <div className="drawer-row"><span>Sector</span><span style={{ minWidth: 0, color: 'var(--text-1)', textAlign: 'right' }}>{value(s => s.sector ?? EMPTY, 90)}</span></div>
+                </div>
+              )}
+
               <div className="sidebar-section" style={{ gap: 0 }}>
-                <div className="label" style={{ marginBottom: 4 }}>Portfolio position</div>
-                <Row label="Weight" value={fmtPct(weight, { digits: 0 })} />
-                <div className="drawer-row"><span>Sector</span><span style={{ minWidth: 0, color: 'var(--text-1)', textAlign: 'right' }}>{stock.sector ?? EMPTY}</span></div>
+                <h3 className="label" style={{ marginBottom: 4 }}>Fundamentals</h3>
+                {FUNDAMENTALS.map(([label, get]) => <Row key={label} label={label}>{value(get)}</Row>)}
               </div>
-            )}
-
-            <div className="sidebar-section" style={{ gap: 0 }}>
-              <div className="label" style={{ marginBottom: 4 }}>Fundamentals</div>
-              <Row label="Market cap"     value={fmtMoneyCompact(stock.market_cap)} />
-              <Row label="P/E ratio"      value={fmtMultiple(stock.pe_ratio)} />
-              <Row label="EPS (TTM)"      value={fmtPrice(stock.eps)} />
-              <Row label="52-week high"   value={fmtPrice(stock.week_52_high)} />
-              <Row label="52-week low"    value={fmtPrice(stock.week_52_low)} />
-              <Row label="Beta"           value={fmtRatio(stock.beta)} />
-              <Row label="Dividend yield" value={stock.dividend_yield ? fmtPct(stock.dividend_yield) : 'None'} />
-              <Row label="Average volume" value={fmtCount(stock.avg_volume)} />
-            </div>
-            <div style={{ padding: '4px 14px 8px', fontSize: 11, color: 'var(--text-3)' }}>Quote and fundamentals via Finnhub</div>
-          </>
-        )}
+              <div className="drawer-source">Quote and fundamentals via Finnhub</div>
+            </>
+          )}
+        </div>
       </div>
     </>
   )
