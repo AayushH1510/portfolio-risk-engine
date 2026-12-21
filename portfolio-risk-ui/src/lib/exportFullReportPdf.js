@@ -26,6 +26,7 @@
 // Backtest), which keeps the plainer "Not run in this session" wording.
 import { getBenchmarkLabel, getBenchmarkPhrase } from './benchmarks'
 import { winner } from './compareMetrics'
+import { mergeGrowth } from './compare'
 import { fmtDate, fmtInt, isNum } from './format'
 import { fmt, fmt0, fmtCap, fmtD, fmtN, fmtSign, fmtX, docTokenCSS, FONT_LINKS, MARK_PATHS, openReportPopup } from './pdfReportShared'
 import {
@@ -534,15 +535,12 @@ function buildCompareSection({ data, tickers, comparison }) {
       </div>`
   }).join('')
 
-  // Same Math.min(...)-length truncation Comparison.jsx's own growthData
-  // uses — portfolios A and B can genuinely have been run over different
-  // date ranges, so the shorter series' own length is the only length both
-  // can share on one chart.
-  const minLen = Math.min(data.cumulative_returns.values.length, dataB.cumulative_returns.values.length)
+  // The same shared-date series the Compare tab draws.
+  const { rows: growthRows } = mergeGrowth(data, dataB)
   const growth = buildMultiLineSVG({
     series: [
-      { values: data.cumulative_returns.values.slice(0, minLen), color: 'var(--color-accent-mint)', strokeWidth: 2 },
-      { values: dataB.cumulative_returns.values.slice(0, minLen), color: 'var(--color-signal-warning)', strokeWidth: 2, dash: true },
+      { values: growthRows.map(r => r.a), color: 'var(--color-accent-mint)', strokeWidth: 2 },
+      { values: growthRows.map(r => r.b), color: 'var(--color-signal-warning)', strokeWidth: 2, dash: true },
     ],
   })
 

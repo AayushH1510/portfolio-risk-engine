@@ -992,13 +992,8 @@ html[data-surface="app"] .card.chart-fullscreen-expanded {
 .dialog-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; padding: 16px; background: rgb(0 0 0 / 0.6); }
 .dialog { padding: 24px; background: var(--surface-2); border: 1px solid var(--line-2); border-top-color: var(--line-top); border-radius: var(--r-card); }
 
-/* ── Layout classes for tabs that haven't been rebuilt yet ───────────────
-   Carried over from v1. Grid templates live here rather than inline so the
-   compact-viewport block below can override them. */
-.compare-summary-row, .valuation-risk-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.compare-ab-row { display: grid; grid-template-columns: 1fr 80px 1fr; grid-template-areas: "a label b"; }
-.compareb-config-row { grid-template-columns: 1fr 1fr 1fr auto; }
-.compareb-weight-row { grid-template-columns: repeat(var(--compareb-weight-cols, 1), minmax(0, 1fr)); }
+/* ── Layout class for Valuation, not rebuilt yet ─────────────────────────── */
+.valuation-risk-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 
 /* ── Compact viewport: a phone in either orientation ─────────────────────
    Same condition as COMPACT_VIEWPORT_QUERY in lib/breakpoints.js. Media
@@ -1008,9 +1003,7 @@ html[data-surface="app"] .card.chart-fullscreen-expanded {
   .header-account-indicator, .header-feedback-btn { display: flex; }
   .sidebar-account-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
-  .compare-summary-row, .compareb-config-row,
-  .compareb-weight-row, .valuation-risk-grid { grid-template-columns: minmax(0, 1fr); }
-  .compare-ab-row { grid-template-columns: 1fr 1fr; grid-template-areas: "label label" "a b"; row-gap: 2px; column-gap: 12px; }
+  .valuation-risk-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ── Reduced motion: opacity only ───────────────────────────────────────── */
@@ -1106,3 +1099,27 @@ html[data-surface="app"] .card.chart-fullscreen-expanded {
 .legend-toggle[aria-disabled="true"] { cursor: default; }
 .chart-tooltip-row[data-hidden] { color: var(--text-3); }
 .chart-tooltip-row[data-hidden] .num { color: var(--text-3); }
+
+/* Compare */
+.compare-saved { max-width: 100%; }
+html[data-surface="app"] .compare-saved { width: auto; min-width: 0; font-size: 12px; }
+.compare-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 14px; align-items: start; }
+.compare-weights { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); gap: 10px 18px; }
+.compare-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+html[data-surface="app"] .compare-actions .btn-primary { flex: 0 1 220px; width: auto; }
+.compare-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px 24px; }
+.compare-side { display: grid; gap: 4px; min-width: 0; font-size: 12px; }
+.compare-side dt { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.compare-side dd { margin: 0; color: var(--text-2); }
+.compare-side dd.num { display: flex; flex-wrap: wrap; gap: 2px 12px; white-space: normal; }
+.compare-side dd.num > span { white-space: nowrap; }
+.compare-side-note { font-size: 11px; }
+.compare-side dd.compare-side-note { color: var(--text-3); }
+.compare-table { min-width: 300px; }
+/* On a phone the headers shorten to A, B and Diff so all four columns fit. */
+@media (max-width: 520px) {
+  .compare-table .narrow-drop { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .compare-table th, .compare-table td { padding-right: 8px; }
+}
+.compare-table td.num { font-weight: 300; }
+.compare-table td[data-better] { font-weight: 500; }

@@ -28,6 +28,10 @@ export function useComparison() {
   const [error, setError]     = useState(null)
   const [rateLimited, setRateLimited] = useState(false)
   const [hasRun, setHasRun]   = useState(false)
+  // Whether the set-up card is open. The inputs that produced `data` are kept in
+  // `run`, so editing the card never relabels the result already on screen.
+  const [editing, setEditing] = useState(true)
+  const [run, setRun]         = useState(null)
 
   const setTickers = useCallback((newTickers) => {
     setTickersRaw(newTickers)
@@ -59,7 +63,9 @@ export function useComparison() {
         show_benchmark:  false,
       })
       setData(res.data)
+      setRun({ tickers, weights: normWeights, period, portfolioValue })
       setHasRun(true)
+      setEditing(false)
     } catch (err) {
       // Same reasoning as useAnalysis.js: errorMessage() surfaces the
       // backend's real detail whenever it responded at all. This fallback
@@ -75,8 +81,8 @@ export function useComparison() {
 
   return {
     tickers, weights, period, portfolioValue,
-    data, loading, error, rateLimited, hasRun,
-    setTickers, setWeightsAll, setPeriod, setPortfolioValue, setHasRun,
+    data, run, loading, error, rateLimited, hasRun, editing,
+    setTickers, setWeightsAll, setPeriod, setPortfolioValue, setEditing,
     runComparison,
   }
 }

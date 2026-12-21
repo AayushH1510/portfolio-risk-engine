@@ -125,7 +125,7 @@ export default function App() {
   // both export trigger points (ExportMenu below, Sidebar's own ExportPDF)
   // read the same small, stable object instead of each picking fields off
   // compB themselves.
-  const comparisonForExport = { hasRun: compB.hasRun, data: compB.data, tickers: compB.tickers, weights: compB.weights }
+  const comparisonForExport = { hasRun: compB.hasRun, data: compB.data, tickers: compB.run?.tickers, weights: compB.run?.weights }
 
   useEffect(() => {
     if (!data || !tickers.length) {
@@ -457,9 +457,8 @@ export default function App() {
               {activeTab === 'valuation'  && <Valuation   tickers={tickers} onTickerClick={openDrawer} onValuationLoaded={setValuationData} />}
               {activeTab === 'compare'    && (
                 <CompareWrapper
-                  dataA={data} tickersA={tickers} nameA="Portfolio A"
-                  compB={compB} portfolios={portfolios}
-                  heavyLoading={heavyLoading}
+                  dataA={data} runA={run} compB={compB} portfolios={portfolios}
+                  heavyLoading={heavyLoading} heavyError={heavyError} heavyRateLimited={heavyRateLimited} onRetryHeavy={retryHeavy}
                 />
               )}
               {activeTab === 'backtest'   && <Backtest data={data} tickers={tickers} weights={weights} heavyLoading={heavyLoading} heavyError={heavyError} heavyRateLimited={heavyRateLimited} onRetryHeavy={retryHeavy} />}
