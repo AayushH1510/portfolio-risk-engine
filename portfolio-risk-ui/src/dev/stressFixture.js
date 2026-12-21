@@ -150,12 +150,17 @@ const FAILED = { name: null, sector: null, industry: null, is_fund: false, ps_ra
 const fundamentals = {
   tickers: [
     { ...FAILED, ticker: 'BRK.B', name: 'Berkshire Hathaway Inc. Class B', sector: 'Diversified Financial Services & Insurance', error: null, market_cap: 1_050_000_000_000 },
-    { ...FAILED, ticker: 'GOOGL', error: 'Request timed out', transient: true },
-    { ticker: 'NVDA', name: 'NVIDIA Corporation', sector: 'Semiconductors', industry: 'Semiconductors', is_fund: false, error: null, ps_ratio: 1284.33, ev_ebitda: -412.7, gross_margin: -1.274, rev_growth: -0.874, profit_margin: -9.412, debt_equity: 12840.2, current_ratio: 0.02, roe: -14.2, beta: -3.41, market_cap: 4_120_000_000_000, vg_score: -12.4,
-      flags: ['P/S ratio of 1,284x is far above any level that has held for long', 'Revenue fell 87.4% year on year', 'Debt is 128 times equity'], positives: [] },
+    { ...FAILED, ticker: 'GOOGL', error: 'Unable to load data for this ticker right now.', transient: true },
+    { ticker: 'NVDA', name: 'NVIDIA Corporation', sector: 'Semiconductors', industry: 'Semiconductors', is_fund: false, error: null, ps_ratio: 1284.33, ev_ebitda: -412.7, gross_margin: -1.274, rev_growth: -0.874, profit_margin: -9.412, debt_equity: 12840.2, current_ratio: 0.02, roe: -14.2, beta: -3.41, market_cap: 4_120_000_000_000, vg_score: null,
+      flags: [
+        { category: 'accounting', severity: 'high', title: 'Significant losses', detail: 'Net margin is -941.2%. Company is burning cash — watch cash runway.' },
+        { category: 'concentration', severity: 'high', title: 'Very high leverage', detail: 'Debt/Equity ratio is 12840%. Heavily indebted — vulnerable in rising rate environments.' },
+        { category: 'accounting', severity: 'high', title: 'Liquidity concern', detail: 'Current ratio is 0.02. Short-term liabilities exceed short-term assets.' },
+        { category: 'competitive', severity: 'high', title: 'Revenue declining', detail: 'Revenue shrank 87.4% YoY. Declining top line is a serious competitive concern.' },
+      ], positives: [] },
     { ticker: 'MSFT', name: 'Microsoft Corporation', sector: 'Technology', industry: 'Technology', is_fund: false, error: null, ps_ratio: 12.1, ev_ebitda: 22.4, gross_margin: 0.69, rev_growth: 0.15, profit_margin: 0.36, debt_equity: 33.1, current_ratio: 1.35, roe: 0.33, beta: 0.91, market_cap: 3_100_000_000_000, vg_score: 0.81,
       flags: [], positives: ['Healthy gross margin', 'Low debt'] },
-    { ...FAILED, ticker: 'TSLA', error: 'No data found', transient: false },
+    { ...FAILED, ticker: 'TSLA', error: 'Ticker not found.', transient: false },
   ],
 }
 
@@ -173,7 +178,7 @@ const stressTest = {
 const stockDetail = ticker => ({
   ticker, company_name: 'Berkshire Hathaway Inc. Class B', sector: 'Diversified Financial Services & Insurance',
   price: 1284.33, change: -187.42, change_pct: -0.1274, market_cap: 1_050_000_000_000,
-  pe_ratio: null, eps: -12.34, week_52_high: 12840.5, week_52_low: 0.42, beta: -3.41, dividend_yield: null, avg_volume: 4_210_000,
+  pe_ratio: -104.08, eps: -12.34, week_52_high: 12840.5, week_52_low: 0.42, beta: -3.41, dividend_yield: null, avg_volume: 4_210_000,
 })
 
 // Portfolio B on the Compare tab: far worse than A on every measure.
