@@ -556,10 +556,15 @@ def compute_stress_scenario(
     """
     Applies portfolio weights to one historical crash window.
 
-    `prices` must span from crash_start through a recovery-search period well
-    past crash_end — the crash-window stats (return, worst day) only look at
-    [crash_start, crash_end], but recovery_days searches forward through the
-    rest of `prices` for when the portfolio gets back to its pre-crash peak.
+    `prices` must start at crash_start and span a recovery-search period well
+    past crash_end.
+
+    max_drawdown is the worst peak-to-trough loss with both ends inside
+    [crash_start, crash_end], from closing prices and with the weights held
+    fixed every day. The window's first close counts as a possible peak.
+    recovery_days counts trading days from that trough to the first close back
+    at or above that same peak, searching through the rest of `prices`; None
+    if it never gets there. window_return is the plain start-to-end return.
 
     Tickers with no data during the crash window are dropped and the
     remaining weights are reweighted proportionally to sum to 1 (their
@@ -577,34 +582,28 @@ def compute_stress_scenario(
     total_w = sum(valid_weights_raw)
     valid_weights = np.array([w / total_w for w in valid_weights_raw])
 
-    # Crash-window stats
-    crash_returns       = crash_prices[valid].dropna().pct_change().dropna()
-    port_crash_returns  = crash_returns.dot(valid_weights)
-    portfolio_return     = float((1 + port_crash_returns).prod() - 1)
-    worst_day             = float(port_crash_returns.min())
+    # pct_change leaves the first day empty; it is the starting value, so its
+    # return is 0 and it can be the peak.
+    daily_returns = prices.loc[crash_start:, valid].dropna().pct_change().fillna(0.0).dot(valid_weights)
+    wealth        = (1 + daily_returns).cumprod()
+    crash_wealth  = wealth.loc[:crash_end]
+    if len(crash_wealth) < 2:
+        return None
 
-    # Recovery — same tickers/weights, full extended series
-    full_returns      = prices[valid].dropna().pct_change().dropna()
-    port_full_returns = full_returns.dot(valid_weights)
-    wealth_index      = (1 + port_full_returns).cumprod()
+    drawdown    = crash_wealth / crash_wealth.cummax() - 1
+    trough_date = drawdown.idxmin()
+    peak_date   = crash_wealth.loc[:trough_date].idxmax()
 
-    crash_wealth = wealth_index.loc[crash_start:crash_end]
-    trough_date  = crash_wealth.idxmin()
-    peak_value   = wealth_index.loc[:trough_date].max()
-
-    recovery_days = None
-    after_trough  = wealth_index.loc[trough_date:]
-    recovered     = after_trough[after_trough >= peak_value]
-    if len(recovered) > 0:
-        recovery_days = int(
-            wealth_index.index.get_loc(recovered.index[0])
-            - wealth_index.index.get_loc(trough_date)
-        )
+    after_trough  = wealth.loc[trough_date:]
+    recovered     = np.flatnonzero(after_trough.to_numpy() >= wealth[peak_date])
 
     return {
-        "portfolio_return": portfolio_return,
-        "worst_day":        worst_day,
-        "recovery_days":    recovery_days,
+        "max_drawdown":     float(drawdown.min()),
+        "peak_date":        peak_date.strftime("%Y-%m-%d"),
+        "trough_date":      trough_date.strftime("%Y-%m-%d"),
+        "recovery_days":    int(recovered[0]) if len(recovered) else None,
+        "window_return":    float(crash_wealth.iloc[-1] - 1),
+        "worst_day":        float(daily_returns.loc[:crash_end].iloc[1:].min()),
         "excluded_tickers": [t for t in tickers if t not in valid],
     }
 

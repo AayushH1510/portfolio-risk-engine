@@ -524,6 +524,9 @@ def stress_test(request: Request, req: StressTestRequest):
                 scenarios.append({
                     "name":             scenario["name"],
                     "period":           f"{start} to {crash_end}",
+                    "max_drawdown":     None,
+                    "peak_date":        None,
+                    "trough_date":      None,
                     "portfolio_return": None,
                     "worst_day":        None,
                     "recovery_days":    None,
@@ -534,7 +537,12 @@ def stress_test(request: Request, req: StressTestRequest):
             scenarios.append({
                 "name":             scenario["name"],
                 "period":           f"{start} to {crash_end}",
-                "portfolio_return": round(result["portfolio_return"], 4),
+                # The headline loss: worst peak to trough inside the window.
+                "max_drawdown":     round(result["max_drawdown"], 4),
+                "peak_date":        result["peak_date"],
+                "trough_date":      result["trough_date"],
+                # Start-to-end return of the window. Not shown in the app.
+                "portfolio_return": round(result["window_return"], 4),
                 "worst_day":        round(result["worst_day"], 4),
                 "recovery_days":    result["recovery_days"],
                 "excluded_tickers": result["excluded_tickers"],

@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from api import _serialize_monte_carlo
-from stats_engine import compute_diversification_score, compute_monte_carlo
+from stats_engine import compute_diversification_score, compute_monte_carlo, compute_stress_scenario
 
 
 def synthetic_returns(n_days=250, n_assets=3, seed=7, mean=0.0005, vol=0.012):
@@ -96,6 +96,68 @@ class MonteCarloBandTests(unittest.TestCase):
             self.assertEqual(bands["p5"][-1], served["p5_final"])
             self.assertEqual(bands["p50"][-1], served["p50_final"])
             self.assertEqual(bands["p95"][-1], served["p95_final"])
+
+
+class StressScenarioTests(unittest.TestCase):
+    """The loss is peak to trough inside the window; recovery is trough back to that peak."""
+
+    @staticmethod
+    def run_scenario(columns, crash_days, weights=None):
+        dates = pd.bdate_range("2020-01-01", periods=len(next(iter(columns.values()))))
+        prices = pd.DataFrame(columns, index=dates, dtype=float)
+        tickers = list(columns)
+        result = compute_stress_scenario(
+            prices, "2020-01-01", dates[crash_days - 1].strftime("%Y-%m-%d"),
+            tickers, weights or [1 / len(tickers)] * len(tickers),
+        )
+        return result, [d.strftime("%Y-%m-%d") for d in dates]
+
+    def test_loss_is_peak_to_trough_not_start_to_end(self):
+        # Rises to 120, falls to 60, ends the window at 90.
+        r, d = self.run_scenario({"A": [100, 120, 80, 60, 90, 110, 120, 130]}, 5)
+        self.assertAlmostEqual(r["max_drawdown"], -0.5)
+        self.assertAlmostEqual(r["window_return"], -0.1)
+        self.assertEqual((r["peak_date"], r["trough_date"]), (d[1], d[3]))
+        self.assertEqual(r["recovery_days"], 3)
+
+    def test_first_day_can_be_the_peak(self):
+        # Recovery has to reach 100 again, not the second day's 90.
+        r, d = self.run_scenario({"A": [100, 90, 50, 90, 95, 100]}, 3)
+        self.assertAlmostEqual(r["max_drawdown"], -0.5)
+        self.assertEqual(r["peak_date"], d[0])
+        self.assertEqual(r["recovery_days"], 3)
+
+    def test_worst_fall_is_not_always_at_the_lowest_point(self):
+        # 100 to 60 is 40%; the later fall from 200 to 100 is 50% but ends higher.
+        r, d = self.run_scenario({"A": [100, 60, 200, 100, 150, 200]}, 4)
+        self.assertAlmostEqual(r["max_drawdown"], -0.5)
+        self.assertEqual((r["peak_date"], r["trough_date"]), (d[2], d[3]))
+        self.assertEqual(r["recovery_days"], 2)
+
+    def test_trough_after_the_window_is_ignored(self):
+        r, _ = self.run_scenario({"A": [100, 80, 90, 20, 100]}, 3)
+        self.assertAlmostEqual(r["max_drawdown"], -0.2)
+
+    def test_never_recovered(self):
+        r, _ = self.run_scenario({"A": [100, 50, 60, 99]}, 3)
+        self.assertIsNone(r["recovery_days"])
+
+    def test_no_fall(self):
+        r, _ = self.run_scenario({"A": [100, 110, 120, 130]}, 3)
+        self.assertEqual((r["max_drawdown"], r["recovery_days"]), (0.0, 0))
+
+    def test_weights_are_rebalanced_daily_and_worst_day_matches(self):
+        r, _ = self.run_scenario({"A": [100, 50, 50], "B": [100, 100, 50]}, 3, [0.5, 0.5])
+        self.assertAlmostEqual(r["max_drawdown"], 0.75 * 0.75 - 1)
+        self.assertAlmostEqual(r["worst_day"], -0.25)
+
+    def test_missing_ticker_is_left_out_and_reweighted(self):
+        nan = float("nan")
+        r, _ = self.run_scenario({"A": [100, 50, 100], "B": [nan, nan, 10]}, 2, [0.2, 0.8])
+        self.assertAlmostEqual(r["max_drawdown"], -0.5)
+        self.assertEqual(r["excluded_tickers"], ["B"])
+        r, _ = self.run_scenario({"B": [nan, nan, 10]}, 2)
+        self.assertIsNone(r)
 
 
 if __name__ == "__main__":
