@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
+import Figure from './Figure'
 import {
   ComposedChart, Line, ReferenceLine, XAxis, YAxis, Tooltip, ResponsiveContainer,
 } from 'recharts'
@@ -182,7 +183,7 @@ export default function StockDrawer({ ticker, weight, history, onClose }) {
 
           {!error && (
             <div className="sidebar-section drawer-quote">
-              <div className="num drawer-price">{value(s => fmtPrice(s.price), 130)}</div>
+              <div className="num drawer-price">{value(s => <Figure>{fmtPrice(s.price)}</Figure>, 130)}</div>
               <div className="num" style={{ fontSize: 12, color: fell ? 'var(--loss)' : 'var(--text-2)' }}>
                 {value(s => <>{fmtPrice(s.change)} ({fmtPct(s.change_pct, { digits: 2, signed: true })}) <span className="unit">today</span></>, 150)}
               </div>

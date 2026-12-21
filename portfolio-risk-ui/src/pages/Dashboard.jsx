@@ -12,6 +12,7 @@ import MetricTooltip from '../components/MetricTooltip'
 import Segmented from '../components/Segmented'
 import TickerLink from '../components/TickerLink'
 import CountUp from '../components/CountUp'
+import Figure from '../components/Figure'
 import HeroContours from '../components/HeroContours'
 import { ChartEmpty, ChartTooltip, SquareMarker } from '../components/ChartParts'
 import { CollapseIcon, ExpandIcon } from '../components/Icons'
@@ -41,11 +42,11 @@ function HeroSentence({ dd, value, when }) {
   const loss = dd * value
   return (
     <>
-      At its worst point {when}, your portfolio fell <span className="num">{fmtPct(Math.abs(dd))}</span> from its peak.
+      At its worst point {when}, your portfolio fell <span className="num"><Figure>{fmtPct(Math.abs(dd))}</Figure></span> from its peak.
       {Math.abs(loss) >= 0.5 && (
         <>
-          {' '}On <span className="num" title={fmtMoneyFull(value)}>{fmtMoney(value)}</span>, that
-          is <span className="num" title={fmtMoneyFull(loss)}>{fmtMoney(loss)}</span>.
+          {' '}On <span className="num" title={fmtMoneyFull(value)}><Figure>{fmtMoney(value)}</Figure></span>, that
+          is <span className="num" title={fmtMoneyFull(loss)}><Figure>{fmtMoney(loss)}</Figure></span>.
         </>
       )}
     </>
@@ -65,7 +66,7 @@ function Hero({ dd, run, period, benchmark }) {
         <div className="hero-content">
           <div className="hero-main">
             <div className="label label-line" title={label}>{label}</div>
-            <div className="hero-value num">{figure}{unit && <span className="unit">{unit}</span>}</div>
+            <div className="hero-value num"><Figure>{figure}</Figure>{unit && <span className="unit">{unit}</span>}</div>
             <p><HeroSentence dd={dd} value={run.portfolioValue} when={when} /></p>
           </div>
           <div className="hero-facts">

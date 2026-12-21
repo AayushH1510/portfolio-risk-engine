@@ -1,3 +1,5 @@
+import Figure from './Figure'
+
 const TONES = { bad: 'loss', warning: 'caution' }
 
 // label, value and sub can be text or nodes. tone 'good' and 'neutral' are both
@@ -16,7 +18,7 @@ export default function MetricCard({ label, value, sub, tone = 'neutral', mono =
           title={title}
           style={mono ? undefined : { fontFamily: 'var(--font-body)' }}
         >
-          {value}
+          <Figure>{value}</Figure>
         </div>
         <div className="metric-sub" title={typeof sub === 'string' ? sub : undefined}>{sub}</div>
       </div>

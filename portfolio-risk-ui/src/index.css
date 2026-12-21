@@ -213,6 +213,8 @@ html[data-surface="app"] input[type="range"] {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* The separators in a large figure (Figure.jsx). */
+.figure-sep { margin-inline: -0.17em; }
 .unit { color: var(--text-3); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
