@@ -10,7 +10,7 @@ import { NoteSwap, heavyPending } from '../components/HeavyTierPending'
 import { CollapseIcon, ExpandIcon } from '../components/Icons'
 import useOverlay from '../hooks/useOverlay'
 import { EMPTY, fmtInt, fmtPct, fmtRatio, isNum } from '../lib/format'
-import { RAMP_CSS, frontierInsight, weightRows } from '../lib/frontier'
+import { RAMP_CSS, frontierCards, frontierInsight, weightRows } from '../lib/frontier'
 
 const pct0 = v => fmtPct(v, { digits: 0 })
 
@@ -84,13 +84,7 @@ export default function Frontier({ data, run, tickers, weights, onTickerClick, h
   const pending = heavyPending('The efficient frontier', { heavyLoading, heavyError, heavyRateLimited, onRetryHeavy })
   const insight = hasFrontier ? frontierInsight({ yourSharpe: you.sharpe, yourVol: you.vol, best, minVar, rows, n }) : { tone: 'neutral', text: pending.text }
 
-  const loss = v => (isNum(v) && v < 0 ? 'bad' : 'neutral')
-  const cards = [
-    { key: 'sharpe_ratio', label: 'Your Sharpe', value: fmtRatio(you.sharpe), tone: loss(you.sharpe), sub: `${fmtPct(you.ret)} return at ${fmtPct(you.vol)} risk`, ready: true },
-    { key: 'best_sharpe', label: 'Best Sharpe', value: fmtRatio(best?.sharpe), tone: loss(best?.sharpe), sub: `${fmtPct(best?.ret)} return at ${fmtPct(best?.vol)} risk` },
-    { key: 'lowest_risk', label: 'Lowest risk', value: fmtPct(minVar?.vol), sub: `Returning ${fmtPct(minVar?.ret)} a year` },
-    { key: 'mixes', label: 'Mixes simulated', value: fmtInt(n), sub: 'Random long-only weights' },
-  ]
+  const cards = frontierCards({ you, best, minVar, n })
 
   const chartCard = (
     <section

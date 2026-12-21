@@ -2,42 +2,17 @@ import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { errorMessage } from '../lib/errorMessage'
 import { isRateLimitError } from '../lib/rateLimit'
-import { EMPTY, fmtDate, fmtInt, fmtMoney, fmtMoneyFull, fmtPct, isNum } from '../lib/format'
+import { EMPTY } from '../lib/format'
 import BusyNotice from './BusyNotice'
 import InsightBox from './InsightBox'
-import MetricCard, { MetricCardSkeleton, MetricRow } from './MetricCard'
+import { MetricCardSkeleton, MetricRow } from './MetricCard'
 import MetricTooltip from './MetricTooltip'
-import ScrollX from './ScrollX'
+import { StressCards, StressDetails } from './StressResults'
 
 // The backend's catch-all message for an unexpected server error (api.py's
 // GENERIC_ERROR_DETAIL), swapped for something the reader can act on.
 const GENERIC_BACKEND_ERROR = 'Something went wrong processing your request. Please try again.'
 const API = import.meta.env.VITE_API_URL || 'http://localhost:8000'
-
-// The API sends each window as "2008-09-01 to 2009-03-31".
-const fmtPeriod = text => String(text ?? '').replace(/\d{4}-\d{2}-\d{2}/g, fmtDate)
-const recovery = days => (days == null ? 'Not yet' : `${fmtInt(days)} day${days === 1 ? '' : 's'}`)
-
-function Cards({ scenarios, portfolioValue }) {
-  return (
-    <MetricRow>
-        {scenarios.map(s => {
-          const ret = s.portfolio_return
-          const dollars = isNum(ret) && isNum(portfolioValue) ? portfolioValue * ret : null
-          return (
-            <MetricCard
-              key={s.name}
-              label={s.name}
-              value={fmtPct(ret)}
-              tone={ret < 0 ? 'bad' : 'neutral'}
-              title={isNum(dollars) ? fmtMoneyFull(dollars) : undefined}
-              sub={isNum(ret) ? `${fmtMoney(dollars)} on ${fmtMoney(portfolioValue)}` : 'No price data for this window'}
-            />
-          )
-        })}
-    </MetricRow>
-  )
-}
 
 // The three windows the backend replays, with stand-in figures. Every state that isn't the
 // result lays its message over an invisible copy of this, so the card never changes size.
@@ -51,36 +26,11 @@ function Framed({ portfolioValue, children }) {
   return (
     <div className="state-frame">
       <div className="state-ghost stress-body" aria-hidden="true" inert="">
-        <Cards scenarios={GHOST} portfolioValue={portfolioValue ?? 10000} />
-        <Details scenarios={GHOST} />
+        <StressCards scenarios={GHOST} portfolioValue={portfolioValue ?? 10000} />
+        <StressDetails scenarios={GHOST} />
       </div>
       <div className="state-over">{children}</div>
     </div>
-  )
-}
-
-function Details({ scenarios }) {
-  return (
-    <ScrollX label="Stress test details">
-      <table className="data-table">
-        <thead>
-          <tr><th>Scenario</th><th>Window</th><th className="num-col">Worst day</th><th className="num-col">Recovery</th></tr>
-        </thead>
-        <tbody>
-          {scenarios.map(s => (
-            <tr key={s.name}>
-              <td>
-                {s.name}
-                {s.excluded_tickers?.length > 0 && <div className="data-table-note">Excludes {s.excluded_tickers.join(', ')}: no data then</div>}
-              </td>
-              <td className="num">{fmtPeriod(s.period)}</td>
-              <td className="num num-col" style={s.worst_day < 0 ? { color: 'var(--loss)' } : undefined}>{fmtPct(s.worst_day)}</td>
-              <td className="num num-col">{isNum(s.portfolio_return) ? recovery(s.recovery_days) : EMPTY}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </ScrollX>
   )
 }
 
@@ -129,7 +79,7 @@ export default function StressTest({ tickers, weights, portfolioValue, onStressT
   }
   body = body
     ? <Framed portfolioValue={portfolioValue}>{body}</Framed>
-    : <div className="stress-body"><Cards scenarios={scenarios} portfolioValue={portfolioValue} /><Details scenarios={scenarios} /></div>
+    : <div className="stress-body"><StressCards scenarios={scenarios} portfolioValue={portfolioValue} /><StressDetails scenarios={scenarios} /></div>
 
   return (
     <section className="card chart-card stress-card" aria-label="Stress test">

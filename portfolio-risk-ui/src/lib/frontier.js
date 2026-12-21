@@ -2,7 +2,7 @@
 // ramp, the weight table and the sentences about them. Pure functions,
 // tested in frontier.test.js.
 import { luminance } from './corrColor.js'
-import { fmtPct, fmtRatio, isNum } from './format.js'
+import { fmtInt, fmtPct, fmtRatio, isNum } from './format.js'
 
 // The efficient boundary of the simulated cloud: its upper hull from the
 // minimum-variance point to the highest-return point. A hull segment between
@@ -65,6 +65,17 @@ export function weightRows(tickers, weights, best, minVar) {
       change: isNum(yours) && isNum(optimal) ? optimal - yours : null,
     }
   })
+}
+
+// The tab's four metric cards. `ready` marks the one that needs no simulation.
+export function frontierCards({ you, best, minVar, n }) {
+  const loss = v => (isNum(v) && v < 0 ? 'bad' : 'neutral')
+  return [
+    { key: 'sharpe_ratio', label: 'Your Sharpe', value: fmtRatio(you.sharpe), tone: loss(you.sharpe), sub: `${fmtPct(you.ret)} return at ${fmtPct(you.vol)} risk`, ready: true },
+    { key: 'best_sharpe', label: 'Best Sharpe', value: fmtRatio(best?.sharpe), tone: loss(best?.sharpe), sub: `${fmtPct(best?.ret)} return at ${fmtPct(best?.vol)} risk` },
+    { key: 'lowest_risk', label: 'Lowest risk', value: fmtPct(minVar?.vol), sub: `Returning ${fmtPct(minVar?.ret)} a year` },
+    { key: 'mixes', label: 'Mixes simulated', value: fmtInt(n), sub: 'Random long-only weights' },
+  ]
 }
 
 const b = s => `<strong>${s}</strong>`

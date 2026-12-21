@@ -11,8 +11,8 @@ import { ChartEmpty, ChartTooltip, SquareMarker } from '../components/ChartParts
 import { CollapseIcon, ExpandIcon } from '../components/Icons'
 import useOverlay from '../hooks/useOverlay'
 import { AREAS, CHART_MARGIN, CURSOR, GRID, SERIES, X_AXIS, Y_AXIS, ZERO_LINE, drawIn, monthTicks, moneyAxis } from '../lib/chartTheme'
-import { EMPTY, fmtInt, fmtMoney, fmtMoneyFull, fmtPct, isNum } from '../lib/format'
-import { chanceText, mcBands, mcFinals, mcInsight } from '../lib/monteCarlo'
+import { EMPTY, fmtInt, fmtMoney, fmtMoneyFull, isNum } from '../lib/format'
+import { mcBands, mcCards, mcFinals, mcInsight } from '../lib/monteCarlo'
 
 const SCENARIOS = [
   { value: 'bear', label: 'Bear', sub: '10% a year headwind on each holding' },
@@ -25,8 +25,6 @@ const OUTER_BAND = { ...AREAS.portfolio, fill: 'rgb(246 241 234 / 0.05)' }
 const INNER_BAND = { ...AREAS.portfolio, fill: 'rgb(246 241 234 / 0.11)' }
 const GOOD_LINE = { ...SERIES.portfolio, strokeDasharray: '5 4' }
 const BAD_LINE = { ...SERIES.loss, strokeDasharray: '5 4' }
-
-const lossTone = (v, start) => (isNum(v) && isNum(start) && v < start ? 'bad' : 'neutral')
 
 export default function MonteCarlo({ data, heavyLoading, heavyError, heavyRateLimited, onRetryHeavy }) {
   const [scenario, setScenario] = useState('base')
@@ -53,7 +51,7 @@ export default function MonteCarlo({ data, heavyLoading, heavyError, heavyRateLi
   if (!data) return null
 
   const start = mc?.portfolio_value
-  const { p5_final: p5, p50_final: p50, p95_final: p95, prob_profit: pp, prob_loss_10pct: p10, n_simulations: n } = mc ?? {}
+  const p50 = mc?.p50_final
   const scenarioInfo = SCENARIOS.find(s => s.value === scenario)
 
   // Monte Carlo arrives with the slower full analysis. Until it does, every
@@ -61,19 +59,7 @@ export default function MonteCarlo({ data, heavyLoading, heavyError, heavyRateLi
   const { text: pendingText, short: pendingShort, body: pendingBody } =
     heavyPending('Monte Carlo', { heavyLoading, heavyError, heavyRateLimited, onRetryHeavy })
 
-  const change = isNum(p50) && isNum(start) && start ? p50 / start - 1 : null
-  const cards = [
-    {
-      key: 'median_outcome', label: 'Median final value',
-      value: fmtMoney(p50), title: fmtMoneyFull(p50), tone: lossTone(p50, start),
-      sub: `${fmtPct(change, { signed: true })} on ${fmtMoney(start)}`,
-    },
-    { key: 'chance_of_profit', label: 'Chance of profit', value: chanceText(pp) ?? EMPTY, sub: `of ${fmtInt(n)} simulated years` },
-    { key: 'chance_of_loss', label: 'Chance of 10% loss', value: chanceText(p10) ?? EMPTY, sub: 'Ending 10% or more below the start' },
-    { key: 'bad_year', label: 'Bad year · 5th', value: fmtMoney(p5), title: fmtMoneyFull(p5), tone: lossTone(p5, start), sub: '1 year in 20 ends lower' },
-    { key: 'good_year', label: 'Good year · 95th', value: fmtMoney(p95), title: fmtMoneyFull(p95), tone: lossTone(p95, start), sub: '1 year in 20 ends higher' },
-  ]
-
+  const cards = mcCards(mc)
   const insight = hasMc ? mcInsight(mc) : { tone: 'neutral', text: pendingText }
   const lastDay = Math.max(rows.length - 1, 1)
 
