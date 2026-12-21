@@ -229,7 +229,8 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
 - Efficient frontier (canvas — 5,000 dots, efficient boundary as the upper hull, labelled markers, hover tooltips)
 - Monte Carlo (Recharts fan of percentile bands, canvas histogram of final values)
 - Correlation matrix (auto-scales for 3–5 tickers)
-- Diversification score on Dashboard (dynamic second metrics row)
+- Correlation on the Dashboard's second metrics row: the card is named Diversification (score 0-100),
+  its verdict is worded as correlation ("Low correlation · avg corr 0.19 · 1yr window")
 - VaR/CVaR at 95% and 99% on Risk Analysis tab
 - 5-ticker support across all views
 - Redis caching (Upstash) — `cache.py` wraps `fetch_closing_prices` and
