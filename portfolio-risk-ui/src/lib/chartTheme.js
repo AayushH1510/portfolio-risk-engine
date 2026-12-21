@@ -3,6 +3,7 @@
 // square marker) are in components/ChartParts.jsx.
 import { fmtDay, fmtMoney, fmtMonth, fmtPct } from './format'
 import { computeYDomain } from './chartDomain'
+import { stepDigits } from './canvasLabels'
 import { prefersReducedMotion } from './pointer'
 
 export const CHART_MARGIN = { top: 6, right: 26, bottom: 0, left: 0 }
@@ -34,8 +35,7 @@ export function pctAxis(rows, keys, count = 4) {
   const min = Math.min(lo, 0)
   const max = Math.max(hi, 0)
   const { step, ticks } = niceTicks(min, max, Math.max((max - min) / count, 0.0005))
-  const percent = step * 100
-  const digits = [0, 1, 2].find(d => Math.abs(percent - Number(percent.toFixed(d))) < 1e-6) ?? 2
+  const digits = stepDigits(step)
   return { domain: [ticks[0], ticks[ticks.length - 1]], ticks, interval: 0, tickFormatter: v => fmtPct(v, { digits }) }
 }
 // The same for a dollar axis, which starts near the lowest value instead of zero.
