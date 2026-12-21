@@ -8,10 +8,12 @@ Run: venv/Scripts/python.exe -m unittest test_stats_engine -v
 """
 
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
 
+import api
 from api import _serialize_monte_carlo
 from stats_engine import compute_diversification_score, compute_monte_carlo, compute_stress_scenario
 
@@ -158,6 +160,68 @@ class StressScenarioTests(unittest.TestCase):
         self.assertEqual(r["excluded_tickers"], ["B"])
         r, _ = self.run_scenario({"B": [nan, nan, 10]}, 2)
         self.assertIsNone(r)
+
+    def test_ticker_listed_partway_does_not_shorten_the_window(self):
+        nan = float("nan")
+        a = [100, 50] + [80] * 20
+        # B arrives after A's fall. Kept in, it would hide that fall.
+        r, d = self.run_scenario({"A": a, "B": [nan] * 10 + [10] * 12}, 20)
+        self.assertAlmostEqual(r["max_drawdown"], -0.5)
+        self.assertEqual((r["peak_date"], r["excluded_tickers"]), (d[0], ["B"]))
+        r, _ = self.run_scenario({"B": [nan] * 10 + [10] * 12}, 20)
+        self.assertIsNone(r)
+
+    def test_ticker_that_stops_trading_partway_is_left_out(self):
+        nan = float("nan")
+        r, _ = self.run_scenario({"A": [100, 50] + [80] * 20, "B": [10] * 10 + [nan] * 12}, 20)
+        self.assertAlmostEqual(r["max_drawdown"], -0.5)
+        self.assertEqual(r["excluded_tickers"], ["B"])
+
+
+class StressEndpointTests(unittest.TestCase):
+    """The windows the endpoint replays, and what it asks the price provider for."""
+
+    @staticmethod
+    def run_endpoint(prices, tickers):
+        from fastapi.testclient import TestClient
+        with patch.object(api, "fetch_closing_prices", return_value=prices) as fetch:
+            res = TestClient(api.app).post("/api/stress-test", json={
+                "tickers": tickers, "weights": [1 / len(tickers)] * len(tickers), "portfolio_value": 10000,
+            })
+        return res.json()["scenarios"], fetch
+
+    @staticmethod
+    def prices():
+        dates = pd.bdate_range("2007-10-01", "2023-12-29")
+        a = pd.Series(100.0, index=dates)
+        a.loc["2007-10-10":] = 90.0     # peak before 10 Oct 2007
+        a.loc["2009-03-09":] = 40.0     # low on 9 Mar 2009
+        a.loc["2014-06-02":] = 100.0    # back at the peak more than five years on
+        return pd.DataFrame({"A": a, "V": pd.Series(10.0, index=dates).loc["2008-03-19":]})
+
+    def test_2008_window_holds_the_market_peak_and_low(self):
+        s2008, fetch = self.run_endpoint(self.prices(), ["A"])
+        s2008 = s2008[0]
+        self.assertEqual(s2008["period"], "2007-10-01 to 2009-03-31")
+        self.assertEqual((s2008["max_drawdown"], s2008["peak_date"], s2008["trough_date"]), (-0.6, "2007-10-01", "2009-03-09"))
+        # One request covers every window: one credit per ticker.
+        fetch.assert_called_once()
+        self.assertEqual(fetch.call_args.kwargs["start_date"], "2007-10-01")
+
+    def test_recovery_is_found_however_late_it_comes(self):
+        scenarios, _ = self.run_endpoint(self.prices(), ["A"])
+        self.assertEqual(scenarios[0]["recovery_days"], len(pd.bdate_range("2009-03-09", "2014-06-02")) - 1)
+
+    def test_request_stays_under_the_providers_row_limit(self):
+        self.assertLess(len(pd.bdate_range("2007-10-01", api.STRESS_LAST_DAY)) * 252 / 261, 5000)
+
+    def test_holding_listed_partway_gets_no_figure_of_its_own(self):
+        scenarios, _ = self.run_endpoint(self.prices(), ["V"])
+        self.assertIsNone(scenarios[0]["max_drawdown"])
+        self.assertEqual(scenarios[0]["excluded_tickers"], ["V"])
+        self.assertIsNotNone(scenarios[1]["max_drawdown"])
+        scenarios, _ = self.run_endpoint(self.prices(), ["A", "V"])
+        self.assertEqual((scenarios[0]["max_drawdown"], scenarios[0]["excluded_tickers"]), (-0.6, ["V"]))
 
 
 if __name__ == "__main__":
