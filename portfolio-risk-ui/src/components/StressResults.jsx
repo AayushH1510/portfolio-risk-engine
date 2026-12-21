@@ -7,22 +7,23 @@ import ScrollX from './ScrollX'
 
 // The API sends each window as "2008-09-01 to 2009-03-31".
 const fmtPeriod = text => String(text ?? '').replace(/\d{4}-\d{2}-\d{2}/g, fmtDate)
+const fell = s => (s.peak_date && s.max_drawdown < 0 ? `${fmtDate(s.peak_date)} to ${fmtDate(s.trough_date)}` : EMPTY)
 const recovery = days => (days == null ? 'Not yet' : `${fmtInt(days)} day${days === 1 ? '' : 's'}`)
 
 export function StressCards({ scenarios, portfolioValue }) {
   return (
     <MetricRow>
         {scenarios.map(s => {
-          const ret = s.portfolio_return
-          const dollars = isNum(ret) && isNum(portfolioValue) ? portfolioValue * ret : null
+          const loss = s.max_drawdown
+          const dollars = isNum(loss) && isNum(portfolioValue) ? portfolioValue * loss : null
           return (
             <MetricCard
               key={s.name}
               label={s.name}
-              value={fmtPct(ret)}
-              tone={ret < 0 ? 'bad' : 'neutral'}
+              value={fmtPct(loss)}
+              tone={loss < 0 ? 'bad' : 'neutral'}
               title={isNum(dollars) ? fmtMoneyFull(dollars) : undefined}
-              sub={isNum(ret) ? `${fmtMoney(dollars)} on ${fmtMoney(portfolioValue)}` : 'No price data for this window'}
+              sub={isNum(loss) ? `${fmtMoney(dollars)}, peak to trough` : 'No price data for this window'}
             />
           )
         })}
@@ -32,25 +33,31 @@ export function StressCards({ scenarios, portfolioValue }) {
 
 export function StressDetails({ scenarios }) {
   return (
-    <ScrollX label="Stress test details">
-      <table className="data-table">
-        <thead>
-          <tr><th>Scenario</th><th>Window</th><th className="num-col">Worst day</th><th className="num-col">Recovery</th></tr>
-        </thead>
-        <tbody>
-          {scenarios.map(s => (
-            <tr key={s.name}>
-              <td>
-                {s.name}
-                {s.excluded_tickers?.length > 0 && <div className="data-table-note">Excludes {s.excluded_tickers.join(', ')}: no data then</div>}
-              </td>
-              <td className="num">{fmtPeriod(s.period)}</td>
-              <td className="num num-col" style={s.worst_day < 0 ? { color: 'var(--loss)' } : undefined}>{fmtPct(s.worst_day)}</td>
-              <td className="num num-col">{isNum(s.portfolio_return) ? recovery(s.recovery_days) : EMPTY}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </ScrollX>
+    <div>
+      <ScrollX label="Stress test details">
+        <table className="data-table">
+          <thead>
+            <tr><th>Scenario</th><th>Peak to trough</th><th className="num-col">Worst day</th><th className="num-col">Recovery</th></tr>
+          </thead>
+          <tbody>
+            {scenarios.map(s => (
+              <tr key={s.name}>
+                <td>
+                  {s.name}
+                  <div className="data-table-note num">{fmtPeriod(s.period)}</div>
+                  {s.excluded_tickers?.length > 0 && <div className="data-table-note">Excludes {s.excluded_tickers.join(', ')}: no data then</div>}
+                </td>
+                <td className="num">{fell(s)}</td>
+                <td className="num num-col" style={s.worst_day < 0 ? { color: 'var(--loss)' } : undefined}>{fmtPct(s.worst_day)}</td>
+                <td className="num num-col">{isNum(s.max_drawdown) ? recovery(s.recovery_days) : EMPTY}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ScrollX>
+      <p className="state-note">
+        Each loss is the worst fall from a peak to a low inside the window. Recovery is trading days from that low back to the same peak.
+      </p>
+    </div>
   )
 }

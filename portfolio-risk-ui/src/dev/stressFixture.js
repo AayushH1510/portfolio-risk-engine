@@ -164,8 +164,8 @@ const fundamentals = {
   ],
 }
 
-const scenario = (name, period, portfolio_return, worst_day, recovery_days, excluded_tickers = []) =>
-  ({ name, period, portfolio_return, worst_day, recovery_days, excluded_tickers })
+const scenario = (name, period, max_drawdown, worst_day, recovery_days, excluded_tickers = []) =>
+  ({ name, period, max_drawdown, peak_date: period.slice(0, 10), trough_date: period.slice(-10), portfolio_return: max_drawdown, worst_day, recovery_days, excluded_tickers })
 const stressTest = {
   portfolio_value: VALUE,
   scenarios: [

@@ -17,9 +17,9 @@ const API = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 // The three windows the backend replays, with stand-in figures. Every state that isn't the
 // result lays its message over an invisible copy of this, so the card never changes size.
 const GHOST = [
-  { name: '2008 Financial Crisis', period: '2008-09-01 to 2009-03-31', portfolio_return: -0.42, worst_day: -0.089, recovery_days: 378 },
-  { name: 'COVID Crash', period: '2020-02-01 to 2020-03-31', portfolio_return: -0.27, worst_day: -0.115, recovery_days: 118 },
-  { name: '2022 Rate Shock', period: '2022-01-01 to 2022-12-31', portfolio_return: -0.33, worst_day: -0.049, recovery_days: 411 },
+  { name: '2008 Financial Crisis', period: '2008-09-01 to 2009-03-31', max_drawdown: -0.42, peak_date: '2008-09-02', trough_date: '2008-11-20', worst_day: -0.089, recovery_days: 378 },
+  { name: 'COVID Crash', period: '2020-02-01 to 2020-03-31', max_drawdown: -0.27, peak_date: '2020-02-19', trough_date: '2020-03-23', worst_day: -0.115, recovery_days: 118 },
+  { name: '2022 Rate Shock', period: '2022-01-01 to 2022-12-31', max_drawdown: -0.33, peak_date: '2022-01-03', trough_date: '2022-11-03', worst_day: -0.049, recovery_days: 411 },
 ]
 
 function Framed({ portfolioValue, children }) {
