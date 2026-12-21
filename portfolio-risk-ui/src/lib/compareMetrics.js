@@ -31,6 +31,12 @@ export const METRIC_DIRECTIONS = {
   // head-to-head table, never awarded a WIN, never counted in "wins X of Y".
   beta:       { label: 'Beta',       comparable: false },
   alpha:      { label: 'Alpha',      score: v => v },   // higher raw value = better
+  // Monte Carlo figures, as growth from the start or a probability.
+  mc_median:  { label: 'Median outcome',       score: v => v },
+  mc_bad:     { label: 'Bad year',             score: v => v },
+  mc_good:    { label: 'Good year',            score: v => v },
+  mc_profit:  { label: 'Chance of profit',     score: v => v },
+  mc_loss:    { label: 'Chance of a 10% loss', score: v => -v },  // lower = better
 }
 
 // Returns 'A', 'B', or null (missing data, a metric marked non-comparable,
