@@ -2,17 +2,23 @@ import { TrustPage, TrustSection } from '../components/LandingLayout'
 
 export default function Privacy() {
   return (
-    <TrustPage title="Privacy Policy" updated="September 25, 2026">
+    <TrustPage title="Privacy Policy" updated="December 22, 2026">
       <TrustSection heading="What we collect">
         <p>
           If you sign in, we collect your <strong>email address</strong> through Supabase Authentication -
-          we never see or store your password directly.
+          we never see or store your password directly. If you sign in with Google, Google also passes on the
+          <strong>name and profile picture</strong> on your Google account, which are stored with your sign-in;
+          Varense does not use them.
         </p>
         <p>
           If you save a portfolio, we store the <strong>tickers and weights</strong> you chose to save,
-          along with the portfolio value and time period you configured. That's it - we don't collect
-          your name, address, phone number, or anything else beyond what's needed to make "saved portfolios"
+          along with the name you gave it, the portfolio value and the time period you configured. We don't
+          ask for your address, phone number, or anything else beyond what's needed to make "saved portfolios"
           work.
+        </p>
+        <p>
+          If you send feedback, we store <strong>what you wrote</strong>, the type of feedback you picked and
+          the page you sent it from, and, if you are signed in, your account's ID.
         </p>
         <p>
           We use <strong>Vercel Web Analytics</strong> to see how many people visit the site and which
@@ -30,8 +36,8 @@ export default function Privacy() {
           Varense uses two third-party market data providers, each for a different part of the app.{' '}
           <strong>Twelve Data</strong> powers portfolio analysis, backtesting, and Monte Carlo
           simulation - the historical price data your risk metrics are calculated from.{' '}
-          <strong>Finnhub</strong> powers the individual stock drawer and the Valuation tab - real-time
-          quotes and company fundamentals for a ticker you click into.
+          <strong>Finnhub</strong> powers the individual stock drawer, the Valuation tab and the
+          sector breakdown - real-time quotes and company fundamentals for the tickers you analyse.
         </p>
         <p>
           Both are public market information, not personal data about you, and neither is linked to your
