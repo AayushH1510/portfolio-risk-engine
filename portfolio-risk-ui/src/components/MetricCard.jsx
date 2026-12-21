@@ -1,44 +1,47 @@
-export default function MetricCard({ label, value, sub, tone = 'neutral', mono = true, small = false }) {
-  const toneColor = {
-    good:    'var(--signal-positive)',
-    bad:     'var(--signal-negative)',
-    warning: 'var(--signal-caution)',
-    neutral: 'var(--text-primary)',
-  }[tone] || 'var(--text-primary)'
+const TONES = { bad: 'loss', warning: 'caution' }
 
-  // DESIGN.md Metric Card spec: only warning/negative states get a signal-coloured
-  // top border — good/neutral keep the default light hairline-top treatment.
-  const topBorder = (tone === 'bad' || tone === 'warning') ? `2px solid ${toneColor}` : undefined
-
+// label, value and sub can be text or nodes. tone 'good' and 'neutral' are both
+// bone: only a loss or something to watch takes a colour. `small` is the
+// secondary size. `title` is the full figure when `value` is shortened.
+export default function MetricCard({ label, value, sub, tone = 'neutral', mono = true, small = false, title }) {
+  // A label can be cut with an ellipsis, also when it is wrapped in a MetricTooltip.
+  const labelText = [label, label?.props?.children].find(t => typeof t === 'string')
   return (
-    <div className="card" style={{
-      padding: small ? '12px 14px' : '14px 16px',
-      ...(topBorder ? { borderTop: topBorder } : {}),
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 4,
-    }}>
-      <div style={{
-        fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', letterSpacing: 'var(--tracking-caption)',
-        textTransform: 'uppercase', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)',
-      }}>
-        {label}
-      </div>
-      <div style={{
-        fontSize: small ? 18 : 22,
-        fontWeight: 'var(--weight-semibold)',
-        color: toneColor,
-        fontFamily: mono ? 'var(--font-mono)' : 'var(--font-primary)',
-        letterSpacing: '-0.02em',
-        lineHeight: 1.1,
-      }}>
-        {value}
-      </div>
-      {sub && (
-        <div className="metric-card-sub" style={{ fontSize: 'var(--text-micro)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)', marginTop: 1 }}>
-          {sub}
+    <div className="metric">
+      <div className="metric-inner">
+        <div className="label label-line" title={labelText}>{label}</div>
+        <div
+          className={`metric-value${small ? ' sm' : ''}`}
+          data-tone={TONES[tone]}
+          title={title}
+          style={mono ? undefined : { fontFamily: 'var(--font-body)' }}
+        >
+          {value}
         </div>
-      )}
+        <div className="metric-sub" title={typeof sub === 'string' ? sub : undefined}>{sub}</div>
+      </div>
+    </div>
+  )
+}
+
+// Same box as a loaded card, so nothing moves when the data arrives.
+export function MetricCardSkeleton({ small = false }) {
+  return (
+    <div className="metric" aria-hidden="true">
+      <div className="metric-inner">
+        <div className="label"><span className="skeleton" style={{ width: '55%', height: '1.4em' }} /></div>
+        <div className={`metric-value${small ? ' sm' : ''}`}><span className="skeleton" style={{ width: '70%', height: '1.2em' }} /></div>
+        <div className="metric-sub"><span className="skeleton" style={{ width: '85%', height: '1.2em' }} /></div>
+      </div>
+    </div>
+  )
+}
+
+// A row of metric cards with the layout from DESIGN.md (5, 3 + 2, 2 + 2 + 1).
+export function MetricRow({ children }) {
+  return (
+    <div className="metric-row">
+      <div className="metric-grid">{children}</div>
     </div>
   )
 }

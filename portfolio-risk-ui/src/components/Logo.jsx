@@ -26,7 +26,7 @@ const PATH_SIMPLE = 'M5,48 L18,48 L36,34 L48,48 L59,48';
 const BOX = { standard: '3 9 58 41', solid: '2 5 60 45' };
 const ASPECT = { standard: 58 / 41, solid: 60 / 45 };
 
-function Mark({ detail = 'full', ink = '#F6F1EA', height, title }) {
+function Mark({ detail = 'full', ink = 'currentColor', height, title }) {
   const solid = detail === 'solid';
   const box = solid ? BOX.solid : BOX.standard;
   const aspect = solid ? ASPECT.solid : ASPECT.standard;
@@ -93,10 +93,10 @@ export default function Logo({
       <Mark detail={detail} ink="currentColor" height={(stacked ? 41 : 31) * scale} title="Varense" />
       <span
         style={{
-          fontFamily: 'var(--font-primary)',
-          fontWeight: 500,
+          fontFamily: 'var(--font-display)',
+          fontWeight: 300,
           fontSize: (stacked ? 24 : 32) * scale,
-          letterSpacing: '-0.035em',
+          letterSpacing: '-0.02em',
           lineHeight: 1,
           whiteSpace: 'nowrap',
         }}

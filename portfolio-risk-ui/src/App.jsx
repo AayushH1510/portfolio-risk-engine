@@ -1,10 +1,11 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import axios from 'axios'
+import './app-fonts.css'
 import Sidebar from './components/Sidebar'
 import Logo from './components/Logo'
-import Dashboard from './pages/Dashboard'
-import RiskAnalysis from './pages/RiskAnalysis'
+import Dashboard, { DashboardSkeleton } from './pages/Dashboard'
+import RiskAnalysis, { RiskAnalysisSkeleton } from './pages/RiskAnalysis'
 import MonteCarlo from './pages/MonteCarlo'
 import Frontier from './pages/Frontier'
 import Valuation from './pages/Valuation'
@@ -22,8 +23,11 @@ import { useAnalysis } from './hooks/useAnalysis'
 import { usePortfolios } from './hooks/usePortfolios'
 import { useAuth } from './hooks/useAuth'
 import useCompactViewport from './hooks/useCompactViewport'
+import useEdgeFade from './hooks/useEdgeFade'
 import ErrorBoundary from './components/ErrorBoundary'
+import { MenuIcon, SpinnerIcon, UserIcon } from './components/Icons'
 import { supportsFinePointer } from './lib/pointer'
+import { recentChange } from './lib/recentChange'
 import { buildSectorRows, hasTransientFailure } from './lib/sectorExposure'
 
 // Matches api.py's FUNDAMENTALS_FAILURE_TTL exactly — that's how long the
@@ -105,12 +109,15 @@ export default function App() {
   // running, the drawer needs to stay open and Run Analysis (step 4's own
   // anchor) must not auto-close it out from under the tour.
   const [tourActive, setTourActive]   = useState(false)
+  // Read when a run finishes: the tour's last step starts one and ends the tour.
+  const tourActiveRef = useRef(false)
+  tourActiveRef.current = tourActive
 
   const { user, loading: authLoading, signInWithGoogle, signInWithEmail, signUpWithEmail, signOut } = useAuth()
   const analysis = useAnalysis()
   const { portfolios, savePortfolio, deletePortfolio } = usePortfolios(user)
   const compB = useComparison()
-  const { data, loading, error, hasRun, heavyLoading, heavyError, runAnalysis, tickers, weights } = analysis
+  const { data, run, loading, error, hasRun, heavyLoading, heavyError, runAnalysis, tickers, weights } = analysis
   const { rateLimited, heavyRateLimited, retryRun, retryHeavy } = analysis
   const isCompactViewport = useCompactViewport()
 
@@ -121,7 +128,7 @@ export default function App() {
   // both export trigger points (ExportMenu below, Sidebar's own ExportPDF)
   // read the same small, stable object instead of each picking fields off
   // compB themselves.
-  const comparisonForExport = { hasRun: compB.hasRun, data: compB.data, tickers: compB.tickers, weights: compB.weights }
+  const comparisonForExport = { hasRun: compB.hasRun, data: compB.data, tickers: compB.run?.tickers, weights: compB.run?.weights }
 
   useEffect(() => {
     if (!data || !tickers.length) {
@@ -185,15 +192,26 @@ export default function App() {
     fetchSectorData(false)
   }, [data])
 
-  // Keep the active tab in view when the header bar overflows (narrow
-  // widths). scrollLeft = offsetLeft rather than scrollIntoView(): the
-  // latter walks up and scrolls ancestors too, and the app shell above
-  // this is overflow:hidden, which turns that into visible surprises.
-  useEffect(() => {
-    const container = tabBarRef.current
-    const activeEl  = tabRefs.current[activeTab]
-    if (container && activeEl) container.scrollLeft = activeEl.offsetLeft
+  // Place the gradient underline (14px in from each side of the active tab)
+  // and keep that tab in view when the bar overflows. scrollLeft rather than
+  // scrollIntoView(), which would scroll the app frame's clipped ancestors
+  // too. Measured again when the bar resizes or the fonts arrive.
+  const [underline, setUnderline] = useState(null)
+  useLayoutEffect(() => {
+    const bar = tabBarRef.current
+    const measure = () => {
+      const tab = tabRefs.current[activeTab]
+      if (!tab) return
+      setUnderline({ width: tab.offsetWidth - 28, transform: `translateX(${tab.offsetLeft + 14}px)` })
+      bar.scrollLeft = tab.offsetLeft - (bar.clientWidth - tab.offsetWidth) / 2
+    }
+    measure()
+    document.fonts?.ready.then(measure)
+    const observer = new ResizeObserver(measure)
+    observer.observe(bar)
+    return () => observer.disconnect()
   }, [activeTab])
+  useEdgeFade(tabBarRef)
 
   // Mouse-wheel reachability for the tab bar (RESPONSIVE_AUDIT.md's 1280px
   // nav-fit fix, item 2). `overflowX:'auto'` already scrolls by touch-drag,
@@ -254,7 +272,7 @@ export default function App() {
   const handleRunAnalysis = (customDates) => {
     setStressTestData(null)
     setValuationData(null)
-    runAnalysis(customDates, () => { if (!tourActive) closeSidebarDrawer() })
+    runAnalysis(customDates, () => { if (!tourActiveRef.current) closeSidebarDrawer() })
   }
 
   const handleLoadPortfolio = (p) => {
@@ -263,6 +281,13 @@ export default function App() {
     analysis.setPeriod(p.period)
     analysis.setPortfolioValue(p.portfolio_value)
   }
+
+  // The drawer's chart comes from the last run's own prices: no request. A ticker
+  // that run didn't cover has none, and the drawer leaves the chart out.
+  const drawerHistory = useMemo(
+    () => recentChange(data?.per_ticker_cumulative_returns?.[drawerTicker]),
+    [data, drawerTicker],
+  )
 
   const openDrawer = (ticker, weight) => {
     setDrawerTicker(ticker)
@@ -274,21 +299,12 @@ export default function App() {
     setDrawerWeight(null)
   }
 
-  // No fallback string here on purpose — this only ever renders inside
-  // `{user && (...)}` below now, so there's nothing for a fallback to
-  // paper over. The old `|| 'PR'` was the actual bug this pass fixed: the
-  // avatar rendered unconditionally (a sibling after the signed-in/
-  // signed-out ternary, not inside it), so a signed-out visitor saw both
-  // "Sign in" and a "PR" initials-avatar look-alike implying someone was
-  // already signed in.
   const initials = user?.email?.slice(0, 2).toUpperCase()
 
+  const needsRun = !hasRun && activeTab !== 'learn' && activeTab !== 'valuation'
+
   return (
-    <div className="grain-canvas app-shell" style={{ overflow: 'hidden', background: 'var(--surface-canvas)', position: 'relative' }}>
-      <div className="vignette-layer" />
-
-      <div style={{ display: 'flex', height: '100%', position: 'relative', zIndex: 1 }}>
-
+    <div className="app-shell">
       {showAuth && (
         <AuthModal
           onSignInGoogle={signInWithGoogle}
@@ -301,17 +317,14 @@ export default function App() {
       <StockDrawer
         ticker={drawerTicker}
         weight={drawerWeight}
+        history={drawerHistory}
         onClose={closeDrawer}
       />
 
       <OnboardingTour onActiveChange={setTourActive} />
 
-      {/* Backdrop — only visible/interactive below 1024px (.sidebar-backdrop,
-          index.css); mounting it unconditionally on sidebarOpen is safe
-          since it's display:none at 1024px+ regardless of this state. */}
-      {sidebarOpen && (
-        <div className="sidebar-backdrop" onClick={closeSidebarDrawer} />
-      )}
+      {/* Hidden by CSS at 1024px and up, where the sidebar is a column. */}
+      {sidebarOpen && <div className="sidebar-backdrop" onClick={closeSidebarDrawer} />}
 
       <Sidebar
         {...analysis}
@@ -328,6 +341,7 @@ export default function App() {
         onShowAuth={() => setShowAuth(true)}
         onTickerClick={openDrawer}
         drawerOpen={sidebarOpen}
+        tourActive={tourActive}
         onCloseDrawer={closeSidebarDrawer}
         sectorData={sectorData}
         comparison={comparisonForExport}
@@ -335,73 +349,45 @@ export default function App() {
         valuationData={valuationData}
       />
 
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0 }}>
-
-        <header style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '0 12px', height: 48,
-          background: 'transparent',
-          borderBottom: 'var(--border-default)',
-          flexShrink: 0, minWidth: 0, overflow: 'hidden',
-        }}>
+      <div className="app-column">
+        <header className="app-header">
           <button
+            type="button"
             className="sidebar-hamburger"
             onClick={() => setSidebarOpen(o => !o)}
             aria-label={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
             aria-expanded={sidebarOpen}
-            style={{
-              width: 44, height: 44, flexShrink: 0, marginRight: 2,
-              alignItems: 'center', justifyContent: 'center',
-              background: 'transparent', border: 'none', cursor: 'pointer', padding: 0,
-            }}
           >
-            <svg width="18" height="14" viewBox="0 0 18 14" fill="none">
-              <path d="M0 1H18M0 7H18M0 13H18" stroke="var(--text-primary)" strokeWidth="1.6" strokeLinecap="round" />
-            </svg>
+            <MenuIcon size={18} stroke={1.5} />
           </button>
 
-          <nav
-            ref={tabBarRef}
-            className="tab-bar-scroll"
-            style={{
-              display: 'flex', gap: 0, height: '100%', alignItems: 'stretch',
-              overflowX: 'auto', flex: 1, minWidth: 0, position: 'relative',
-              WebkitOverflowScrolling: 'touch', scrollSnapType: 'x proximity',
-            }}
-          >
-            {TABS.map(tab => {
-              const active   = activeTab === tab.id
-              const unlocked = tab.id === 'learn' || tab.id === 'valuation' || tab.id === 'dashboard' || tab.id === 'compare' || hasRun
-              return (
-                <button
-                  key={tab.id}
-                  ref={el => { tabRefs.current[tab.id] = el }}
-                  onClick={() => unlocked && setActiveTab(tab.id)}
-                  aria-current={active ? 'page' : undefined}
-                  className="app-tab-btn"
-                  style={{
-                    fontSize: 'var(--text-body-sm)', fontWeight: 'var(--weight-medium)',
-                    letterSpacing: 'var(--tracking-tab)', textTransform: 'uppercase',
-                    fontFamily: 'var(--font-primary)',
-                    background: 'transparent', border: 'none',
-                    borderBottom: active ? '2px solid var(--signal-positive)' : '2px solid transparent',
-                    color: active ? 'var(--text-primary)' : !unlocked ? 'var(--text-faint)' : 'var(--text-muted)',
-                    cursor: !unlocked ? 'not-allowed' : 'pointer',
-                    transition: 'all var(--duration-fast) var(--ease-standard)', whiteSpace: 'nowrap', flexShrink: 0,
-                    scrollSnapAlign: 'start',
-                  }}
-                >
-                  {tab.label}
-                </button>
-              )
-            })}
+          <nav className="tab-bar" aria-label="Sections">
+            <div ref={tabBarRef} className="tab-bar-scroll">
+              {TABS.map(tab => {
+                const unlocked = hasRun || ['dashboard', 'valuation', 'compare', 'learn'].includes(tab.id)
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    ref={el => { tabRefs.current[tab.id] = el }}
+                    onClick={() => unlocked && setActiveTab(tab.id)}
+                    aria-current={activeTab === tab.id ? 'page' : undefined}
+                    aria-disabled={!unlocked || undefined}
+                    title={unlocked ? undefined : 'Run an analysis first'}
+                    className="app-tab-btn"
+                  >
+                    {tab.label}
+                  </button>
+                )
+              })}
+              {underline && <span className="tab-underline" style={underline} />}
+            </div>
           </nav>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, marginLeft: 8 }}>
-            <FeedbackButton user={user} />
+          <FeedbackButton user={user} />
 
-            {hasRun && (
-              <div className="header-export-actions">
+          {hasRun && (
+            <div className="header-export-actions">
                 <ExportMenu
                   data={data} tickers={tickers} weights={weights}
                   portfolioValue={analysis.portfolioValue}
@@ -410,154 +396,73 @@ export default function App() {
                   stressTestData={stressTestData}
                   valuationData={valuationData}
                 />
-              </div>
-            )}
-
-            {/* Sign-in/account — hidden below the compact-viewport
-                threshold (.header-account-actions, index.css): moved into
-                the sidebar drawer there instead (Sidebar.jsx's own
-                sidebar-account-actions, alongside Export — §3 already
-                established the drawer as the action surface at phone
-                width, not the header). display/gap live in that class, not
-                here, for the usual inline-always-wins-over-a-media-query
-                reason every other responsive fix in this file relies on. */}
-            <div className="header-account-actions">
-              {authLoading ? null : user ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div style={{ fontSize: 'var(--text-body-sm)', color: 'var(--text-secondary)', maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {user.email?.split('@')[0]}
-                  </div>
-                  <button
-                    onClick={signOut}
-                    style={{
-                      fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', padding: '4px 10px',
-                      border: 'var(--border-default)', fontFamily: 'var(--font-primary)',
-                      background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer',
-                    }}
-                  >
-                    Sign out
-                  </button>
-                </div>
-              ) : (
-                <button
-                  onClick={() => setShowAuth(true)}
-                  style={{
-                    fontSize: 'var(--text-body-sm)', fontWeight: 'var(--weight-medium)', padding: '10px 20px',
-                    border: 'var(--border-default)', fontFamily: 'var(--font-primary)',
-                    background: 'transparent', color: 'var(--text-primary)',
-                    cursor: 'pointer', letterSpacing: '0.02em', textTransform: 'uppercase',
-                    transition: 'all var(--duration-fast) var(--ease-standard)',
-                  }}
-                  onMouseEnter={e => { e.currentTarget.style.background = 'var(--surface-elevated)'; e.currentTarget.style.borderColor = 'var(--line-emphasis)' }}
-                  onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'var(--line-hairline)' }}
-                >
-                  Sign in
-                </button>
-              )}
-
-              {/* Only ever rendered for a signed-in user now — see this
-                  section's own comment above `initials` for the bug this
-                  fixes. */}
-              {user && (
-                <div style={{
-                  width: 32, height: 32,
-                  background: 'var(--signal-positive)',
-                  border: 'var(--border-default)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 'var(--text-body-sm)', fontWeight: 'var(--weight-semibold)',
-                  fontFamily: 'var(--font-mono)',
-                  color: 'var(--surface-canvas)',
-                }}>
-                  {initials}
-                </div>
-              )}
             </div>
+          )}
 
-            {/* Compact-viewport-only counterpart to the block above: an
-                icon, not text, signalling signed-in/signed-out at a glance
-                without spending header width on it — the actual sign-in/
-                sign-out controls live in the drawer this opens. Hidden by
-                default, shown only inside the compact-viewport block
-                (.header-account-indicator, index.css) — the exact inverse
-                of .header-account-actions, so exactly one of the two is
-                ever visible at a given width. */}
-            <button
-              className="header-account-indicator"
-              onClick={() => setSidebarOpen(true)}
-              aria-label={user ? 'Signed in — open account menu' : 'Signed out — open account menu'}
-              title={user ? 'Signed in' : 'Signed out'}
-            >
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-                <circle cx="9" cy="6.2" r="3.2" stroke={user ? 'var(--signal-positive)' : 'var(--text-muted)'} strokeWidth="1.6" />
-                <path d="M2.4 16c0-3.6 2.9-6.2 6.6-6.2s6.6 2.6 6.6 6.2" stroke={user ? 'var(--signal-positive)' : 'var(--text-muted)'} strokeWidth="1.6" strokeLinecap="round" />
-              </svg>
-            </button>
+          {/* On a phone these move into the sidebar, and the icon below opens it. */}
+          <div className="header-account-actions">
+            {authLoading ? null : user ? (
+              <>
+                <button type="button" className="btn-quiet" onClick={signOut}>Sign out</button>
+                <div className="avatar" title={user.email}>{initials}</div>
+              </>
+            ) : (
+              <button type="button" className="btn-outline" onClick={() => setShowAuth(true)}>Sign in</button>
+            )}
           </div>
+          <button
+            type="button"
+            className="header-account-indicator"
+            data-signed-in={user ? '' : undefined}
+            onClick={() => setSidebarOpen(true)}
+            aria-label={user ? 'Signed in, open account menu' : 'Signed out, open account menu'}
+          >
+            <UserIcon size={18} stroke={1.5} />
+          </button>
         </header>
 
-        <main style={{ flex: 1, overflow: 'hidden', padding: 16, minHeight: 0 }}>
+        <main className="app-main">
+          {error && (rateLimited
+            ? <BusyNotice onRetry={retryRun} />
+            : <div className="notice" role="alert">{error}</div>)}
 
-          {error && rateLimited && (
-            <div style={{ marginBottom: 12 }}>
-              <BusyNotice onRetry={retryRun} />
+          {loading && (activeTab === 'dashboard' || activeTab === 'risk' ? (
+            <div className="tab-panel">{activeTab === 'dashboard' ? <DashboardSkeleton /> : <RiskAnalysisSkeleton />}</div>
+          ) : (
+            <div className="start tab-panel" role="status">
+              <SpinnerIcon size={24} stroke={1.5} style={{ color: 'var(--text-3)' }} />
+              <p>Fetching data and running the analysis. Taking longer than usual? A quick refresh usually does the trick.</p>
             </div>
-          )}
+          ))}
 
-          {error && !rateLimited && (
-            <div style={{
-              background: 'var(--signal-negative-wash)', border: '1px solid var(--signal-negative)',
-              padding: '10px 14px', marginBottom: 12,
-              fontSize: 'var(--text-body-sm)', color: 'var(--signal-negative)', fontFamily: 'var(--font-primary)',
-            }}>
-              {error}
-            </div>
-          )}
-
-          {loading && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', flexDirection: 'column', gap: 16 }}>
-              <svg className="spin" width="32" height="32" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="12" r="10" stroke="var(--signal-positive)" strokeWidth="3" strokeDasharray="40 20"/>
-              </svg>
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-                <div style={{ fontSize: 'var(--text-body)', color: 'var(--text-muted)' }}>Fetching data and running analysis...</div>
-                <div style={{ fontSize: 'var(--text-body-sm)', color: 'var(--text-muted)' }}>Taking longer than usual? A quick refresh usually does the trick.</div>
-              </div>
-            </div>
-          )}
-
-          {!loading && !hasRun && activeTab !== 'learn' && activeTab !== 'valuation' && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', flexDirection: 'column', gap: 16, textAlign: 'center' }}>
-              <Logo variant="mark" size={48} ink="var(--signal-positive)" />
-              <div>
-                <div style={{ fontFamily: 'var(--font-primary)', fontSize: 'var(--text-heading-sm)', fontWeight: 'var(--weight-medium)', letterSpacing: 'var(--tracking-heading-sm)', color: 'var(--text-primary)', marginBottom: 6 }}>Varense</div>
-                <div style={{ fontSize: 'var(--text-body)', color: 'var(--text-secondary)', maxWidth: 380, lineHeight: 1.6 }}>
-                  Your portfolio's already loaded with three tech stocks. Hit Run Analysis to see what your risk actually looks like.
-                  {!user && <span> <span style={{ color: 'var(--signal-positive)', cursor: 'pointer', fontWeight: 'var(--weight-semibold)' }} onClick={() => setShowAuth(true)}>Sign in</span> to save your portfolios.</span>}
-                </div>
-              </div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+          {!loading && needsRun && (
+            <div className="start tab-panel">
+              <Logo variant="mark" size={44} />
+              <h1 className="heading">See what your risk looks like</h1>
+              <p>
+                Your portfolio is already loaded with three tech stocks. Press Run analysis to see what your risk actually looks like.
+                {!user && <>{' '}<button type="button" className="btn-text" style={{ font: 'inherit' }} onClick={() => setShowAuth(true)}>Sign in</button> to save your portfolios.</>}
+              </p>
+              <ul className="start-list">
                 {['VaR & CVaR', 'Sharpe & Sortino', 'Monte Carlo', 'Efficient Frontier', 'Beta & Alpha'].map(f => (
-                  <div key={f} style={{ fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', letterSpacing: 'var(--tracking-caption)', textTransform: 'uppercase', padding: '4px 10px', background: 'var(--signal-positive-wash)', border: '1px solid var(--signal-positive)', color: 'var(--signal-positive)', fontFamily: 'var(--font-primary)' }}>
-                    {f}
-                  </div>
+                  <li key={f} className="pill">{f}</li>
                 ))}
-              </div>
+              </ul>
             </div>
           )}
 
-          {!loading && (hasRun || activeTab === 'learn' || activeTab === 'valuation') && (
-            <div style={{ height: '100%' }} className="fade-up">
+          {!loading && !needsRun && (
+            <div className="tab-panel">
               <ErrorBoundary resetKey={activeTab}>
-              {activeTab === 'dashboard'  && <Dashboard  data={data} tickers={tickers} weights={weights} portfolioValue={analysis.portfolioValue} onTickerClick={openDrawer} sectorData={sectorData} sectorLoading={sectorLoading} />}
-              {activeTab === 'risk'       && <RiskAnalysis data={data} tickers={tickers} weights={weights} portfolioValue={analysis.portfolioValue} onTickerClick={openDrawer} onStressTestLoaded={setStressTestData} />}
+              {activeTab === 'dashboard'  && <Dashboard  data={data} run={run} onTickerClick={openDrawer} sectorData={sectorData} sectorLoading={sectorLoading} heavyError={heavyError} heavyLoading={heavyLoading} />}
+              {activeTab === 'risk'       && <RiskAnalysis data={data} run={run} tickers={tickers} weights={weights} portfolioValue={analysis.portfolioValue} onTickerClick={openDrawer} onStressTestLoaded={setStressTestData} />}
               {activeTab === 'montecarlo' && <MonteCarlo  data={data} heavyLoading={heavyLoading} heavyError={heavyError} heavyRateLimited={heavyRateLimited} onRetryHeavy={retryHeavy} />}
-              {activeTab === 'frontier'   && <Frontier    data={data} tickers={tickers} weights={weights} heavyLoading={heavyLoading} heavyError={heavyError} heavyRateLimited={heavyRateLimited} onRetryHeavy={retryHeavy} />}
+              {activeTab === 'frontier'   && <Frontier    data={data} run={run} onTickerClick={openDrawer} tickers={tickers} weights={weights} heavyLoading={heavyLoading} heavyError={heavyError} heavyRateLimited={heavyRateLimited} onRetryHeavy={retryHeavy} />}
               {activeTab === 'valuation'  && <Valuation   tickers={tickers} onTickerClick={openDrawer} onValuationLoaded={setValuationData} />}
               {activeTab === 'compare'    && (
                 <CompareWrapper
-                  dataA={data} tickersA={tickers} nameA="Portfolio A"
-                  compB={compB} portfolios={portfolios}
-                  heavyLoading={heavyLoading}
+                  dataA={data} runA={run} compB={compB} portfolios={portfolios}
+                  heavyLoading={heavyLoading} heavyError={heavyError} heavyRateLimited={heavyRateLimited} onRetryHeavy={retryHeavy}
                 />
               )}
               {activeTab === 'backtest'   && <Backtest data={data} tickers={tickers} weights={weights} heavyLoading={heavyLoading} heavyError={heavyError} heavyRateLimited={heavyRateLimited} onRetryHeavy={retryHeavy} />}
@@ -567,26 +472,15 @@ export default function App() {
           )}
         </main>
 
-        {/* .app-footer: padding lives in that class (index.css), not here,
-            for the usual inline-always-wins-over-a-media-query reason every
-            other responsive fix in this codebase has had to route around. */}
-        <div className="app-footer" style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap',
-          fontSize: 'var(--text-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)',
-          borderTop: 'var(--border-default)', background: 'transparent', flexShrink: 0,
-        }}>
-          <span>Varense - educational tool only. Not financial advice. Past performance does not guarantee future results.</span>
-          <span style={{ display: 'flex', gap: 12, marginLeft: 12 }}>
-            {/* Feedback's own trigger portals in here on desktop — see
-                .footer-feedback-link (index.css) and FeedbackButton.jsx's
-                own comment for why this is its desktop home while phone
-                keeps the header icon. */}
+        <footer className="app-footer">
+          <span>Varense · educational tool only. Not financial advice. Past performance does not guarantee future results.</span>
+          <span className="app-footer-links">
+            {/* FeedbackButton.jsx puts its desktop link here. */}
             <span id="footer-feedback-slot" />
-            <Link to="/privacy" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Privacy</Link>
-            <Link to="/terms" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Terms</Link>
+            <Link to="/privacy">Privacy</Link>
+            <Link to="/terms">Terms</Link>
           </span>
-        </div>
-      </div>
+        </footer>
       </div>
     </div>
   )

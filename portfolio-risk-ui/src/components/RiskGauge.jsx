@@ -1,153 +1,44 @@
-import { useCallback, useRef, useState } from 'react'
-import { cssVar } from '../lib/cssVar'
+import { EMPTY, fmtPct, fmtScore, isNum } from '../lib/format'
 import MetricTooltip from './MetricTooltip'
-import useCanvasSize from '../hooks/useCanvasSize'
 
 function computeRiskScore(vol, drawdown, varPct) {
-  const v  = isFinite(vol)      ? vol      : 0.15
-  const dd = isFinite(drawdown) ? drawdown : -0.10
-  const vp = isFinite(varPct)   ? varPct   : -0.02
-  const volScore = Math.min((v / 0.40) * 100, 100)
-  const ddScore  = Math.min((Math.abs(dd) / 0.60) * 100, 100)
-  const varScore = Math.min((Math.abs(vp) / 0.05) * 100, 100)
+  const volScore = Math.min((vol / 0.40) * 100, 100)
+  const ddScore  = Math.min((Math.abs(drawdown) / 0.60) * 100, 100)
+  const varScore = Math.min((Math.abs(varPct) / 0.05) * 100, 100)
   return Math.round(volScore * 0.4 + ddScore * 0.35 + varScore * 0.25)
 }
 
-function riskLabel(score) {
-  if (score < 25) return { label: 'Low',      color: 'var(--signal-positive)' }
-  if (score < 50) return { label: 'Moderate', color: 'var(--chart-highlight)' }
-  if (score < 75) return { label: 'Elevated', color: 'var(--signal-caution)' }
-  return              { label: 'High',      color: 'var(--signal-negative)' }
-}
+const riskLabel = score =>
+  score < 25 ? 'Low' : score < 50 ? 'Moderate' : score < 75 ? 'Elevated' : 'High'
+
+// Four arcs, low to high, meeting at scores 25, 50 and 75 with a small gap.
+const ARCS = [
+  { d: 'M20 98.7A80 80 0 0 1 41.7 45.2',   stroke: 'rgb(246 241 234 / 0.22)' },
+  { d: 'M45.2 41.7A80 80 0 0 1 97.5 20',   stroke: 'rgb(246 241 234 / 0.38)' },
+  { d: 'M102.5 20A80 80 0 0 1 154.8 41.7', stroke: 'var(--caution)' },
+  { d: 'M158.3 45.2A80 80 0 0 1 180 98.7', stroke: 'var(--loss)' },
+]
+const NEEDLE = 62
 
 export default function RiskGauge({ vol, drawdown, varPct }) {
-  const canvasRef  = useRef(null)
-  const [hovered, setHovered] = useState(false)
-
-  const score = computeRiskScore(vol, drawdown, varPct)
-  const { label, color } = riskLabel(score)
-
-  const draw = useCallback((ctx, W, H) => {
-    const cx     = W / 2
-    const cy     = H * 0.68
-    const R      = Math.min(W * 0.44, H * 0.82)
-    // 9 o'clock (180°) → clockwise 180° → 3 o'clock (0°/360°)
-    const START  = Math.PI        // 180° = 9 o'clock
-    const SWEEP  = Math.PI        // 180° sweep
-    const arcEnd = START + SWEEP  // = 360° = 3 o'clock
-
-    // Match card background
-    ctx.fillStyle = cssVar('var(--surface-card)')
-    ctx.fillRect(0, 0, W, H)
-
-    // Track arc — subtle background
-    ctx.beginPath()
-    ctx.arc(cx, cy, R * 0.78, START, arcEnd)
-    ctx.strokeStyle = cssVar('rgba(var(--text-primary-rgb),0.05)')
-    ctx.lineWidth   = R * 0.10
-    ctx.lineCap     = 'round'
-    ctx.stroke()
-
-    // Colour zones — thin, low opacity reference
-    const zones = [
-      { from: 0,    to: 0.25, color: 'var(--signal-positive)' },
-      { from: 0.25, to: 0.50, color: 'var(--chart-highlight)' },
-      { from: 0.50, to: 0.75, color: 'var(--signal-caution)' },
-      { from: 0.75, to: 1.00, color: 'var(--signal-negative)' },
-    ]
-    zones.forEach(z => {
-      ctx.beginPath()
-      ctx.arc(cx, cy, R * 0.78, START + z.from * SWEEP, START + z.to * SWEEP)
-      ctx.strokeStyle = cssVar(z.color)
-      ctx.lineWidth   = R * 0.10
-      ctx.globalAlpha = 0.18
-      ctx.stroke()
-      ctx.globalAlpha = 1
-    })
-
-    // Active arc
-    const scoreAngle = START + (score / 100) * SWEEP
-    const actGrad = ctx.createLinearGradient(
-      cx + R * Math.cos(START), cy + R * Math.sin(START),
-      cx + R * Math.cos(scoreAngle), cy + R * Math.sin(scoreAngle)
-    )
-    actGrad.addColorStop(0, cssVar('var(--signal-positive)'))
-    actGrad.addColorStop(0.33, cssVar('var(--chart-highlight)'))
-    actGrad.addColorStop(0.66, cssVar('var(--signal-caution)'))
-    actGrad.addColorStop(1, cssVar(color))
-
-    ctx.beginPath()
-    ctx.arc(cx, cy, R * 0.78, START, scoreAngle)
-    ctx.strokeStyle = actGrad
-    ctx.lineWidth   = R * 0.10
-    ctx.lineCap     = 'round'
-    ctx.stroke()
-
-    // Minimal tick marks — just 5 markers, no labels
-    for (let t = 0; t <= 100; t += 25) {
-      const a  = START + (t / 100) * SWEEP
-      const r1 = R * 0.68
-      const r2 = R * 0.75
-      ctx.beginPath()
-      ctx.moveTo(cx + r1 * Math.cos(a), cy + r1 * Math.sin(a))
-      ctx.lineTo(cx + r2 * Math.cos(a), cy + r2 * Math.sin(a))
-      ctx.strokeStyle = cssVar('rgba(var(--text-primary-rgb),0.2)')
-      ctx.lineWidth   = 1
-      ctx.stroke()
-    }
-
-    // Needle
-    const na   = START + (score / 100) * SWEEP
-    const nLen = R * 0.70
-    const nTip = { x: cx + nLen * Math.cos(na), y: cy + nLen * Math.sin(na) }
-    ctx.beginPath()
-    ctx.moveTo(cx, cy); ctx.lineTo(nTip.x, nTip.y)
-    ctx.strokeStyle = cssVar('rgba(var(--text-primary-rgb),0.9)')
-    ctx.lineWidth   = 1.5
-    ctx.lineCap     = 'round'
-    ctx.stroke()
-
-    // Needle pivot
-    ctx.beginPath()
-    ctx.arc(cx, cy, R * 0.06, 0, Math.PI * 2)
-    ctx.fillStyle = cssVar('rgba(var(--text-primary-rgb),0.15)')
-    ctx.fill()
-    ctx.beginPath()
-    ctx.arc(cx, cy, R * 0.03, 0, Math.PI * 2)
-    ctx.fillStyle = cssVar('var(--text-primary)')
-    ctx.fill()
-
-    // Score — small, muted, no glow
-    ctx.fillStyle    = cssVar('rgba(var(--chart-sage-rgb),0.6)')
-    ctx.font         = `500 ${R * 0.14}px ${cssVar('var(--font-mono)')}`
-    ctx.textAlign    = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(score, cx, cy + R * 0.32)
-
-  }, [score])
-
-  const setCanvasNode = useCanvasSize(canvasRef, draw)
+  const known = [vol, drawdown, varPct].every(isNum)
+  const score = known ? computeRiskScore(vol, drawdown, varPct) : null
+  const verdict = known ? riskLabel(score) : EMPTY
+  const angle = Math.PI * (1 - (score ?? 0) / 100)
 
   return (
-    <div className="card" style={{ padding:'14px 16px', display:'flex', flexDirection:'column' }}>
-      <div style={{
-        fontSize:'var(--text-caption)', fontWeight:'var(--weight-medium)', textTransform:'uppercase',
-        letterSpacing:'var(--tracking-caption)', color:'var(--text-muted)', fontFamily:'var(--font-primary)', marginBottom:10,
-      }}>
-        <MetricTooltip metricKey="risk_gauge">Risk Gauge</MetricTooltip>
-      </div>
-      <div
-        className="risk-gauge-frame"
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        style={{
-          overflow:'hidden',
-          border:`1px solid ${hovered ? color : 'var(--line-hairline)'}`,
-          transition:'border-color var(--duration-standard) var(--ease-standard)',
-          background:'var(--surface-card)',
-        }}
-      >
-        <canvas ref={setCanvasNode} className="risk-gauge-canvas" />
+    <div className="card gauge">
+      <div className="label label-line"><MetricTooltip metricKey="risk_gauge">Risk level</MetricTooltip></div>
+      <svg viewBox="0 10 200 96" role="img" aria-label={known ? `Risk gauge: ${verdict}, ${fmtScore(score)}` : 'Risk gauge: no reading'} fill="none">
+        {ARCS.map(a => <path key={a.d} d={a.d} stroke={a.stroke} strokeWidth="10" />)}
+        {known && <path d={`M100 100L${100 + NEEDLE * Math.cos(angle)} ${100 - NEEDLE * Math.sin(angle)}`} stroke="var(--text-1)" strokeWidth="2" />}
+        <rect x="96" y="96" width="8" height="8" fill="var(--text-1)" />
+      </svg>
+      <div className="gauge-verdict">
+        <div className="verdict">{verdict}</div>
+        <div className="num">
+          {known ? `${fmtScore(score)} · vol ${fmtPct(vol)}` : 'Not enough data for a reading'}
+        </div>
       </div>
     </div>
   )

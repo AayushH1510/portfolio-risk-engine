@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
+import { showToast } from '../lib/toast'
 
 export function usePortfolios(user) {
   const [portfolios, setPortfolios] = useState([])
@@ -20,8 +21,7 @@ export function usePortfolios(user) {
   useEffect(() => { fetchPortfolios() }, [fetchPortfolios])
 
   const savePortfolio = async ({ name, tickers, weights, period, portfolioValue }) => {
-    if (!user) { console.error('Not signed in'); return null }
-    console.log('Saving portfolio for user:', user.id)
+    if (!user) { showToast('Sign in to save your portfolios.'); return null }
     const { data, error } = await supabase
       .from('portfolios')
       .insert({
@@ -36,10 +36,9 @@ export function usePortfolios(user) {
       .single()
     if (error) {
       console.error('Supabase save error:', error)
-      alert(`Save failed: ${error.message}`)
+      showToast('Your portfolio could not be saved. Please try again in a moment.')
       return null
     }
-    console.log('Saved:', data)
     setPortfolios(prev => [data, ...prev])
     return data.id
   }

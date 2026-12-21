@@ -82,9 +82,7 @@ const FIXTURES_DIR = path.join(__dirname, 'fixtures')
 // would leave the exact regression this harness gap caused unchecked).
 const BASELINE_VIEWPORT_LABELS = ['1280', '1366', '1440', '1366x650', '1536x730', '1920x970']
 // Every app tab (captureAppViews' own slugs) plus every landing/legal
-// route (captureStaticRoutes' slugs) — deliberately NOT '/style-preview'
-// (dev-only, import.meta.env.DEV-gated out of production, so a desktop
-// regression there never ships) or the bare '/app' static capture (the
+// route (captureStaticRoutes' slugs) — not the bare '/app' static capture (the
 // pre-login gate screen — neither "a tab" nor "a landing route", and
 // already covered structurally by every app-tab view sharing its shell).
 const BASELINE_VIEWS = [
@@ -133,7 +131,7 @@ const BASELINE_NOISE_FLOOR_PCT = 0.15
 let UPDATE_BASELINE = false
 
 // ─── Static routes (client-side SPA paths reachable cold, no interaction) ──
-const DEFAULT_ROUTES = ['/', '/pro', '/methodology', '/app', '/privacy', '/terms', '/style-preview']
+const DEFAULT_ROUTES = ['/', '/pro', '/methodology', '/app', '/privacy', '/terms']
 
 // ─── Viewports ──────────────────────────────────────────────────────────────
 // Width -> a representative device height (not a strict aspect ratio, just a
@@ -278,7 +276,7 @@ function parseArgs(argv) {
   }
 }
 
-// '/' -> 'home', '/pro' -> 'pro', '/style-preview' -> 'style-preview'
+// '/' -> 'home', '/pro' -> 'pro'
 function slugForRoute(route) {
   if (route === '/') return 'home'
   return route.replace(/^\//, '').replace(/\//g, '-') || 'home'

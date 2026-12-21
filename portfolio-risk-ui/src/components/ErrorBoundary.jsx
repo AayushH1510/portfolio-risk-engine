@@ -8,8 +8,8 @@ import { Component } from 'react'
 // resetKey: when it changes (App passes the active tab), the boundary clears
 // its error and tries rendering again, so moving to another tab recovers
 // without a reload. Done in componentDidUpdate rather than by keying the
-// boundary, because a key would remount the .fade-up wrapper on every tab
-// change and replay its mount animation, which it does not do today.
+// boundary, because a key would remount the tab wrapper on every tab change
+// and replay its mount animation.
 export default class ErrorBoundary extends Component {
   constructor(props) {
     super(props)
@@ -34,28 +34,11 @@ export default class ErrorBoundary extends Component {
     if (!this.state.error) return this.props.children
 
     return (
-      <div role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', padding: 24 }}>
-        <div style={{
-          background: 'var(--surface-card)', border: 'var(--border-default)', borderRadius: 0,
-          padding: '16px 20px', maxWidth: 420, width: '100%',
-        }}>
-          <div style={{
-            fontSize: 'var(--text-caption)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase',
-            letterSpacing: 'var(--tracking-caption)', color: 'var(--text-muted)', fontFamily: 'var(--font-primary)',
-            marginBottom: 12,
-          }}>
-            Error
-          </div>
-          <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 16, lineHeight: 1.5 }}>
-            Something went wrong. Reload the page.
-          </div>
-          <button
-            className="btn-primary"
-            onClick={() => window.location.reload()}
-            style={{ width: 'auto' }}
-          >
-            Reload
-          </button>
+      <div role="alert" style={{ display: 'grid', placeContent: 'center', height: '100%', padding: 24 }}>
+        <div className="card" style={{ display: 'grid', justifyItems: 'start', gap: 12, maxWidth: 420 }}>
+          <div className="heading">Something went wrong</div>
+          <div style={{ fontSize: 13, color: 'var(--text-2)' }}>This tab couldn't be shown. Reload the page, or pick another tab.</div>
+          <button type="button" className="btn-primary" onClick={() => window.location.reload()} style={{ width: 'auto' }}>Reload</button>
         </div>
       </div>
     )

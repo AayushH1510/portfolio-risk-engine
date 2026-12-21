@@ -91,7 +91,9 @@ export function buildMonteCarloBandSVG({ p5, p50, p95, width = 700, height = 170
   const x = i => (i / (n - 1)) * width
   const y = v => height - ((v - min) / range) * height
   const line = arr => arr.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')
-  const bandPoints = `${line(p95)} ${line([...p5].reverse())}`
+  // Out along p95, back along p5. Reverse the finished points, not the values:
+  // reversed values would be plotted left to right again and cross the band over.
+  const bandPoints = `${line(p95)} ${line(p5).split(' ').reverse().join(' ')}`
   return `
     <svg width="100%" height="${height}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
       <polygon points="${bandPoints}" fill="var(--color-accent-mint)" fill-opacity="0.08"/>

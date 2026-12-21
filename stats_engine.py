@@ -513,12 +513,18 @@ def compute_monte_carlo(
     p50_idx = np.argsort(final_values)[int(0.50 * n_simulations)]
     p95_idx = np.argsort(final_values)[int(0.95 * n_simulations)]
 
+    # Per-day percentile bands for the fan chart, by the same rank rule as the
+    # p*_idx picks above, so each band's last point equals that final value.
+    sorted_by_day = np.sort(price_paths, axis=1)
+    bands = {f"p{q}": sorted_by_day[:, int(q / 100 * n_simulations)] for q in (5, 25, 50, 75, 95)}
+
     return {
         "all_paths":       price_paths,
         "final_values":    final_values,
         "percentile_5":    price_paths[:, p5_idx],
         "percentile_50":   price_paths[:, p50_idx],
         "percentile_95":   price_paths[:, p95_idx],
+        "percentile_bands": bands,
         "p5_final":        float(final_values[p5_idx]),
         "p50_final":       float(final_values[p50_idx]),
         "p95_final":       float(final_values[p95_idx]),

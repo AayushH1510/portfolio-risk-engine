@@ -26,7 +26,9 @@
 // Backtest), which keeps the plainer "Not run in this session" wording.
 import { getBenchmarkLabel, getBenchmarkPhrase } from './benchmarks'
 import { winner } from './compareMetrics'
-import { fmt, fmtN, fmtD, docTokenCSS, FONT_LINKS, MARK_PATHS, openReportPopup } from './pdfReportShared'
+import { mergeGrowth, sameBenchmark } from './compare'
+import { fmtDate, fmtInt, isNum } from './format'
+import { fmt, fmt0, fmtCap, fmtD, fmtN, fmtSign, fmtX, docTokenCSS, FONT_LINKS, MARK_PATHS, openReportPopup } from './pdfReportShared'
 import {
   buildAreaSparkline, buildMultiLineSVG, buildMonteCarloBandSVG,
   buildFrontierScatterSVG, buildHistogramSVG,
@@ -99,7 +101,7 @@ function allocRows(items, colorFn) {
     <div class="fr-alloc-row">
       <div style="display:flex;justify-content:space-between;margin-bottom:3px">
         <span style="font-size:11px;font-family:var(--doc-font-mono);color:var(--doc-ink)">${label}</span>
-        <span style="font-size:11px;font-weight:700;color:${colorFn(w)}">${Math.round(w * 100)}%</span>
+        <span style="font-size:11px;font-weight:700;color:${colorFn(w)}">${fmt0(w)}</span>
       </div>
       <div style="height:5px;background:var(--doc-track)"><div style="height:5px;width:${Math.max(w, 0) * 100}%;background:${colorFn(w)}"></div></div>
     </div>
@@ -109,7 +111,7 @@ function allocRows(items, colorFn) {
 // ── Cover ───────────────────────────────────────────────────────────────
 
 function buildCoverSection({ data, tickers, weights, portfolioValue, date }) {
-  const tickerPills = tickers.map((t, i) => `<span class="fr-pill">${t} ${Math.round(weights[i] * 100)}%</span>`).join('')
+  const tickerPills = tickers.map((t, i) => `<span class="fr-pill">${t} ${fmt0(weights[i])}</span>`).join('')
   const benchmarkLabel = data.benchmark ? getBenchmarkLabel(data.benchmark) : null
 
   return `
@@ -127,7 +129,7 @@ function buildCoverSection({ data, tickers, weights, portfolioValue, date }) {
         <div class="fr-cover-facts">
           <div>
             <div class="fr-cover-fact-label">Period</div>
-            <div class="fr-cover-fact-val">${data.period.start} – ${data.period.end}</div>
+            <div class="fr-cover-fact-val">${fmtDate(data.period.start)} to ${fmtDate(data.period.end)}</div>
           </div>
           <div>
             <div class="fr-cover-fact-label">Portfolio value</div>
@@ -172,7 +174,7 @@ function buildDashboardSection({ data, sectorData }) {
       <div class="fr-metric-card-label">Diversification score</div>
       <div style="display:flex;align-items:baseline;gap:10px;margin-top:6px">
         <div style="font-size:26px;font-weight:700;font-family:var(--doc-font-mono);color:${divScore.score >= 70 ? 'var(--color-accent-mint)' : divScore.score >= 40 ? 'var(--color-signal-warning)' : 'var(--color-signal-negative)'}">${divScore.score}/100</div>
-        <div style="font-size:11px;color:var(--doc-ink-secondary);line-height:1.5">${divScore.label}<br/>avg pairwise corr ${divScore.avg_pairwise_corr.toFixed(2)}</div>
+        <div style="font-size:11px;color:var(--doc-ink-secondary);line-height:1.5">${divScore.label}<br/>avg pairwise corr ${fmtN(divScore.avg_pairwise_corr)}</div>
       </div>
     </div>` : ''
 
@@ -193,7 +195,7 @@ function buildDashboardSection({ data, sectorData }) {
       ${group(sectionLabel('Portfolio Growth'), `
       <div class="fr-card">
         <div class="fr-chart-meta">
-          <span>Cumulative return from ${data.period.start}</span>
+          <span>Cumulative return from ${fmtDate(data.period.start)}</span>
           <span style="font-weight:700;color:${ret > 0 ? 'var(--color-accent-mint)' : 'var(--color-signal-negative)'}">${fmt(cum.values[cum.values.length - 1])} total</span>
         </div>
         ${growthChart}
@@ -210,24 +212,27 @@ function buildDashboardSection({ data, sectorData }) {
 // ScenarioCard (same fields, same "no historical data"/excluded-tickers
 // handling), simplified for print: no loading/retry state (this only ever
 // renders once stressTestData is already in hand).
+// The API sends the window as "2008-09-01 to 2009-03-31".
+const fmtPeriod = text => String(text).replace(/\d{4}-\d{2}-\d{2}/g, fmtDate)
+
 function buildStressCard({ name, period, portfolio_return, worst_day, recovery_days, excluded_tickers }, portfolioValue) {
   if (portfolio_return == null) {
     return `
       <div class="fr-card">
         <div class="fr-metric-card-label">${name}</div>
-        <div style="font-size:10px;color:var(--doc-ink-muted);margin-top:2px;font-family:var(--doc-font-mono)">${period}</div>
+        <div style="font-size:10px;color:var(--doc-ink-muted);margin-top:2px;font-family:var(--doc-font-mono)">${fmtPeriod(period)}</div>
         <div style="font-size:11px;color:var(--doc-ink-muted);margin-top:10px">No historical data available for this portfolio in this window.</div>
       </div>`
   }
   const lossColor = portfolio_return < -0.3 ? 'var(--color-signal-negative)' : portfolio_return < -0.1 ? 'var(--color-signal-warning)' : 'var(--color-accent-mint)'
-  const dollarLoss = portfolioValue != null ? fmtD(portfolioValue * Math.abs(portfolio_return)) : null
+  const dollarLoss = portfolioValue != null ? fmtD(portfolioValue * portfolio_return) : null
   return `
     <div class="fr-card">
       <div class="fr-metric-card-label">${name}</div>
-      <div style="font-size:10px;color:var(--doc-ink-muted);margin-top:2px;font-family:var(--doc-font-mono)">${period}</div>
+      <div style="font-size:10px;color:var(--doc-ink-muted);margin-top:2px;font-family:var(--doc-font-mono)">${fmtPeriod(period)}</div>
       <div style="font-size:20px;font-weight:700;font-family:var(--doc-font-mono);color:${lossColor};margin-top:10px">${fmt(portfolio_return)}</div>
-      ${dollarLoss ? `<div style="font-size:10px;color:var(--doc-ink-muted);font-family:var(--doc-font-mono)">-${dollarLoss}</div>` : ''}
-      <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:10px;color:var(--doc-ink-muted)">
+      ${dollarLoss ? `<div style="font-size:10px;color:var(--doc-ink-muted);font-family:var(--doc-font-mono)">${dollarLoss}</div>` : ''}
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;margin-top:10px;font-size:10px;color:var(--doc-ink-muted);white-space:nowrap">
         <span>Worst day <strong style="color:var(--color-signal-negative);font-family:var(--doc-font-mono)">${fmt(worst_day)}</strong></span>
         <span>Recovery <strong style="color:var(--doc-ink);font-family:var(--doc-font-mono)">${recovery_days == null ? 'Not yet' : `${recovery_days}d`}</strong></span>
       </div>
@@ -250,13 +255,13 @@ function buildRiskSection({ data, stressTestData, portfolioValue }) {
     <div class="fr-grid2">
       <div class="fr-card">
         <div class="fr-metric-card-label">Rolling volatility</div>
-        <div style="font-size:20px;font-weight:700;font-family:var(--doc-font-mono);color:${riskRising ? 'var(--color-signal-warning)' : 'var(--color-accent-mint)'};margin:4px 0">${fmt(recentVol)}</div>
-        <div style="font-size:11px;color:var(--doc-ink-muted)">${riskRising ? 'Rising' : 'Falling'} vs long-run average of ${fmt(vol)}</div>
+        <div style="font-size:20px;font-weight:700;font-family:var(--doc-font-mono);color:${!isNum(recentVol) ? 'var(--doc-ink-muted)' : riskRising ? 'var(--color-signal-warning)' : 'var(--color-accent-mint)'};margin:4px 0">${fmt(recentVol)}</div>
+        <div style="font-size:11px;color:var(--doc-ink-muted)">${isNum(recentVol) ? `${riskRising ? 'Rising' : 'Falling'} vs long-run average of ${fmt(vol)}` : 'The period is shorter than the rolling window.'}</div>
       </div>
       <div class="fr-card">
         <div class="fr-metric-card-label">Rolling Sharpe</div>
-        <div style="font-size:20px;font-weight:700;font-family:var(--doc-font-mono);color:${sharpeImproving ? 'var(--color-accent-mint)' : 'var(--color-signal-warning)'};margin:4px 0">${fmtN(recentSharpe)}</div>
-        <div style="font-size:11px;color:var(--doc-ink-muted)">${sharpeImproving ? 'Improving' : 'Weakening'} vs long-run average of ${fmtN(sharpe)}</div>
+        <div style="font-size:20px;font-weight:700;font-family:var(--doc-font-mono);color:${!isNum(recentSharpe) ? 'var(--doc-ink-muted)' : sharpeImproving ? 'var(--color-accent-mint)' : 'var(--color-signal-warning)'};margin:4px 0">${fmtN(recentSharpe)}</div>
+        <div style="font-size:11px;color:var(--doc-ink-muted)">${isNum(recentSharpe) ? `${sharpeImproving ? 'Improving' : 'Weakening'} vs long-run average of ${fmtN(sharpe)}` : 'The period is shorter than the rolling window.'}</div>
       </div>
     </div>`
 
@@ -278,7 +283,7 @@ function buildRiskSection({ data, stressTestData, portfolioValue }) {
   const corrRows = corr.tickers.map((row, ri) => {
     const cells = corr.values[ri].map(val => {
       const bg = val >= 0.7 ? 'var(--doc-heat-high)' : val >= 0.4 ? 'var(--doc-heat-mid)' : 'var(--doc-heat-low)'
-      return `<td class="fr-corr-cell" style="background:${bg}">${val.toFixed(2)}</td>`
+      return `<td class="fr-corr-cell" style="background:${bg}">${fmtN(val)}</td>`
     }).join('')
     return `<tr><td class="fr-corr-rowlabel">${row}</td>${cells}</tr>`
   }).join('')
@@ -341,8 +346,8 @@ function buildMonteCarloSection({ data }) {
   const metrics = [
     { label: 'Starting value', val: fmtD(mc.portfolio_value) },
     { label: 'Median outcome', val: fmtD(mc.p50_final) },
-    { label: 'Chance of profit', val: `${Math.round(mc.prob_profit * 100)}%`, good: mc.prob_profit > 0.6 },
-    { label: 'Chance of 10% loss', val: `${Math.round(mc.prob_loss_10pct * 100)}%`, good: mc.prob_loss_10pct < 0.25 },
+    { label: 'Chance of profit', val: `${fmt0(mc.prob_profit)}`, good: mc.prob_profit > 0.6 },
+    { label: 'Chance of 10% loss', val: `${fmt0(mc.prob_loss_10pct)}`, good: mc.prob_loss_10pct < 0.25 },
   ]
 
   const chart = buildMonteCarloBandSVG({ p5: mc.percentile_5, p50: mc.percentile_50, p95: mc.percentile_95 })
@@ -350,7 +355,7 @@ function buildMonteCarloSection({ data }) {
   return `
     <section class="fr-page fr-pagebreak">
       ${pageHeader('Monte Carlo')}
-      ${whyBox(`Most tools show you one future. This shows three, the realistic downside, the expected path, and the upside if things go right, based on ${mc.n_simulations.toLocaleString()} simulated years for this exact portfolio.`)}
+      ${whyBox(`Most tools show you one future. This shows three, the realistic downside, the expected path, and the upside if things go right, based on ${fmtInt(mc.n_simulations)} simulated years for this exact portfolio.`)}
       ${group(sectionLabel('Key Outcomes'), metricGrid(metrics))}
       ${group(sectionLabel('Simulated Paths — next 12 months'), `
       <div class="fr-card">
@@ -407,7 +412,7 @@ function buildFrontierSection({ data, tickers, weights }) {
   return `
     <section class="fr-page fr-pagebreak">
       ${pageHeader('Efficient Frontier')}
-      ${whyBox('You already picked the stocks. This shows if you picked the right mix — somewhere on this curve is the version of your portfolio that gets more return for the same risk, or the same return for less.')}
+      ${whyBox('You already picked the stocks. This shows how other mixes of them did: each dot is one simulated mix, and those along the top edge earned the most for the risk they took.')}
       ${group(sectionLabel('5,000 Simulated Portfolios'), `
       <div class="fr-card">
         <div class="fr-chart-legend">
@@ -437,14 +442,6 @@ function buildFrontierSection({ data, tickers, weights }) {
 // Valuation.jsx reports up through onValuationLoaded (see App.jsx), null
 // until that tab has actually been opened and loaded for the current
 // portfolio.
-
-const fmtX = v => v != null ? `${v.toFixed(1)}x` : 'N/A'
-const fmtCap = v => {
-  if (!v) return 'N/A'
-  if (v >= 1e12) return `$${(v / 1e12).toFixed(1)}T`
-  if (v >= 1e9) return `$${(v / 1e9).toFixed(1)}B`
-  return `$${(v / 1e6).toFixed(0)}M`
-}
 
 function buildValuationSection({ valuationData }) {
   if (!valuationData) {
@@ -483,9 +480,9 @@ function buildValuationSection({ valuationData }) {
         <td>${fmtX(stock.ps_ratio)}</td>
         <td>${fmtX(stock.ev_ebitda)}</td>
         <td>${fmt(stock.gross_margin)}</td>
-        <td style="color:${revGrowthColor}">${stock.rev_growth != null ? `${stock.rev_growth > 0 ? '+' : ''}${(stock.rev_growth * 100).toFixed(1)}%` : 'N/A'}</td>
+        <td style="color:${revGrowthColor}">${fmtSign(stock.rev_growth)}</td>
         <td>${fmtCap(stock.market_cap)}</td>
-        <td style="font-weight:700;color:${vgColor}">${stock.vg_score != null ? stock.vg_score.toFixed(2) : 'N/A'}</td>
+        <td style="font-weight:700;color:${vgColor}">${fmtN(stock.vg_score)}</td>
       </tr>`
   }).join('')
 
@@ -518,7 +515,7 @@ function buildCompareSection({ data, tickers, comparison }) {
     { key: 'drawdown', label: 'Drawdown', aV: data.max_drawdown, bV: dataB.max_drawdown, fmtFn: fmt },
     { key: 'var95', label: 'VaR 95%', aV: data.var_cvar.var_pct, bV: dataB.var_cvar.var_pct, fmtFn: fmt },
     { key: 'cvar95', label: 'CVaR 95%', aV: data.var_cvar.cvar_pct, bV: dataB.var_cvar.cvar_pct, fmtFn: fmt },
-    ...(data.beta_alpha && dataB.beta_alpha ? [
+    ...(sameBenchmark(data, dataB) ? [
       { key: 'beta', label: 'Beta', aV: data.beta_alpha.beta, bV: dataB.beta_alpha.beta, fmtFn: fmtN },
       { key: 'alpha', label: 'Alpha', aV: data.beta_alpha.alpha, bV: dataB.beta_alpha.alpha, fmtFn: fmt },
     ] : []),
@@ -538,15 +535,12 @@ function buildCompareSection({ data, tickers, comparison }) {
       </div>`
   }).join('')
 
-  // Same Math.min(...)-length truncation Comparison.jsx's own growthData
-  // uses — portfolios A and B can genuinely have been run over different
-  // date ranges, so the shorter series' own length is the only length both
-  // can share on one chart.
-  const minLen = Math.min(data.cumulative_returns.values.length, dataB.cumulative_returns.values.length)
+  // The same shared-date series the Compare tab draws.
+  const { rows: growthRows } = mergeGrowth(data, dataB)
   const growth = buildMultiLineSVG({
     series: [
-      { values: data.cumulative_returns.values.slice(0, minLen), color: 'var(--color-accent-mint)', strokeWidth: 2 },
-      { values: dataB.cumulative_returns.values.slice(0, minLen), color: 'var(--color-signal-warning)', strokeWidth: 2, dash: true },
+      { values: growthRows.map(r => r.a), color: 'var(--color-accent-mint)', strokeWidth: 2 },
+      { values: growthRows.map(r => r.b), color: 'var(--color-signal-warning)', strokeWidth: 2, dash: true },
     ],
   })
 
@@ -623,9 +617,9 @@ function buildBacktestSection({ data }) {
   return `
     <section class="fr-page fr-pagebreak">
       ${pageHeader('Backtest')}
-      ${whyBox(`Stop guessing whether your weights make sense. This runs your exact allocation through the real historical period, side by side with a plain equal split and ${getBenchmarkPhrase(data.benchmark)}, same buy-and-hold, same dates for all three.`)}
+      ${whyBox(`Stop guessing whether your weights make sense. This runs your exact allocation through the real historical period, side by side with a plain equal split and ${data.benchmark ? getBenchmarkPhrase(data.benchmark) : 'a benchmark'}, same buy-and-hold, same dates for all three.`)}
       ${group(sectionLabel('Strategy Comparison'), `<div class="fr-strategy-row">${cards}</div>`)}
-      ${group(sectionLabel(`Cumulative Return — ${backtest.period.start} to ${backtest.period.end}`), `<div class="fr-card">${chart}</div>`)}
+      ${group(sectionLabel(`Cumulative Return — ${fmtDate(backtest.period.start)} to ${fmtDate(backtest.period.end)}`), `<div class="fr-card">${chart}</div>`)}
       ${group(sectionLabel('Year-by-Year Returns'), `<div class="fr-card" style="padding:0">${yearsTable}</div>`)}
     </section>
   `
@@ -713,7 +707,7 @@ export function runExportFullReportPDF({ data, tickers, weights, portfolioValue,
             /* DESIGN.md Core Rules: zero border-radius everywhere, no shadows. */
             [class^="fr-"] { border-radius: 0 !important; }
 
-            .fr-page { padding: 28px 36px 36px; }
+            .fr-page { padding: 28px 36px 36px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
             /* Each top-level section (every builder above except the cover)
                carries this so it always starts a fresh printed page — the
                brief's "each section starts on a new page" — independent of
@@ -740,6 +734,8 @@ export function runExportFullReportPDF({ data, tickers, weights, portfolioValue,
             .fr-card { background: var(--doc-card); border: 1px solid var(--doc-hairline); padding: 14px 16px; break-inside: avoid; page-break-inside: avoid; margin-bottom: 12px; }
             .fr-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
             .fr-metric-grid { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+            /* Nine cards (a benchmark adds two) run 5 + 4, not 4 + 4 + 1. */
+            .fr-metric-card:first-child:nth-last-child(9), .fr-metric-card:first-child:nth-last-child(9) ~ .fr-metric-card { flex-basis: 108px; }
             .fr-metric-card { flex: 1 1 130px; min-width: 0; background: var(--doc-card); border: 1px solid var(--doc-hairline); padding: 10px 12px; break-inside: avoid; }
             .fr-metric-card-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--doc-ink-muted); }
             .fr-metric-card-value { font-size: 17px; font-weight: 700; font-family: var(--doc-font-mono); color: var(--doc-ink); margin-top: 2px; }
@@ -771,7 +767,7 @@ export function runExportFullReportPDF({ data, tickers, weights, portfolioValue,
             .fr-val-table th { text-align: right; font-size: 9px; font-weight: 700; color: var(--doc-ink-muted); padding: 8px 10px; border-bottom: 1px solid var(--doc-hairline); text-transform: uppercase; letter-spacing: 0.04em; }
             .fr-val-table th:first-child { text-align: left; }
             .fr-val-table td { text-align: right; padding: 7px 10px; border-bottom: 1px solid rgba(0,0,0,0.04); font-family: var(--doc-font-mono); color: var(--doc-ink); }
-            .fr-val-ticker { text-align: left; font-weight: 700; }
+            .fr-val-table .fr-val-ticker { text-align: left; font-weight: 700; }
             .fr-val-flag { font-size: 8px; font-weight: 700; padding: 1px 5px; background: rgba(224,85,90,0.15); color: var(--color-signal-negative); margin-left: 6px; font-family: var(--doc-font-primary); }
 
             .fr-compare-header { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin-bottom: 14px; font-size: 13px; }

@@ -1,15 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { metricExplanations } from '../content/metricExplanations'
 import { supportsHover } from '../lib/pointer'
 
-const POPOVER_WIDTH = 200
-const GAP = 6
+const POPOVER_WIDTH = 280
+const GAP = 8
 
-// Wraps a metric's label text with the same dotted-underline hover pattern
-// used for tickers in Sidebar.jsx (TickerLabel) — no separate icon, the text
-// itself is the trigger. Hover shows the popover on desktop; tap toggles it
-// on mobile (where hover doesn't fire), and tapping anywhere else closes it.
+// Turns a metric's label into a button that explains it. Hover shows the
+// popover on desktop; tap, Enter or Space toggles it, and Escape or a click
+// anywhere else closes it.
 //
 // The popover renders through a portal into document.body, positioned with
 // viewport-fixed coordinates computed from the trigger's own bounding rect.
@@ -26,6 +25,7 @@ export default function MetricTooltip({ metricKey, children }) {
   const [open, setOpen] = useState(false)
   const [coords, setCoords] = useState(null)
   const triggerRef = useRef(null)
+  const popoverId = useId()
 
   const explanation = metricExplanations[metricKey]
 
@@ -53,11 +53,14 @@ export default function MetricTooltip({ metricKey, children }) {
     const handleOutside = e => {
       if (triggerRef.current && !triggerRef.current.contains(e.target)) setOpen(false)
     }
+    const handleKeydown = e => { if (e.key === 'Escape') setOpen(false) }
     document.addEventListener('click', handleOutside)
+    document.addEventListener('keydown', handleKeydown)
     window.addEventListener('scroll', updatePosition, true)
     window.addEventListener('resize', updatePosition)
     return () => {
       document.removeEventListener('click', handleOutside)
+      document.removeEventListener('keydown', handleKeydown)
       window.removeEventListener('scroll', updatePosition, true)
       window.removeEventListener('resize', updatePosition)
     }
@@ -68,42 +71,32 @@ export default function MetricTooltip({ metricKey, children }) {
 
   return (
     <>
-      <span
+      <button
+        type="button"
         ref={triggerRef}
+        className="term"
+        aria-expanded={open}
+        aria-describedby={open ? popoverId : undefined}
         {...(supportsHover ? {
           onMouseEnter: () => setOpen(true),
           onMouseLeave: () => setOpen(false),
         } : {})}
         onClick={e => { e.stopPropagation(); setOpen(o => !o) }}
-        style={{
-          color: open ? 'var(--signal-positive)' : 'inherit',
-          borderBottom: open ? '1.5px solid var(--signal-positive)' : '1.5px dashed rgba(var(--signal-positive-rgb),0.4)',
-          paddingBottom: 1,
-          cursor: 'help',
-          transition: 'color 0.15s, border-color 0.15s',
-        }}
       >
         {children}
-      </span>
+      </button>
 
       {open && coords && createPortal(
         <div
+          id={popoverId}
+          role="tooltip"
+          className="popover"
           style={{
             position: 'fixed',
             [coords.placement === 'bottom' ? 'top' : 'bottom']: coords.y,
             left: coords.left,
             zIndex: 9999,
             width: POPOVER_WIDTH,
-            background: 'var(--surface-elevated)',
-            border: 'var(--border-emphasis)',
-            padding: '10px 12px',
-            fontSize: 'var(--text-body-sm)',
-            fontFamily: 'var(--font-primary)',
-            fontWeight: 'var(--weight-regular)',
-            textTransform: 'none',
-            letterSpacing: 'normal',
-            color: 'var(--text-secondary)',
-            lineHeight: 1.45,
           }}
         >
           {explanation}

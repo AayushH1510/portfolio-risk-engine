@@ -4,7 +4,7 @@ export default function Terms() {
   return (
     <TrustPage title="Terms of Service" updated="August 24, 2026">
       <TrustSection heading="Educational tool only - not financial advice">
-        <p style={{ marginBottom: 12 }}>
+        <p>
           Varense is an educational portfolio analysis tool. Everything it shows you - risk metrics,
           Monte Carlo simulations, backtests, stress tests, the efficient frontier, valuation flags - is
           computed from historical and simulated data for informational purposes only.
@@ -53,7 +53,7 @@ export default function Terms() {
       <TrustSection heading="Contact">
         <p>
           Questions about these terms? Reach out at{' '}
-          <a href="mailto:aayushdxb1510@gmail.com" style={{ color: 'var(--signal-positive)' }}>aayushdxb1510@gmail.com</a>.
+          <a href="mailto:aayushdxb1510@gmail.com">aayushdxb1510@gmail.com</a>.
         </p>
       </TrustSection>
     </TrustPage>

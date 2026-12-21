@@ -1,0 +1,51 @@
+/* The landing page (/) and /methodology, scoped to <html data-surface="site">
+   (set in main.jsx). Their palette and type come from landing-theme.css
+   (generated from design/tokens.json); this file holds the few values they
+   resolve differently, and the globals they were built against. The app and
+   every other page use index.css. */
+html[data-surface="site"] {
+  --font-mono: monospace;
+  --radius-lg: 16px;
+  --radius-sm: 8px;
+  --radius-xs: 2px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+}
+
+:where(html[data-surface="site"]) *,
+:where(html[data-surface="site"]) *::before,
+:where(html[data-surface="site"]) *::after { border-radius: 0 !important; }
+
+html[data-surface="site"] { line-height: 1.5; }
+html[data-surface="site"],
+html[data-surface="site"] body,
+html[data-surface="site"] #root { height: 100%; width: 100%; overflow: hidden; }
+
+html[data-surface="site"] body {
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+html[data-surface="site"] ::-webkit-scrollbar { width: 4px; height: 4px; }
+html[data-surface="site"] ::-webkit-scrollbar-track { background: transparent; }
+html[data-surface="site"] ::-webkit-scrollbar-thumb { background: var(--color-text-faint); }
+
+:where(html[data-surface="site"]) button {
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  border: none;
+  outline: none;
+}
+
+/* Hero eyebrow's blinking status dot (components/landing/Hero.jsx). */
+@keyframes varense-eyebrow-blink {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.25; }
+}

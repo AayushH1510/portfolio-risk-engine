@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import axios from 'axios'
 import { format, subMonths, subYears } from 'date-fns'
 import { errorMessage } from '../lib/errorMessage'
@@ -18,18 +18,34 @@ const periodMap = {
 
 const fmt = (d) => format(d, 'yyyy-MM-dd')
 
+// Set by src/dev/installFixture.js; always undefined in production.
+const FIXTURE = import.meta.env.DEV ? globalThis.__VARENSE_FIXTURE__ : undefined
+
+const INITIAL = FIXTURE ?? {
+  tickers: ['AAPL', 'MSFT', 'GOOGL'],
+  weights: [0.34, 0.33, 0.33],
+  period: '1Y',
+  portfolioValue: 10000,
+  benchmark: 'SPY',   // ticker, or null for "None"
+  rollingWindow: 30,
+}
+
 export function useAnalysis() {
-  const [tickers, setTickers]           = useState(['AAPL', 'MSFT', 'GOOGL'])
-  const [weights, setWeights]           = useState([0.34, 0.33, 0.33])
-  const [period, setPeriod]             = useState('1Y')
-  const [portfolioValue, setPortfolioValue] = useState(10000)
-  const [benchmark, setBenchmark]           = useState('SPY')   // ticker, or null for "None"
-  const [rollingWindow, setRollingWindow]   = useState(30)
+  const [tickers, setTickers]           = useState(INITIAL.tickers)
+  const [weights, setWeights]           = useState(INITIAL.weights)
+  const [period, setPeriod]             = useState(INITIAL.period)
+  const [portfolioValue, setPortfolioValue] = useState(INITIAL.portfolioValue)
+  const [benchmark, setBenchmark]           = useState(INITIAL.benchmark)
+  const [rollingWindow, setRollingWindow]   = useState(INITIAL.rollingWindow)
 
   const [data, setData]         = useState(null)
   const [loading, setLoading]   = useState(false)
   const [error, setError]       = useState(null)
   const [hasRun, setHasRun]     = useState(false)
+  // The inputs that produced `data`. The sidebar's own state moves on as soon
+  // as someone edits it, so anything that describes the result ("On $10,000,
+  // that is...") reads these instead. period is null for custom dates.
+  const [run, setRun]           = useState(null)
 
   // The heavy tier (Monte Carlo, Efficient Frontier, backtest) fetches in
   // the background right after the fast summary resolves — hasRun/loading
@@ -50,6 +66,14 @@ export function useAnalysis() {
   // the same request without re-reading (or resetting) any input.
   const lastRunArgs = useRef({ customDates: null, onSuccess: undefined })
   const lastPayload = useRef(null)
+
+  // The full response repeats the summary's figures and adds the simulations.
+  // Spreading the summary last keeps the series already on screen as the same
+  // objects, so their charts don't draw themselves again. A response that
+  // belongs to an earlier run is dropped.
+  const addHeavyTier = (payload, full) => {
+    if (payload === lastPayload.current) setData(summary => ({ ...full, ...summary }))
+  }
 
   const runAnalysis = useCallback(async (customDates = null, onSuccess) => {
     setLoading(true)
@@ -78,18 +102,16 @@ export function useAnalysis() {
       const res = await axios.post(`${API}/api/analyse-summary`, payload)
       setData(res.data)
       setHasRun(true)
+      setRun({ tickers, weights, portfolioValue, rollingWindow, period: customDates ? null : period })
       onSuccess?.()
 
       // Not awaited — the summary render above already happened. Fires
       // immediately, not on-demand per tab click, so Monte Carlo/Frontier/
       // Backtest are usually already loaded (or loading) by the time
-      // someone navigates there. /api/analyse-full's response is a
-      // superset of the summary (identical fast-tier numbers, see api.py's
-      // shared _serialize_fast_tier), so replacing data wholesale here is
-      // safe — nothing already on screen changes, it only gains fields.
+      // someone navigates there.
       setHeavyLoading(true)
       axios.post(`${API}/api/analyse-full`, payload)
-        .then(fullRes => setData(fullRes.data))
+        .then(fullRes => addHeavyTier(payload, fullRes.data))
         .catch(err => {
           setHeavyRateLimited(isRateLimitError(err))
           setHeavyError(errorMessage(err, 'Something went wrong loading the full simulation. Please try again in a moment.'))
@@ -111,6 +133,12 @@ export function useAnalysis() {
     }
   }, [tickers, weights, period, portfolioValue, benchmark, rollingWindow])
 
+  // Opening on a fixture runs it straight away.
+  useEffect(() => {
+    if (FIXTURE) runAnalysis()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   // Re-runs the last Run Analysis exactly as it was called.
   const retryRun = useCallback(() => {
     const { customDates, onSuccess } = lastRunArgs.current
@@ -126,7 +154,7 @@ export function useAnalysis() {
     setHeavyError(null)
     setHeavyRateLimited(false)
     axios.post(`${API}/api/analyse-full`, payload)
-      .then(fullRes => setData(fullRes.data))
+      .then(fullRes => addHeavyTier(payload, fullRes.data))
       .catch(err => {
         setHeavyRateLimited(isRateLimitError(err))
         setHeavyError(errorMessage(err, 'Something went wrong loading the full simulation. Please try again in a moment.'))
@@ -158,7 +186,7 @@ export function useAnalysis() {
 
   return {
     tickers, weights, period, portfolioValue, benchmark, rollingWindow,
-    data, loading, error, hasRun, heavyLoading, heavyError,
+    data, run, loading, error, hasRun, heavyLoading, heavyError,
     rateLimited, heavyRateLimited, retryRun, retryHeavy,
     setTickers: updateTickers,
     updateWeight,

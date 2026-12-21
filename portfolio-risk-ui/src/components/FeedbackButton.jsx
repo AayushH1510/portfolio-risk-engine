@@ -1,9 +1,11 @@
 // Requires the `feedback` table — run supabase-feedback-table.sql (project
 // root) once in the Supabase SQL editor before this will work.
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
+import useOverlay from '../hooks/useOverlay'
+import { ChatIcon, CheckIcon, CloseIcon } from './Icons'
 
 const TYPES = ['Bug', 'Confusing', 'Suggestion', 'Other']
 
@@ -24,6 +26,7 @@ export default function FeedbackButton({ user }) {
     setFooterSlot(document.getElementById('footer-feedback-slot'))
   }, [])
 
+  const dialogRef = useRef(null)
   const reset = () => {
     setOpen(false)
     setType('Suggestion')
@@ -31,6 +34,7 @@ export default function FeedbackButton({ user }) {
     setSubmitted(false)
     setError(null)
   }
+  useOverlay(open, dialogRef, reset)
 
   const handleSubmit = async () => {
     if (!message.trim()) return
@@ -57,26 +61,10 @@ export default function FeedbackButton({ user }) {
 
   return (
     <>
-      {/* Header icon, not a floating bottom-right bubble — see index.css's
-          .header-feedback-btn for why: a position:fixed bubble sat on top
-          of whatever real content happened to render underneath its 48x48
-          corner, which varies by tab and by data (a chart line, a table
-          cell, an InsightBox toggle, ordinary paragraph text — measured
-          across every tab, not assumable as a fixed short list), so no
-          padding reservation sized to the bubble could ever be both correct
-          and cheap. A control that's part of the header's own layout flow
-          never overlaps page content in the first place, on any tab, at any
-          scroll position — the class it shares with .header-account-
-          indicator (22x22 visible glyph, 44x44 tap target via the same
-          ::before{inset} pattern) rather than inventing a new size. */}
-      <button
-        className="header-feedback-btn"
-        onClick={() => setOpen(true)}
-        aria-label="Send feedback"
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
-        </svg>
+      {/* Phone: an icon in the header. Not a floating bubble, which would sit
+          on top of whatever the tab renders in that corner. */}
+      <button type="button" className="header-feedback-btn" onClick={() => setOpen(true)} aria-label="Send feedback">
+        <ChatIcon size={18} stroke={1.5} />
       </button>
 
       {/* Desktop's home for the same trigger — a plain text link beside
@@ -95,80 +83,47 @@ export default function FeedbackButton({ user }) {
       )}
 
       {open && (
-        <div
-          style={{
-            position: 'fixed', inset: 0, zIndex: 1000,
-            background: 'rgba(var(--black-rgb),0.6)',
-            display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-end',
-            padding: 20,
-          }}
-          onClick={reset}
-        >
+        <div className="dialog-backdrop" onClick={reset}>
           <div
+            ref={dialogRef}
+            className="dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Send feedback"
             onClick={e => e.stopPropagation()}
-            style={{
-              width: 320, background: 'var(--surface-card)',
-              border: 'var(--border-emphasis)',
-              padding: '20px 20px 18px',
-            }}
+            style={{ width: 'min(340px, 100%)', margin: 'auto 0 0 auto', display: 'flex', flexDirection: 'column', gap: 14 }}
           >
             {submitted ? (
-              <div style={{ textAlign: 'center', padding: '18px 0' }}>
-                <div style={{ fontSize: 28, marginBottom: 8 }}>✓</div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
-                  Thanks, got it!
-                </div>
+              <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <CheckIcon size={18} stroke={1.5} />
+                <span className="heading">Thanks, got it</span>
               </div>
             ) : (
               <>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
-                    Send feedback
-                  </div>
-                  <button
-                    onClick={reset}
-                    aria-label="Close"
-                    style={{ background: 'transparent', color: 'var(--text-muted)', fontSize: 16, padding: 0, lineHeight: 1 }}
-                  >
-                    ×
-                  </button>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div className="heading">Send feedback</div>
+                  <button type="button" className="btn-icon" onClick={reset} aria-label="Close"><CloseIcon size={12} /></button>
                 </div>
-
-                <textarea
-                  value={message}
-                  onChange={e => setMessage(e.target.value)}
-                  placeholder="What's working, what's confusing, what's broken?"
-                  rows={4}
-                  style={{
-                    width: '100%', resize: 'vertical', fontFamily: 'inherit',
-                    fontSize: 12, marginBottom: 10,
-                    color: 'var(--text-primary)', background: 'var(--surface-elevated)',
-                    border: 'var(--border-default)',
-                    padding: '7px 10px', outline: 'none',
-                  }}
-                />
-
-                <select
-                  value={type}
-                  onChange={e => setType(e.target.value)}
-                  style={{ marginBottom: 12, fontSize: 12 }}
-                >
-                  {TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                </select>
-
-                {error && (
-                  <div style={{ fontSize: 11, color: 'var(--signal-negative)', marginBottom: 10 }}>
-                    {error}
-                  </div>
-                )}
-
-                <button
-                  className="btn-primary"
-                  onClick={handleSubmit}
-                  disabled={submitting || !message.trim()}
-                  style={{ fontSize: 12 }}
-                >
-                  {submitting ? 'Sending...' : 'Submit'}
+                <div className="field">
+                  <label className="label" htmlFor="feedback-message">Your feedback</label>
+                  <textarea
+                    id="feedback-message"
+                    value={message}
+                    onChange={e => setMessage(e.target.value)}
+                    placeholder="What's working, what's confusing, what's broken?"
+                    rows={4}
+                    style={{ display: 'block', resize: 'vertical' }}
+                  />
+                </div>
+                <div className="field">
+                  <label className="label" htmlFor="feedback-type">Type of feedback</label>
+                  <select id="feedback-type" value={type} onChange={e => setType(e.target.value)}>
+                    {TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                </div>
+                {error && <div role="alert" className="notice">{error}</div>}
+                <button type="button" className="btn-primary" onClick={handleSubmit} disabled={submitting || !message.trim()}>
+                  {submitting ? 'Sending…' : 'Submit'}
                 </button>
               </>
             )}

@@ -28,6 +28,10 @@ export function useComparison() {
   const [error, setError]     = useState(null)
   const [rateLimited, setRateLimited] = useState(false)
   const [hasRun, setHasRun]   = useState(false)
+  // Whether the set-up card is open. The inputs that produced `data` are kept in
+  // `run`, so editing the card never relabels the result already on screen.
+  const [editing, setEditing] = useState(true)
+  const [run, setRun]         = useState(null)
 
   const setTickers = useCallback((newTickers) => {
     setTickersRaw(newTickers)
@@ -39,12 +43,18 @@ export function useComparison() {
 
   const setWeightsAll = useCallback((w) => setWeights(w), [])
 
-  const runComparison = useCallback(async (customDates = null) => {
+  // `benchmark` is the ticker portfolio A was measured against, so beta and alpha
+  // compare like with like. The API downloads a benchmark for every run whether
+  // or not it is shown, so asking for it here costs no extra credit.
+  const runComparison = useCallback(async (benchmark = null) => {
     setLoading(true)
     setError(null)
     setRateLimited(false)
-    const startDate = customDates ? customDates.start : fmt(periodMap[period]())
-    const endDate   = customDates ? customDates.end   : fmt(new Date())
+    // The set-up card closes on the click, not when the result lands seconds
+    // later, so the results below it don't jump. A failure opens it again.
+    setEditing(false)
+    const startDate = fmt(periodMap[period]())
+    const endDate   = fmt(new Date())
     try {
       // Normalise weights to exactly 1.0 before sending
       const total = weights.reduce((a, b) => a + b, 0)
@@ -56,9 +66,11 @@ export function useComparison() {
         start_date:      startDate,
         end_date:        endDate,
         portfolio_value: portfolioValue,
-        show_benchmark:  false,
+        show_benchmark:  !!benchmark,
+        ...(benchmark && { benchmark }),
       })
       setData(res.data)
+      setRun({ tickers, weights: normWeights, period, portfolioValue })
       setHasRun(true)
     } catch (err) {
       // Same reasoning as useAnalysis.js: errorMessage() surfaces the
@@ -66,17 +78,18 @@ export function useComparison() {
       // only fires when there's no response to read one from — a network
       // failure or timeout, not a tickers problem — so it must not imply
       // the user did anything wrong.
+      setEditing(editing)
       setRateLimited(isRateLimitError(err))
       setError(errorMessage(err, 'Something went wrong loading data. Please try again in a moment.'))
     } finally {
       setLoading(false)
     }
-  }, [tickers, weights, period, portfolioValue])
+  }, [tickers, weights, period, portfolioValue, editing])
 
   return {
     tickers, weights, period, portfolioValue,
-    data, loading, error, rateLimited, hasRun,
-    setTickers, setWeightsAll, setPeriod, setPortfolioValue, setHasRun,
+    data, run, loading, error, rateLimited, hasRun, editing,
+    setTickers, setWeightsAll, setPeriod, setPortfolioValue, setEditing,
     runComparison,
   }
 }

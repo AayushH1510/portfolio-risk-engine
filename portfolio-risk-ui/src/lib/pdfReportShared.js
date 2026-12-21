@@ -10,11 +10,19 @@
 // git history for that postmortem. A hand-copied second version of
 // tokensToCSSVars in the new module would have been exactly that mistake
 // again, just with two call sites instead of one.
+import { showToast } from './toast'
+import { EMPTY, fmtMoneyCompact, fmtMoneyFull, fmtMultiple, fmtPct, fmtRatio } from './format'
 import tokens from '../../design/tokens.json'
 
-export const fmt  = v => v != null ? `${(v * 100).toFixed(1)}%` : 'N/A'
-export const fmtN = v => v != null ? v.toFixed(2) : 'N/A'
-export const fmtD = v => v != null ? `$${Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 0 })}` : 'N/A'
+// The reports say "N/A" for a missing value and write every dollar in full.
+const orNA = text => (text === EMPTY ? 'N/A' : text)
+export const fmt     = v => orNA(fmtPct(v))
+export const fmt0    = v => orNA(fmtPct(v, { digits: 0 }))
+export const fmtSign = v => orNA(fmtPct(v, { signed: true }))
+export const fmtN    = v => orNA(fmtRatio(v))
+export const fmtX    = v => orNA(fmtMultiple(v))
+export const fmtD    = v => orNA(fmtMoneyFull(v))
+export const fmtCap  = v => orNA(fmtMoneyCompact(v || null))
 
 // Mirrors scripts/tokens-to-css.mjs's own walk() — same recursive
 // leaf-with-"value"-key traversal, same `--color-a-b-c` naming — but run
@@ -38,25 +46,6 @@ export function tokensToCSSVars(node, path = []) {
   return lines
 }
 
-// Runs in the MAIN page's context (this module is imported into the app,
-// not into the pop-up), so the real app tokens from index.css are already
-// on :root here — no need to duplicate them. Used only when window.open()
-// is refused (pop-up blocker), by either report.
-export function showExportMessage(text) {
-  const el = document.createElement('div')
-  el.setAttribute('role', 'status')
-  el.textContent = text
-  el.style.cssText = [
-    'position:fixed', 'left:50%', 'bottom:24px', 'transform:translateX(-50%)',
-    'z-index:2147483647', 'background:var(--signal-negative, #e05c5c)', 'color:#fff',
-    'padding:12px 20px', 'font-family:var(--font-primary, system-ui, sans-serif)',
-    'font-size:13px', 'max-width:min(90vw, 420px)', 'text-align:center',
-    'box-shadow:0 4px 16px rgba(0,0,0,0.3)', 'border-radius:0',
-  ].join(';')
-  document.body.appendChild(el)
-  setTimeout(() => el.remove(), 5000)
-}
-
 // Opens the report pop-up, or shows the pop-up-blocked message and returns
 // null. Checked before either report builds its (large) HTML string at
 // all — nothing to do with it if the pop-up never opens. A blocked pop-up
@@ -66,7 +55,7 @@ export function showExportMessage(text) {
 export function openReportPopup() {
   const win = window.open('', '_blank', 'width=1100,height=900')
   if (!win) {
-    showExportMessage('Your browser blocked the report pop-up. Please allow pop-ups for this site, then try Export PDF again.')
+    showToast('Your browser blocked the report pop-up. Please allow pop-ups for this site, then try Export PDF again.')
     return null
   }
   return win
@@ -93,13 +82,13 @@ export function docTokenCSS() {
   --doc-heat-high: var(--color-signal-negative);
   --doc-heat-mid: var(--color-signal-warning);
   --doc-heat-low: var(--color-accent-mint);
-  --doc-font-primary: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --doc-font-primary: 'Geist Sans', 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --doc-font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;`
 }
 
 // Same CDN both reports already relied on individually — Fontsource's own
-// hosted build, not a Google Fonts link (consistent with the rest of the
-// app, which self-hosts Geist via @fontsource).
+// hosted build, not a Google Fonts link. The reports are print documents and
+// keep Geist; nothing else uses it.
 export const FONT_LINKS = `
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5.2.5/400.css" rel="stylesheet">
