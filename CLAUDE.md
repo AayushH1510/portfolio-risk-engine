@@ -49,7 +49,7 @@ Portfolio Risk Analysis Engine/
         ├── App.jsx         # App root — shell, tabs, auth, drawer state, global fetch
         ├── index.css       # v2 tokens and app styles (html[data-surface="app"])
         ├── app-fonts.css   # The app's four font families
-        ├── site.css        # Landing/site pages only (html[data-surface="site"])
+        ├── site.css        # Landing and methodology pages only (html[data-surface="site"])
         ├── pages/          # Dashboard, RiskAnalysis, MonteCarlo, Frontier, Valuation,
         │                   # Comparison, Backtest, Learn + landing, methodology, legal
         ├── components/
@@ -69,11 +69,15 @@ Portfolio Risk Analysis Engine/
         │   ├── ChartParts.jsx      # Shared chart tooltip and square marker
         │   ├── CountUp.jsx, HeroContours.jsx, Icons.jsx, Logo.jsx
         │   ├── ExportMenu.jsx      # PDF and CSV exports
+        │   ├── OnboardingTour.jsx  # First-visit tour: highlight ring and popover
+        │   ├── LandingLayout.jsx   # Shared layout of /pro, /privacy and /terms
         │   └── AuthModal.jsx, SavedPortfolios.jsx, StressTest.jsx, ...
         ├── lib/
         │   ├── format.js           # The only number and date formatter
         │   ├── chartTheme.js       # The only Recharts styling
         │   ├── weights.js          # Whole-percent and whole-dollar splits that add up
+        │   ├── figures.js          # Finds the figures and formulas in prose (Learn)
+        │   ├── toast.js            # showToast: failures with no place on the page
         │   ├── recentChange.js     # Drawer chart data from the analysis response
         │   ├── corrColor.js        # Correlation cell colours (oklch ramp, 4.5:1 text)
         │   ├── canvasLabels.js     # Round axis ticks and non-colliding canvas labels
@@ -167,10 +171,10 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
   is the outer radius minus the padding.
 - **Layout:** numbers never wrap, no fixed heights on boxes holding text, `dvh` not `vh`.
   Metric rows go in `.metric-row > .metric-grid`.
-- Tokens live in `src/index.css`. Use them; no raw colours in components. The alias block there
-  (`--card`, `--signal-positive`, ...) is temporary support for tabs not yet rebuilt: don't use
-  it in new code.
-- `<html data-surface="app|site">` keeps app styles away from the landing pages.
+- Tokens live in `src/index.css`. Use them; no raw colours in components. The v1 names
+  (`--card`, `--signal-positive`, ...) are gone.
+- `<html data-surface="app|site">` (set in `main.jsx`): `site` is the landing page and
+  `/methodology`, `app` is everything else, including `/pro`, `/privacy` and `/terms`.
 
 ### Styling
 - No Tailwind. Shared styles are classes in `src/index.css`; one-off layout is inline.
@@ -215,8 +219,7 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
 ## What's been built ✅
 
 - All 8 tabs working: Dashboard, Risk Analysis, Monte Carlo, Efficient Frontier, Valuation, Compare, Backtest, Learn
-- Design system v2: tokens, shell, shared components, the Dashboard, Risk Analysis, Monte Carlo, Efficient Frontier, Valuation, Compare and Backtest. The other
-  tabs use the v2 colours, formatter and chart theme but keep their v1 layouts.
+- Design system v2 on every tab, drawer, dialog, the tour, and the `/pro`, `/privacy` and `/terms` pages
 - Sector exposure chart, stress test, backtest, Treynor and Information ratios, CSV export
 - Stock detail drawer (quote, last 30 trading days from the analysis data, fundamentals)
 - Supabase auth — Google sign-in + email, saved portfolios
@@ -240,7 +243,7 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
 
 ## What's next
 
-- Rebuild the Learn tab to DESIGN.md, then delete the alias block in `index.css`
+- Rework the Learn content (the layout is done; the text is unchanged from v1)
 - Watchlists (Supabase table)
 - Volatility regime detection
 

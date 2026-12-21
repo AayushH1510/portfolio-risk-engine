@@ -2,7 +2,7 @@
 
 > Warm espresso instrument. Soft-edged, quietly lit, every number precise.
 
-**Theme:** dark only. **Applies to:** the app (`/app`). The landing pages (`/`, `/pro`, `/methodology`) already use the same palette and fonts; v2 brings the app into line with them.
+**Theme:** dark only. **Applies to:** the app (`/app`), `/pro`, `/privacy`, `/terms` and the loading screen. The landing page (`/`) and `/methodology` share the palette and fonts but have their own tokens (`design/tokens.json`) and layout.
 
 v2 replaces v1 entirely. The v1 rules "zero radius everywhere", "no gradients" and "no shadows" are retired. Where any older doc, comment or `CLAUDE.md` line disagrees with this file, this file wins.
 
@@ -214,7 +214,16 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 
 **Footer.** Top hairline `--line-1`, caption in `--text-4`, links inherit colour.
 
-**Stock Drawer.** Slides from the right, `--surface-1` panel with a 20px left radius, sections as sidebar sections. The price chart shows the change over the last 30 trading days of the analysed period, drawn from `per_ticker_cumulative_returns` in the analysis response, never from a new request. A ticker that response does not cover has no chart section at all.
+**Stock Drawer.** Slides from the right, 360px, `--surface-1` panel with a 20px left radius, sections as sidebar sections (radius 14). At 520px and below it fills the screen with square corners. The head (ticker, company, a 40px close button) stays put while the sections scroll. While the quote loads, every section and label is already in place with a skeleton for each figure, so nothing moves when it arrives. If the quote fails, the message replaces the quote sections and the chart stays. The price chart shows the change over the last 30 trading days of the analysed period, drawn from `per_ticker_cumulative_returns` in the analysis response, never from a new request. A ticker that response does not cover has no chart section at all.
+
+
+**Overlays.** Dialogs, both drawers, full-screen charts and the tour all use `useOverlay`: focus moves in and returns to where it was, Tab stays inside, Escape closes. They can stack, and only the top one answers Escape. A dialog is `--surface-2`, `--r-card`, 24px padding, over a 60% black backdrop, with a close button. Every field has a visible label.
+
+**Tour.** A 2px `--accent` ring, 10px outside the control it points at, with the page dimmed 50% around it, and a popover beside it when there is room, otherwise below, otherwise above. Both follow the control (`useAnchorRect`) as the sidebar slides or scrolls. Clicks pass through the dimming, so the real control works. No other popover dims the page.
+
+**Toast.** Popover surface, bottom centre, five seconds, `role="alert"` (`src/lib/toast.js`). Only for a failure with no place of its own on the page; never `alert()`.
+
+**Reading pages.** Learn: one card per section, `heading` for the section, 19px/300 display for each term, body 14px/300 at no more than 68ch. Term and text sit side by side from 760px of card width. The level switcher stays above the scrolling part. Figures in prose are `--font-num` at 0.88em (`splitFigures` in `src/lib/figures.js`); years, ordinals and names such as S&P 500 stay in the body font. Privacy and Terms: one 68ch column, 15px body, sections divided by a hairline.
 
 ---
 
