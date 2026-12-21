@@ -91,7 +91,7 @@ export default function FeedbackButton({ user }) {
             aria-modal="true"
             aria-label="Send feedback"
             onClick={e => e.stopPropagation()}
-            style={{ width: 340, margin: 'auto 0 0 auto', display: 'flex', flexDirection: 'column', gap: 12 }}
+            style={{ width: 'min(340px, 100%)', margin: 'auto 0 0 auto', display: 'flex', flexDirection: 'column', gap: 14 }}
           >
             {submitted ? (
               <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -104,18 +104,24 @@ export default function FeedbackButton({ user }) {
                   <div className="heading">Send feedback</div>
                   <button type="button" className="btn-icon" onClick={reset} aria-label="Close"><CloseIcon size={12} /></button>
                 </div>
-                <textarea
-                  aria-label="Your feedback"
-                  value={message}
-                  onChange={e => setMessage(e.target.value)}
-                  placeholder="What's working, what's confusing, what's broken?"
-                  rows={4}
-                  style={{ resize: 'vertical' }}
-                />
-                <select aria-label="Type of feedback" value={type} onChange={e => setType(e.target.value)}>
-                  {TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                </select>
-                {error && <div role="alert" className="field-hint" style={{ color: 'var(--text-2)' }}>{error}</div>}
+                <div className="field">
+                  <label className="label" htmlFor="feedback-message">Your feedback</label>
+                  <textarea
+                    id="feedback-message"
+                    value={message}
+                    onChange={e => setMessage(e.target.value)}
+                    placeholder="What's working, what's confusing, what's broken?"
+                    rows={4}
+                    style={{ display: 'block', resize: 'vertical' }}
+                  />
+                </div>
+                <div className="field">
+                  <label className="label" htmlFor="feedback-type">Type of feedback</label>
+                  <select id="feedback-type" value={type} onChange={e => setType(e.target.value)}>
+                    {TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                </div>
+                {error && <div role="alert" className="notice">{error}</div>}
                 <button type="button" className="btn-primary" onClick={handleSubmit} disabled={submitting || !message.trim()}>
                   {submitting ? 'Sending…' : 'Submit'}
                 </button>
