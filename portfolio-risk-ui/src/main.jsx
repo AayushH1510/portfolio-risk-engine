@@ -14,7 +14,6 @@ import { Analytics } from '@vercel/analytics/react'
 import './landing-fonts.css'
 import './index.css'
 import Landing from './pages/Landing.jsx'
-import StylePreview from './pages/StylePreview.jsx'
 
 // The app shell (tab components, Recharts, the Supabase client, everything
 // under App.jsx) is the vast majority of the production bundle — a plain
@@ -62,7 +61,7 @@ function AppLoading() {
 // index.css scopes the app's rules to data-surface="app", site.css scopes the
 // site pages' to "site". Set before the first render so neither paints with
 // the other's styles, then kept in step with client-side navigation.
-const APP_PATHS = ['/app', '/style-preview']
+const APP_PATHS = ['/app']
 const applySurface = pathname => {
   document.documentElement.dataset.surface = APP_PATHS.includes(pathname.replace(/\/+$/, '')) ? 'app' : 'site'
 }
@@ -93,13 +92,6 @@ createRoot(document.getElementById('root')).render(
           <Route path="/app" element={<App />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />
-          {/* Internal design-system reference page — dev-only, not for
-              production. import.meta.env.DEV is a build-time constant Vite
-              replaces with a literal false in production builds, so this
-              whole conditional (route element included) is dead code Rollup
-              eliminates from the bundle, not just an unreachable path left
-              live in the shipped JS. */}
-          {import.meta.env.DEV && <Route path="/style-preview" element={<StylePreview />} />}
         </Routes>
       </Suspense>
     </BrowserRouter>
