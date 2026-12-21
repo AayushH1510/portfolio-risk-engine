@@ -1,88 +1,27 @@
-import { useState } from 'react'
 import Logo from '../Logo'
-import './tap-target.css'
+import LandingLink from './LandingLink'
 
-function FooterLink({ link }) {
-  const [hovered, setHovered] = useState(false)
+// Off the landing page its #anchors have to lead back to it: pass home="/".
+export default function Footer({ brand, footer, home = '' }) {
   return (
-    <a
-      href={link.href}
-      className="tap-target-footerlink"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        fontSize: '14px',
-        color: hovered ? 'var(--color-text-body)' : 'var(--color-text-dim)',
-        transition: `color var(--motion-surfaceTint-duration) var(--motion-surfaceTint-easing)`,
-      }}
-    >
-      {link.label}
-    </a>
-  )
-}
-
-export default function Footer({ brand, footer }) {
-  return (
-    <footer style={{ borderTop: '1px solid var(--color-line-subtle)', padding: '60px var(--layout-gutter) 46px' }}>
-      <div
-        style={{
-          maxWidth: 'var(--layout-maxWidth)',
-          margin: '0 auto',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          gap: 'var(--space-12)',
-          flexWrap: 'wrap',
-          minWidth: 0,
-        }}
-      >
-        <div style={{ maxWidth: '380px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-5)' }}>
-            <Logo variant="mark" size={22} ink="var(--color-text-body)" />
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '14px', color: 'var(--color-text-body)' }}>{brand.name}</span>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--color-text-quiet)' }}>{brand.version}</span>
-          </div>
-          <p style={{ fontSize: '13px', lineHeight: 1.7, color: 'var(--color-text-ghost)', margin: 0 }}>{footer.disclaimer}</p>
+    <footer className="site-footer">
+      <div className="site-wrap site-footer-main">
+        <div className="site-footer-about">
+          <div className="site-brand"><Logo variant="horizontal" size={26} /><span className="label">{brand.version}</span></div>
+          <p>{footer.disclaimer}</p>
         </div>
-
-        <div style={{ display: 'flex', gap: 'clamp(32px, 5vw, 70px)', flexWrap: 'wrap' }}>
-          {footer.columns.map((col) => (
-            <div key={col.heading} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-              <span
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '10.5px',
-                  letterSpacing: '0.16em',
-                  textTransform: 'uppercase',
-                  color: 'var(--color-text-quiet)',
-                  marginBottom: 'var(--space-1)',
-                }}
-              >
-                {col.heading}
-              </span>
-              {col.links.map((link) => (
-                <FooterLink key={link.label} link={link} />
+        <div className="site-footer-columns">
+          {footer.columns.map(col => (
+            <div key={col.heading}>
+              <span className="label">{col.heading}</span>
+              {col.links.map(link => (
+                <LandingLink key={link.label} className="" link={link.href.startsWith('#') ? { ...link, href: home + link.href } : link} />
               ))}
             </div>
           ))}
         </div>
       </div>
-
-      <div
-        style={{
-          maxWidth: 'var(--layout-maxWidth)',
-          margin: '46px auto 0',
-          paddingTop: 'var(--space-6)',
-          borderTop: '1px solid var(--color-line-subtle)',
-          fontFamily: 'var(--font-mono)',
-          fontSize: '11.5px',
-          color: 'var(--color-text-quiet)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          gap: 'var(--space-5)',
-          flexWrap: 'wrap',
-        }}
-      >
+      <div className="site-wrap site-footer-end">
         <span>{footer.copyright}</span>
         <span>{footer.tagline}</span>
       </div>

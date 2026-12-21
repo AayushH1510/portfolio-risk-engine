@@ -218,8 +218,8 @@ function buildDashboardSection({ data, sectorData }) {
 // The API sends the window as "2008-09-01 to 2009-03-31".
 const fmtPeriod = text => String(text).replace(/\d{4}-\d{2}-\d{2}/g, fmtDate)
 
-function buildStressCard({ name, period, portfolio_return, worst_day, recovery_days, excluded_tickers }, portfolioValue) {
-  if (portfolio_return == null) {
+function buildStressCard({ name, period, max_drawdown, peak_date, trough_date, worst_day, recovery_days, excluded_tickers }, portfolioValue) {
+  if (max_drawdown == null) {
     return `
       <div class="fr-card">
         <div class="fr-metric-card-label">${name}</div>
@@ -227,14 +227,15 @@ function buildStressCard({ name, period, portfolio_return, worst_day, recovery_d
         <div style="font-size:11px;color:var(--doc-ink-muted);margin-top:10px">No historical data available for this portfolio in this window.</div>
       </div>`
   }
-  const lossColor = portfolio_return < -0.3 ? 'var(--color-signal-negative)' : portfolio_return < -0.1 ? 'var(--color-signal-warning)' : 'var(--color-accent-mint)'
-  const dollarLoss = portfolioValue != null ? fmtD(portfolioValue * portfolio_return) : null
+  const lossColor = max_drawdown < -0.3 ? 'var(--color-signal-negative)' : max_drawdown < -0.1 ? 'var(--color-signal-warning)' : 'var(--color-accent-mint)'
+  const dollarLoss = portfolioValue != null ? fmtD(portfolioValue * max_drawdown) : null
   return `
     <div class="fr-card">
       <div class="fr-metric-card-label">${name}</div>
       <div style="font-size:10px;color:var(--doc-ink-muted);margin-top:2px;font-family:var(--doc-font-mono)">${fmtPeriod(period)}</div>
-      <div style="font-size:20px;font-weight:700;font-family:var(--doc-font-mono);color:${lossColor};margin-top:10px">${fmt(portfolio_return)}</div>
-      ${dollarLoss ? `<div style="font-size:10px;color:var(--doc-ink-muted);font-family:var(--doc-font-mono)">${dollarLoss}</div>` : ''}
+      <div style="font-size:20px;font-weight:700;font-family:var(--doc-font-mono);color:${lossColor};margin-top:10px">${fmt(max_drawdown)}</div>
+      <div style="font-size:10px;color:var(--doc-ink-muted);margin-top:2px">${dollarLoss ? `<span style="font-family:var(--doc-font-mono)">${dollarLoss}</span>, peak to trough` : 'Peak to trough'}</div>
+      ${max_drawdown < 0 ? `<div style="font-size:10px;color:var(--doc-ink-muted);margin-top:2px">${fmtDate(peak_date)} to ${fmtDate(trough_date)}</div>` : ''}
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;margin-top:10px;font-size:10px;color:var(--doc-ink-muted);white-space:nowrap">
         <span>Worst day <strong style="color:var(--color-signal-negative);font-family:var(--doc-font-mono)">${fmt(worst_day)}</strong></span>
         <span>Recovery <strong style="color:var(--doc-ink);font-family:var(--doc-font-mono)">${recovery_days == null ? 'Not yet' : `${recovery_days}d`}</strong></span>
@@ -323,7 +324,7 @@ function buildRiskSection({ data, stressTestData, portfolioValue }) {
       ${histogramBlock}
       ${group(
         sectionLabel('Stress Test'),
-        whyBox('Backtested returns show how your portfolio performs in normal conditions. Stress tests show what happens when markets panic, the scenario most investors are least prepared for.'),
+        whyBox('Backtested returns show how your portfolio performs in normal conditions. Stress tests show what happens when markets panic, the scenario most investors are least prepared for. Each loss is the worst fall from a peak to a low inside the window; recovery is trading days from that low back to the same peak.'),
         stressTestData
           ? `<div class="fr-strategy-row">${stressTestData.map(s => buildStressCard(s, portfolioValue)).join('')}</div>`
           : notRunBox('Open the Risk Analysis tab before exporting to include stress tests.'),
@@ -621,7 +622,7 @@ function buildBacktestSection({ data }) {
   return `
     <section class="fr-page fr-pagebreak">
       ${pageHeader('Backtest')}
-      ${whyBox(`Stop guessing whether your weights make sense. This runs your exact allocation through the real historical period, side by side with a plain equal split and ${data.benchmark ? getBenchmarkPhrase(data.benchmark) : 'a benchmark'}, same buy-and-hold, same dates for all three.`)}
+      ${whyBox(`Stop guessing whether your weights make sense. This runs your exact allocation through the real historical period, side by side with a plain equal split and ${data.benchmark ? getBenchmarkPhrase(data.benchmark) : 'a benchmark'}, over the same dates, with fixed weights rebalanced daily and no trading costs.`)}
       ${group(sectionLabel('Strategy Comparison'), `<div class="fr-strategy-row">${cards}</div>`)}
       ${group(sectionLabel(`Cumulative Return — ${fmtDate(backtest.period.start)} to ${fmtDate(backtest.period.end)}`), `<div class="fr-card">${chart}</div>`)}
       ${group(sectionLabel('Year-by-Year Returns'), `<div class="fr-card" style="padding:0">${yearsTable}</div>`)}

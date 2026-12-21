@@ -12,26 +12,17 @@ export default function Landing() {
 
   useWindowScroll()
 
-  // Must run after the blocks mount — initScrollMotion queries
+  // Must run after the blocks mount: initScrollMotion queries
   // [data-parallax]/[data-reveal] at call time, and a useEffect here runs
-  // after children exist. See README > Rule 2.
+  // after children exist.
   useScrollMotion({
     intensity: motionIntensity / 100,
     onScroll: (scrollY) => onScrollRef.current?.(scrollY),
   })
 
   return (
-    <div
-      style={{
-        position: 'relative',
-        background: 'var(--color-bg-base)',
-        color: 'var(--color-text-body)',
-        fontFamily: 'var(--font-body)',
-        fontWeight: 300,
-        overflowX: 'hidden',
-      }}
-    >
-      <Nav brand={brand} nav={nav} navAction={navAction} onScrollRef={onScrollRef} />
+    <div className="site site--solid">
+      <Nav nav={nav} navAction={navAction} onScrollRef={onScrollRef} />
 
       {blocks.map((block, i) => {
         const Renderer = BLOCK_RENDERERS[block.type]

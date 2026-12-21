@@ -1,5 +1,5 @@
 /**
- * content.ts — the landing page as data.
+ * landing.ts: the landing page as data.
  *
  * THE RULE: no copy, no metric, no price, and no section ordering lives inside
  * a component. Components render a typed block; this file (or a CMS payload
@@ -9,7 +9,7 @@
  * renderer registry, append to `landingPage.blocks`. No existing file changes.
  *
  * If you move this to a CMS (Contentlayer, Sanity, Payload, MDX frontmatter),
- * keep these types as the contract and validate the payload against them —
+ * keep these types as the contract and validate the payload against them,
  * e.g. mirror them as a zod schema and parse at the fetch boundary.
  */
 
@@ -17,23 +17,11 @@ import { APP_VERSION } from '../lib/version.js';
 
 /* ------------------------------------------------------------------ atoms */
 
-export type Tone = 'positive' | 'negative' | 'warning' | 'neutral';
-
 export interface Link {
   label: string;
   href: string;
-  /** 'primary' = mint fill, 'secondary' = outlined, 'quiet' = text only */
+  /** The app's buttons: 'primary' = mint fill, 'secondary' = outlined, 'quiet' = text only */
   variant?: 'primary' | 'secondary' | 'quiet';
-  external?: boolean;
-}
-
-export interface Metric {
-  label: string;
-  value: string;
-  tone?: Tone;
-  /** Small trailing unit rendered dimmer, e.g. a "/100" after a score. */
-  suffix?: string;
-  note?: string;
 }
 
 /* ----------------------------------------------------------------- blocks */
@@ -46,23 +34,19 @@ export interface HeroBlock {
   lead: string;
   actions: Link[];
   reassurance?: string;
-  metrics: Metric[];
+  /** Dashboard metric keys (lib/dashboard.js); the values are the sample data's. */
+  metrics: string[];
 }
 
 export interface ProductPlateBlock {
   type: 'productPlate';
-  /** 'mock' renders the static replica; 'live' embeds the real dashboard in a
-   *  non-interactive shell. Start with 'mock', switch when the app component
-   *  can render from a fixture without auth. See README > Roadmap. */
-  source: 'mock' | 'live';
-  fixture?: string;
+  /** The app's tab names; the first one is shown open. */
   tabs: string[];
-  activeTab: string;
 }
 
 export interface StatsBandBlock {
   type: 'statsBand';
-  stats: Array<{ figure: string; unit?: string; caption: string }>;
+  stats: Array<{ figure: string; caption: string }>;
 }
 
 export interface ProseBlock {
@@ -71,6 +55,7 @@ export interface ProseBlock {
   label: string;
   heading: string;
   paragraphs: string[];
+  moreLink?: Link;
 }
 
 export interface CardsBlock {
@@ -78,7 +63,7 @@ export interface CardsBlock {
   index: string;
   label: string;
   heading: string;
-  cards: Array<{ ordinal: string; tone: Tone; title: string; body: string }>;
+  cards: Array<{ ordinal: string; title: string; body: string }>;
 }
 
 export interface StepsBlock {
@@ -90,7 +75,7 @@ export interface StepsBlock {
     ordinal: string;
     title: string;
     body: string;
-    /** Mono side-panel. Lines are rendered verbatim; last line is accented. */
+    /** Side-panel. Lines are rendered verbatim. */
     annotation: string[];
   }>;
 }
@@ -101,12 +86,11 @@ export interface FeaturesBlock {
   label: string;
   features: Array<{
     kicker: string;
-    kickerTone: Tone;
     heading: string;
     body: string;
     tags?: string[];
     /** Which visual to pair with the copy. Registry key, not a file path. */
-    visual: 'distribution' | 'simulationPaths' | 'stressBars' | 'frontier';
+    visual: 'distribution' | 'simulation' | 'stress' | 'frontier';
     /** Side the visual sits on at desktop widths. */
     visualSide: 'left' | 'right';
   }>;
@@ -118,7 +102,7 @@ export interface PillarsBlock {
   label: string;
   heading: string;
   pillars: Array<{ title: string; body: string }>;
-  /** Optional continuation link below the pillar grid — e.g. the full
+  /** Optional continuation link below the pillar grid, e.g. the full
    *  technical methodology page. A natural "keep reading" for this section,
    *  not a nav item. */
   moreLink?: Link;
@@ -129,23 +113,10 @@ export interface PricingBlock {
   index: string;
   label: string;
   heading: string;
-  /** Single centered message in place of the tier grid — e.g. "free during
-   *  beta." Set this OR `tiers`, not both; `notice` takes priority so real
-   *  pricing can be restored later by just adding `tiers` back. */
-  notice?: {
-    lead: string;
-    action: Link;
-    note?: string;
-  };
-  tiers?: Array<{
-    name: string;
-    price: string;
-    period?: string;
-    summary: string;
-    features: string[];
-    action: Link;
-    featured?: boolean;
-  }>;
+  /** One centred message while the product is free. */
+  lead: string;
+  action: Link;
+  note?: string;
 }
 
 export interface FaqBlock {
@@ -220,36 +191,27 @@ export const landingPage: LandingPage = {
         { text: 'before', emphasis: true, break: true },
         { text: ' the market tells you.' },
       ],
-      lead: 'Varense runs correlated Monte Carlo, historical crisis replay, and full risk decomposition across your holdings - the arithmetic an institutional desk runs on a book of billions, applied to a portfolio of up to five tickers.',
+      lead: 'Varense runs correlated Monte Carlo, historical crisis replay, and the full set of standard risk measures across your holdings - the kind of arithmetic an institutional desk runs on a book of billions, applied to a portfolio of up to five tickers.',
       actions: [
         { label: 'Launch the app', href: APP_URL, variant: 'primary' },
         { label: 'Read the methodology', href: '#method', variant: 'secondary' },
       ],
       reassurance: 'No account. No brokerage link.',
-      metrics: [
-        { label: 'VaR 95%', value: '−$180', tone: 'negative' },
-        { label: 'CVaR 95%', value: '−$245', tone: 'negative' },
-        { label: 'Sharpe', value: '1.48', tone: 'positive' },
-        { label: 'Max drawdown', value: '−17.6%', tone: 'warning' },
-        { label: 'Correlation', value: '0.14', tone: 'positive' },
-      ],
+      metrics: ['var_95', 'cvar_95', 'sharpe_ratio', 'max_drawdown', 'average_correlation'],
     },
 
     {
       type: 'productPlate',
-      source: 'mock',
-      fixture: 'aapl-msft-googl-equal',
       tabs: ['Dashboard', 'Risk Analysis', 'Monte Carlo', 'Efficient Frontier', 'Valuation', 'Compare', 'Backtest', 'Learn'],
-      activeTab: 'Dashboard',
     },
 
     {
       type: 'statsBand',
       stats: [
         { figure: '1,000', caption: 'simulated futures per run' },
-        { figure: '3', caption: 'crisis regimes replayed' },
-        { figure: '8', caption: 'risk-adjusted ratios' },
-        { figure: '252', unit: 'd', caption: 'rolling analysis window' },
+        { figure: '3', caption: 'historical crises replayed' },
+        { figure: '4', caption: 'risk-adjusted ratios' },
+        { figure: '252', caption: 'trading days in each simulated year' },
       ],
     },
 
@@ -261,9 +223,8 @@ export const landingPage: LandingPage = {
       heading: 'A risk engine. Not a stock picker.',
       paragraphs: [
         'Varense takes the portfolio you already hold and answers a single question in a dozen ways: **what can this lose, and how often?**',
-        'Enter your tickers and weights. The engine pulls real fundamentals and price history, builds the covariance structure between your holdings, and runs the full risk stack - value at risk, tail expectation, correlated Monte Carlo, crisis replay, frontier optimization - in a single pass. No recommendations. No signals. Just the distribution you are actually exposed to.',
+        'Enter your tickers and weights. The engine pulls real price history, builds the covariance structure between your holdings, and runs the full risk stack: value at risk, tail expectation, correlated Monte Carlo, crisis replay, a simulated efficient frontier. No recommendations. No signals. Just the distribution you are actually exposed to.',
       ],
-      moreLink: { label: 'See the full product overview →', href: '/overview' },
     },
 
     {
@@ -275,19 +236,16 @@ export const landingPage: LandingPage = {
       cards: [
         {
           ordinal: '01',
-          tone: 'negative',
           title: 'Returns are the part you can see',
           body: 'A green line tells you what happened once. It says nothing about the ninety-nine other years that could have happened instead - including the ones that would have taken you out.',
         },
         {
           ordinal: '02',
-          tone: 'warning',
           title: 'Correlation is a hidden position',
-          body: "Three excellent companies in one sector is one position wearing three names. Diversification you can't measure is diversification you don't have.",
+          body: "Three excellent companies in one sector can be one position wearing three names. Diversification you can't measure is diversification you don't have.",
         },
         {
           ordinal: '03',
-          tone: 'positive',
           title: 'The tail is where accounts end',
           body: 'Average outcomes are comfortable and useless. What matters is the worst 5% - its depth, its duration, and whether you could sit through it.',
         },
@@ -299,7 +257,7 @@ export const landingPage: LandingPage = {
       type: 'steps',
       index: '03',
       label: 'How it works',
-      heading: 'Three inputs. One pass. Every number.',
+      heading: 'Three inputs. One click. Every number.',
       steps: [
         {
           ordinal: '01',
@@ -310,13 +268,13 @@ export const landingPage: LandingPage = {
         {
           ordinal: '02',
           title: 'Run the engine',
-          body: 'Varense fetches price history and fundamentals, estimates the covariance matrix, and factors it with a Cholesky decomposition so simulated paths move together the way your holdings actually do.',
+          body: 'Varense loads price history, estimates the covariance matrix, and factors it with a Cholesky decomposition so simulated paths move together the way your holdings actually have.',
           annotation: ['Σ → LLᵀ', '1,000 paths', '252 trading days', 'bear · base · bull'],
         },
         {
           ordinal: '03',
           title: 'Read the verdict',
-          body: 'Eight views of the same portfolio - risk, simulation, frontier, valuation, comparison, backtest - each written in plain language underneath the chart. Export to PDF or CSV.',
+          body: 'Seven views of the same portfolio - dashboard, risk, simulation, frontier, valuation, comparison, backtest - with a plain-language reading beside the numbers. Export to PDF or CSV.',
           annotation: ['VaR · CVaR · β · α', 'Sharpe · Sortino', 'Treynor · Info ratio', 'PDF / CSV export'],
         },
       ],
@@ -330,36 +288,32 @@ export const landingPage: LandingPage = {
       features: [
         {
           kicker: 'Value at risk · CVaR',
-          kickerTone: 'negative',
           heading: 'The size of a bad day, and the size of a worse one.',
           body: 'VaR at 95% and 99% marks the loss threshold you should expect to breach one day in twenty and one in a hundred. CVaR answers the question VaR refuses to: when you do breach it, how far past it do you go?',
-          tags: ['95% & 99% confidence', 'Rolling 30d / 90d windows'],
+          tags: ['95% & 99% confidence', 'From historical returns'],
           visual: 'distribution',
           visualSide: 'right',
         },
         {
           kicker: 'Monte Carlo · Cholesky-correlated',
-          kickerTone: 'positive',
           heading: 'A thousand versions of next year.',
-          body: 'Uncorrelated simulation is a lie that flatters your portfolio. Varense factors the covariance matrix so every simulated path preserves the real relationships between your holdings, then runs the year a thousand times under bear, base, and bull drift.',
+          body: 'Uncorrelated simulation is a lie that flatters your portfolio. Varense factors the covariance matrix so every simulated path preserves the historical relationships between your holdings, then runs the year a thousand times under each of three drifts: bear, base, and bull.',
           tags: ['Chance of profit', 'Chance of −10%', 'Percentile bands'],
-          visual: 'simulationPaths',
+          visual: 'simulation',
           visualSide: 'left',
         },
         {
           kicker: 'Historical stress testing',
-          kickerTone: 'warning',
           heading: 'Crises you have already lived through, replayed against what you hold now.',
-          body: "Simulation assumes tomorrow resembles the distribution. History doesn't. Varense replays 2008, the COVID crash, and the 2022 drawdown across your current book to show the loss you would have carried, and how long it took to come back.",
-          visual: 'stressBars',
+          body: "Simulation assumes tomorrow resembles the distribution. History doesn't. Varense replays 2008, the COVID crash, and the 2022 drawdown across your current book to show the worst fall you would have sat through, peak to trough, and how long it took to get back to that peak.",
+          visual: 'stress',
           visualSide: 'right',
         },
         {
           kicker: 'Efficient frontier · Backtest',
-          kickerTone: 'positive',
           heading: 'Where you sit, and where you could have sat.',
-          body: 'The frontier plots every weighting of your holdings and marks the one with the best return per unit of risk. Then the backtest settles the argument: your allocation against equal-weight and against a benchmark of your choosing, S&P 500, Nasdaq 100, gold, international markets, and more, over the same window, net of the same volatility.',
-          tags: ['Sharpe · Sortino', 'Treynor · Information'],
+          body: 'The frontier plots 5,000 simulated mixes of your holdings and marks the one with the best return per unit of risk. Then the backtest settles the argument: your allocation against equal-weight and against a benchmark of your choosing, S&P 500, Nasdaq 100, gold, international markets, and more, over the same window, with the return, volatility, Sharpe ratio, and drawdown of each.',
+          tags: ['5,000 simulated mixes', 'Equal-weight comparison', 'Eight benchmarks'],
           visual: 'frontier',
           visualSide: 'left',
         },
@@ -375,15 +329,15 @@ export const landingPage: LandingPage = {
       pillars: [
         {
           title: 'No brokerage connection',
-          body: "Varense never asks for account credentials or holdings access. You type tickers and weights; that's the entire attack surface.",
+          body: "Varense never asks for brokerage credentials or access to your holdings. You type tickers and weights; nothing else is needed to run an analysis.",
         },
         {
           title: 'Published math',
-          body: 'Every metric follows a standard textbook definition - historical VaR and CVaR, Cholesky-correlated Monte Carlo, Markowitz-style frontier simulation. The formulas are documented, not proprietary - down to the exact constants.',
+          body: 'Every metric starts from a standard textbook definition - historical VaR and CVaR, Cholesky-correlated Monte Carlo, Markowitz-style frontier simulation. The formulas are documented, not proprietary, down to the exact constants, and where ours differ from the textbook the methodology says so.',
         },
         {
           title: 'Real market data',
-          body: 'Historical prices come from Twelve Data; real-time quotes and fundamentals come from Finnhub. Both refresh on every run. No synthetic series, no stale caches.',
+          body: 'Historical prices come from Twelve Data; real-time quotes and fundamentals come from Finnhub. Prices and fundamentals are kept for up to 24 hours before they are fetched again, quotes for up to a minute. No synthetic prices.',
         },
         {
           title: 'Educational, by design',
@@ -399,11 +353,9 @@ export const landingPage: LandingPage = {
       index: '06',
       label: 'Pricing',
       heading: 'Free while we’re in beta.',
-      notice: {
-        lead: 'Every early user gets full access to the entire engine - Monte Carlo, stress testing, the efficient frontier, backtesting, all of it - at no cost. Paid plans will follow once the beta ends, but nothing you run today will be billed retroactively.',
-        action: { label: 'Start using Varense', href: APP_URL, variant: 'primary' },
-        note: 'Pricing coming soon. Beta users keep full access at no charge.',
-      },
+      lead: 'Every early user gets full access to the entire engine - Monte Carlo, stress testing, the efficient frontier, backtesting, all of it - at no cost. Paid plans will follow once the beta ends, but nothing you run today will be billed retroactively.',
+      action: { label: 'Start using Varense', href: APP_URL, variant: 'primary' },
+      note: 'Free during the beta. Pricing to be announced.',
     },
 
     {
@@ -418,19 +370,19 @@ export const landingPage: LandingPage = {
         },
         {
           question: 'Do I have to connect my brokerage account?',
-          answer: 'Never. You enter tickers and weights by hand. Varense holds no credentials, no account links, and no record of what you own unless you choose to save a portfolio.',
+          answer: 'Never. You enter tickers and weights by hand. Varense holds no brokerage credentials, no account links, and no record of what you own unless you choose to save a portfolio.',
         },
         {
           question: 'Why is there a limit on how many tickers I can add?',
-          answer: 'Correlated simulation cost grows with the square of the position count, and market data is metered per symbol, so the engine currently caps a portfolio at five tickers (it works best with two or three). That limit applies to everyone during the beta - there is no paid tier to unlock more today.',
+          answer: 'Correlated simulation cost grows with the square of the position count, and market data is metered per symbol, so the engine currently caps a portfolio at five tickers (it works best with three). That limit applies to everyone during the beta - there is no paid tier to unlock more today.',
         },
         {
           question: 'How accurate is a Monte Carlo projection?',
-          answer: 'It is a model, and every model is wrong in a specific way. Geometric Brownian motion understates fat tails and assumes correlations hold. That is precisely why Varense pairs it with historical crisis replay - the two disagree, and the disagreement is informative.',
+          answer: 'It is a model, and every model is wrong in a specific way. Drawing daily returns from a normal distribution understates fat tails, and it assumes correlations hold. That is precisely why Varense pairs it with historical crisis replay - the two disagree, and the disagreement is informative.',
         },
         {
           question: 'Where does the market data come from?',
-          answer: 'Two sources, split by purpose. Finnhub provides real-time quotes and company fundamentals, powering the stock detail view and the valuation screen. Twelve Data provides the historical price series behind portfolio analysis, backtesting, and Monte Carlo simulation. Both are pulled live on each run, over the window you select, up to the maximum available history.',
+          answer: 'Two sources, split by purpose. Finnhub provides real-time quotes and company fundamentals, powering the stock detail view and the valuation screen. Twelve Data provides the historical price series behind portfolio analysis, backtesting, and Monte Carlo simulation. Prices and fundamentals are kept for up to 24 hours before they are fetched again, quotes for up to a minute. You choose the window: one month to five years, the last ten years, or your own dates.',
         },
       ],
     },
@@ -438,7 +390,7 @@ export const landingPage: LandingPage = {
     {
       type: 'cta',
       heading: 'Run your portfolio through it.',
-      lead: 'Up to five tickers, thirty seconds, and a distribution you can actually look at.',
+      lead: 'Up to five tickers, one click, and a distribution you can actually look at.',
       actions: [
         { label: 'Launch the app', href: APP_URL, variant: 'primary' },
         { label: 'See what it computes', href: '#features', variant: 'secondary' },
@@ -456,7 +408,6 @@ export const landingPage: LandingPage = {
           { label: 'What it is', href: '#what' },
           { label: 'The engine', href: '#features' },
           { label: 'Pricing', href: '#pricing' },
-          { label: 'Product overview', href: '/overview' },
         ],
       },
       {

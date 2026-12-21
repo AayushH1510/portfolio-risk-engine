@@ -3,25 +3,34 @@
     {
       "name": "2008 Financial Crisis",
       "period": "2008-09-01 to 2009-03-31",
-      "portfolio_return": -0.4213,
-      "worst_day": -0.0891,
-      "recovery_days": 378,
+      "max_drawdown": -0.4347,
+      "peak_date": "2008-09-02",
+      "trough_date": "2008-11-20",
+      "portfolio_return": -0.298,
+      "worst_day": -0.128,
+      "recovery_days": 188,
       "excluded_tickers": []
     },
     {
       "name": "COVID Crash",
       "period": "2020-02-01 to 2020-03-31",
-      "portfolio_return": -0.2764,
-      "worst_day": -0.1156,
-      "recovery_days": 118,
+      "max_drawdown": -0.2958,
+      "peak_date": "2020-02-19",
+      "trough_date": "2020-03-23",
+      "portfolio_return": -0.161,
+      "worst_day": -0.1308,
+      "recovery_days": 54,
       "excluded_tickers": []
     },
     {
       "name": "2022 Rate Shock",
       "period": "2022-01-01 to 2022-12-31",
-      "portfolio_return": -0.3342,
-      "worst_day": -0.0487,
-      "recovery_days": 411,
+      "max_drawdown": -0.3371,
+      "peak_date": "2022-01-03",
+      "trough_date": "2022-11-03",
+      "portfolio_return": -0.3132,
+      "worst_day": -0.0623,
+      "recovery_days": 173,
       "excluded_tickers": []
     }
   ],

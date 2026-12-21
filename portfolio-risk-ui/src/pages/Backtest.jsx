@@ -66,7 +66,7 @@ export default function Backtest({ data, heavyLoading, heavyError, heavyRateLimi
   const total = totalReturn(you)
   const eq = bt?.equal_weight
   const cards = [
-    { key: 'total_return', label: 'Total return', value: fmtPct(total, { signed: true }), tone: loss(total), sub: 'Bought once, held to the end' },
+    { key: 'total_return', label: 'Total return', value: fmtPct(total, { signed: true }), tone: loss(total), sub: 'Rebalanced daily, no costs' },
     { key: 'annual_return', label: 'A year', value: fmtPct(you?.annualised_return), tone: loss(you?.annualised_return), sub: `Equal split ${fmtPct(eq?.annualised_return)}` },
     { key: 'sharpe_ratio', label: 'Sharpe ratio', value: fmtRatio(you?.sharpe_ratio), tone: loss(you?.sharpe_ratio), sub: `Equal split ${fmtRatio(eq?.sharpe_ratio)}` },
     { key: 'max_drawdown', label: 'Max drawdown', value: fmtPct(you?.max_drawdown), tone: loss(you?.max_drawdown), sub: `Equal split ${fmtPct(eq?.max_drawdown)}` },
@@ -124,7 +124,7 @@ export default function Backtest({ data, heavyLoading, heavyError, heavyRateLimi
       <InsightBox
         label="Why run the backtest"
         priority="primary"
-        text={`This runs your exact weights through the real historical period, beside a plain equal split of the same holdings and ${getBenchmarkPhrase(data.benchmark)}: same dates, bought once and held. See which would actually have come out ahead.`}
+        text={`This runs your exact weights through the real historical period, beside a plain equal split of the same holdings and ${getBenchmarkPhrase(data.benchmark)}: same dates, weights rebalanced daily, no trading costs. See which would actually have come out ahead.`}
       />
 
       <MetricRow>

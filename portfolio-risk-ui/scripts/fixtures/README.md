@@ -52,15 +52,9 @@ Portfolio: **AAPL / MSFT / GOOGL / AMZN**, weights 30/25/25/20, benchmark **QQQ*
   above the moment a key is available, and replace these four values with
   whatever actually comes back.
 
-- `stress-test.json` — **not genuine, same reason as `fundamentals.json` above,
-  different key.** A real `POST /api/stress-test` call for this portfolio was
-  attempted while adding this fixture and got a 401 from Twelve Data (see the
-  backend log: `Twelve Data rejected the API key (401) in /api/stress-test`) —
-  this environment's `TWELVEDATA_API_KEY` doesn't currently authenticate,
-  unrelated to this harness. Hand-built instead, matching `/api/stress-test`'s
-  real response schema exactly (`api.py`'s three `STRESS_SCENARIOS`: 2008
-  Financial Crisis, COVID Crash, 2022 Rate Shock — same names/date ranges the
-  endpoint hardcodes) with plausible, not-computed loss/recovery figures.
+- `stress-test.json` — genuine. `POST /api/stress-test` for AAPL, MSFT and GOOGL
+  at 34/33/33 on $10,000, computed by the endpoint from Twelve Data closes on
+  22 December 2026.
   **Before this fixture existed, `/api/stress-test` was the one call in the
   Risk Analysis tab this harness left hitting a live backend** — the
   Historical Scenarios section stayed on its loading spinner (sometimes

@@ -47,9 +47,9 @@ Portfolio Risk Analysis Engine/
 └── portfolio-risk-ui/      # React + Vite frontend
     └── src/
         ├── App.jsx         # App root — shell, tabs, auth, drawer state, global fetch
-        ├── index.css       # v2 tokens and app styles (html[data-surface="app"])
+        ├── index.css       # v2 tokens and every shared component, for all pages
         ├── app-fonts.css   # The app's four font families
-        ├── site.css        # Landing and methodology pages only (html[data-surface="site"])
+        ├── site.css        # Layout of / and /methodology only; never redefines a token
         ├── pages/          # Dashboard, RiskAnalysis, MonteCarlo, Frontier, Valuation,
         │                   # Comparison, Backtest, Learn + landing, methodology, legal
         ├── components/
@@ -71,7 +71,11 @@ Portfolio Risk Analysis Engine/
         │   ├── ExportMenu.jsx      # PDF and CSV exports
         │   ├── OnboardingTour.jsx  # First-visit tour: highlight ring and popover
         │   ├── LandingLayout.jsx   # Shared layout of /pro, /privacy and /terms
-        │   └── AuthModal.jsx, SavedPortfolios.jsx, StressTest.jsx, ...
+        │   ├── AuthModal.jsx, SavedPortfolios.jsx, StressTest.jsx, ...
+        │   ├── HeroPanel.jsx, StressResults.jsx  # Also used in the landing page's previews
+        │   ├── Figure.jsx          # Tightens . and , in hero and metric values
+        │   └── landing/            # Sections of /, previews (visuals, ProductPlate) and Plot (static SVG)
+        ├── content/                # landing.ts, methodology.ts, sampleData.js (generated), Learn text
         ├── lib/
         │   ├── format.js           # The only number and date formatter
         │   ├── chartTheme.js       # The only Recharts styling
@@ -86,6 +90,7 @@ Portfolio Risk Analysis Engine/
         │   ├── monteCarlo.js       # Fan bands, final values and the Monte Carlo insight text
         │   ├── frontier.js         # Efficient boundary, Sharpe ramp, weight rows, frontier insight text
         │   ├── valuation.js        # Valuation ranking and insight text
+        │   ├── dashboard.js        # Dashboard metric cards and return insight
         │   ├── compare.js          # Compare rows, shared-date growth, medians and insight text
         │   ├── backtest.js         # Backtest series, years in a period, ranking and insight text
         │   ├── exportPdfReport.js, exportFullReportPdf.js, pdfReportShared.js, reportCharts.js
@@ -105,7 +110,7 @@ Portfolio Risk Analysis Engine/
 | POST | `/api/analyse` | Full analysis in one response (Compare tab) |
 | POST | `/api/analyse-summary` | Fast first response: metrics and series, no simulations |
 | POST | `/api/analyse-full` | The rest: frontier, Monte Carlo, backtest |
-| POST | `/api/stress-test` | 2008 / 2020 / 2022 crisis windows |
+| POST | `/api/stress-test` | 2008 / 2020 / 2022 windows: worst peak-to-trough loss (`max_drawdown`) and trading days back to that peak |
 | GET | `/api/fundamentals?tickers=AAPL,MSFT` | Per-ticker fundamentals + risk flags |
 | GET | `/stock-detail/{ticker}` | Live quote and fundamentals for the drawer (no price history) |
 
@@ -175,8 +180,8 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
   Metric rows go in `.metric-row > .metric-grid`.
 - Tokens live in `src/index.css`. Use them; no raw colours in components. The v1 names
   (`--card`, `--signal-positive`, ...) are gone.
-- `<html data-surface="app|site">` (set in `main.jsx`): `site` is the landing page and
-  `/methodology`, `app` is everything else, including `/pro`, `/privacy` and `/terms`.
+- The landing pages use the same tokens and components. See "Landing pages" in DESIGN.md for what
+  stays editorial. `/` must not load Recharts, the API client or the App chunk.
 
 ### Styling
 - No Tailwind. Shared styles are classes in `src/index.css`; one-off layout is inline.

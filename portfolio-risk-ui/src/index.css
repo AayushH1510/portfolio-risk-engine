@@ -1,11 +1,9 @@
-/* The app's stylesheet: design system v2 (DESIGN.md is the source of truth).
-
-   <html> carries data-surface="app" on /app and data-surface="site" everywhere
-   else (main.jsx). Tokens sit on :root as DESIGN.md has them; anything that
-   targets a bare element or a class the site pages also use is scoped to the
-   app, and the site pages keep their own rules in site.css. */
+/* Design system v2 (DESIGN.md is the source of truth): the tokens, and every
+   component the app and the landing pages share. site.css adds the landing
+   pages' own layout and nothing else. Landing sizes that are not shared (the
+   editorial type scale, section spacing) come from landing-theme.css, which is
+   imported first so the tokens below win where a name is in both. */
 @import "./landing-theme.css";
-@import "./site.css";
 
 :root {
   /* Surfaces: darkest to lightest. Each step up = closer to the viewer. */
@@ -95,7 +93,7 @@
   --holding-5: oklch(0.540 0.090 250);
 }
 
-/* ── Reset (shared with the site pages) ─────────────────────────────────── */
+/* ── Reset ─────────────────────────────────── */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 a { color: inherit; text-decoration: inherit; }
 h1, h2, h3, h4, h5, h6 { font-weight: inherit; }
@@ -112,13 +110,13 @@ svg { vertical-align: middle; }
 }
 .spin { animation: spin 0.8s linear infinite; }
 
-/* ── App globals ────────────────────────────────────────────────────────── */
-html[data-surface="app"] { line-height: 1.5; color-scheme: dark; }
-html[data-surface="app"],
-html[data-surface="app"] body,
-html[data-surface="app"] #root { height: 100%; width: 100%; overflow: hidden; }
+/* ── Globals ────────────────────────────────────────────────────────── */
+html { line-height: 1.5; color-scheme: dark; }
+html,
+html body,
+html #root { height: 100%; width: 100%; overflow: hidden; }
 
-html[data-surface="app"] body {
+html body {
   background: var(--atmosphere), var(--bg);
   background-attachment: fixed;
   color: var(--text-1);
@@ -130,9 +128,9 @@ html[data-surface="app"] body {
   -webkit-font-smoothing: antialiased;
 }
 
-html[data-surface="app"] * { scrollbar-width: thin; scrollbar-color: var(--surface-4) transparent; }
+html * { scrollbar-width: thin; scrollbar-color: var(--surface-4) transparent; }
 
-:where(html[data-surface="app"]) button {
+button {
   cursor: pointer;
   font: inherit;
   font-size: 12px;
@@ -141,13 +139,13 @@ html[data-surface="app"] * { scrollbar-width: thin; scrollbar-color: var(--surfa
   border: none;
   border-radius: var(--r-input);
 }
-:where(html[data-surface="app"]) button:disabled { cursor: not-allowed; }
+button:disabled { cursor: not-allowed; }
 
-html[data-surface="app"] :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+html :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Panels that only take focus so a dialog can trap it. */
-html[data-surface="app"] [tabindex="-1"]:focus-visible { outline: none; }
+html [tabindex="-1"]:focus-visible { outline: none; }
 
-:where(html[data-surface="app"]) :is(input, select, textarea) {
+:is(input, select, textarea) {
   width: 100%;
   min-width: 0;
   padding: 11px 12px;
@@ -159,8 +157,8 @@ html[data-surface="app"] [tabindex="-1"]:focus-visible { outline: none; }
   font-size: 13px;
   font-weight: 400;
 }
-:where(html[data-surface="app"]) :is(input, textarea)::placeholder { color: var(--text-3); opacity: 1; }
-:where(html[data-surface="app"]) select {
+:is(input, textarea)::placeholder { color: var(--text-3); opacity: 1; }
+select {
   appearance: none;
   padding-right: 32px;
   text-overflow: ellipsis;
@@ -170,10 +168,10 @@ html[data-surface="app"] [tabindex="-1"]:focus-visible { outline: none; }
   background-repeat: no-repeat;
   background-position: right 11px center;
 }
-:where(html[data-surface="app"]) select option { background: var(--surface-4); color: var(--text-1); }
-:where(html[data-surface="app"]) input[type="number"] { appearance: textfield; }
-:where(html[data-surface="app"]) input[type="number"]::-webkit-inner-spin-button { appearance: none; margin: 0; }
-html[data-surface="app"] input[type="range"] {
+select option { background: var(--surface-4); color: var(--text-1); }
+input[type="number"] { appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button { appearance: none; margin: 0; }
+html input[type="range"] {
   display: block;
   height: 18px;
   padding: 0;
@@ -183,7 +181,7 @@ html[data-surface="app"] input[type="range"] {
   cursor: pointer;
 }
 @media (pointer: coarse) {
-  html[data-surface="app"] input[type="range"] { height: 40px; }
+  html input[type="range"] { height: 40px; }
 }
 
 /* ── Type roles ─────────────────────────────────────────────────────────── */
@@ -196,6 +194,8 @@ html[data-surface="app"] input[type="range"] {
   text-transform: uppercase;
   color: var(--text-3);
 }
+/* Section labels on the landing pages, where the text around them is larger. */
+.label-lg { font-size: 11px; }
 .label-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .heading {
   min-width: 0;
@@ -213,6 +213,8 @@ html[data-surface="app"] input[type="range"] {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* The separators in a large figure (Figure.jsx). */
+.figure-sep { margin-inline: -0.17em; }
 .unit { color: var(--text-3); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -238,7 +240,7 @@ html[data-surface="app"] input[type="range"] {
 .term:hover, .term[aria-expanded="true"] { color: var(--accent); }
 
 /* ── Surfaces ───────────────────────────────────────────────────────────── */
-:where(html[data-surface="app"]) .card {
+.card {
   min-width: 0;
   background: var(--surface-2);
   border: 1px solid var(--line-1);
@@ -279,7 +281,7 @@ html[data-surface="app"] input[type="range"] {
 .skeleton { display: block; border-radius: 6px; background: var(--surface-3); }
 
 /* ── Buttons ────────────────────────────────────────────────────────────── */
-:where(html[data-surface="app"]) .btn-primary {
+.btn-primary {
   width: 100%;
   min-height: 48px;
   padding: 0 20px;
@@ -292,8 +294,8 @@ html[data-surface="app"] input[type="range"] {
   letter-spacing: 0.02em;
   transition: background var(--dur-fast) var(--ease);
 }
-:where(html[data-surface="app"]) .btn-primary:not(:disabled):hover { background: var(--accent-hover); }
-:where(html[data-surface="app"]) .btn-primary:disabled { opacity: 0.55; }
+.btn-primary:not(:disabled):hover { background: var(--accent-hover); }
+.btn-primary:disabled { opacity: 0.55; }
 
 .btn-outline, .btn-quiet {
   display: inline-flex;
@@ -331,7 +333,9 @@ html[data-surface="app"] input[type="range"] {
 @media (pointer: coarse) { .btn-sm { min-height: 40px; } }
 .btn-quiet[aria-pressed="true"] { background: var(--surface-4); color: var(--text-1); }
 .btn-outline:disabled, .btn-quiet:disabled { opacity: 0.5; }
-.btn-text { padding: 0; background: none; color: var(--accent); }
+/* Large: the landing pages' actions. Works on a link as well as a button. */
+.btn-lg { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; min-height: 52px; padding: 0 28px; font-size: 14px; white-space: nowrap; }
+.btn-text { padding: 0; background: none; color: var(--accent); font-weight: 500; transition: color var(--dur-fast) var(--ease); }
 .btn-text:hover { color: var(--accent-hover); }
 
 /* Small icon button: 24px to look at, a 46px square to hit. */
@@ -475,7 +479,7 @@ html[data-surface="app"] input[type="range"] {
   overscroll-behavior-x: contain;
   border-radius: var(--r-control);
 }
-html[data-surface="app"] .tab-bar-scroll { scrollbar-width: none; }
+html .tab-bar-scroll { scrollbar-width: none; }
 .tab-bar-scroll::-webkit-scrollbar { display: none; }
 /* Fade only the side that has more to scroll to (useEdgeFade.js), so the tab at
    either end of the row is never dimmed. */
@@ -494,7 +498,7 @@ html[data-surface="app"] .tab-bar-scroll { scrollbar-width: none; }
   white-space: nowrap;
   transition: background var(--dur) var(--ease), color var(--dur-fast) var(--ease);
 }
-html[data-surface="app"] .app-tab-btn:focus-visible { outline-offset: -2px; }
+html .app-tab-btn:focus-visible { outline-offset: -2px; }
 .app-tab-btn:hover { color: var(--text-1); }
 .app-tab-btn[aria-current="page"] {
   background: var(--surface-4);
@@ -571,19 +575,21 @@ html[data-surface="app"] .app-tab-btn:focus-visible { outline-offset: -2px; }
 .export-menu-item:hover, .export-menu-item:focus-visible { background: rgb(246 241 234 / 0.06); color: var(--text-1); }
 
 /* ── Sidebar ────────────────────────────────────────────────────────────── */
-/* Off-canvas drawer below 1024px, a resizable column from there up. */
-aside.sidebar-shell {
-  position: fixed;
-  inset: 8px auto 8px 8px;
-  z-index: 550;
+.sidebar-shell {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  width: min(320px, calc(100vw - 40px));
   padding: 6px;
   background: var(--surface-1);
   border: 1px solid var(--line-1);
   border-radius: var(--r-shell);
+}
+/* The app's own: an off-canvas drawer below 1024px, a resizable column from there up. */
+aside.sidebar-shell {
+  position: fixed;
+  inset: 8px auto 8px 8px;
+  z-index: 550;
+  width: min(320px, calc(100vw - 40px));
   transform: translateX(calc(-100% - 16px));
   visibility: hidden;
   transition: transform var(--dur) var(--ease), visibility 0s var(--dur);
@@ -622,7 +628,7 @@ aside.sidebar-shell.sidebar-open { transform: none; visibility: visible; transit
 .section-toggle::before { content: ''; position: absolute; inset: -13px; }
 .section-toggle:hover { color: var(--text-1); }
 .date-selects { display: grid; grid-template-columns: 2fr 2.3fr 2.6fr; gap: 4px; }
-html[data-surface="app"] .date-selects select { padding: 10px 18px 10px 8px; background-position: right 6px center; font-size: 12px; }
+html .date-selects select { padding: 10px 18px 10px 8px; background-position: right 6px center; font-size: 12px; }
 .sidebar-actions, .sidebar-export-actions { display: flex; flex-direction: column; gap: 6px; flex: none; }
 .sidebar-account-actions { display: none; }
 .sidebar-backdrop {
@@ -663,12 +669,12 @@ html[data-surface="app"] .date-selects select { padding: 10px 18px 10px 8px; bac
   .sidebar-hamburger, .sidebar-backdrop, .sidebar-export-actions { display: none; }
 }
 
-html[data-surface="app"] .run-btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; }
+html .run-btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; }
 
 .money-input { display: flex; align-items: center; padding-left: 12px; background: var(--surface-3); border: 1px solid var(--line-2); border-radius: var(--r-input); }
 .money-input > span { font-family: var(--font-num); font-size: 13px; color: var(--text-3); }
-html[data-surface="app"] .money-input > input { flex: 1; padding-left: 8px; border: 0; background: none; }
-html[data-surface="app"] .money-input > input:focus-visible { outline: none; }
+html .money-input > input { flex: 1; padding-left: 8px; border: 0; background: none; }
+html .money-input > input:focus-visible { outline: none; }
 .money-input:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .weight-row { display: flex; flex-direction: column; gap: 6px; }
@@ -914,7 +920,7 @@ html[data-surface="app"] .money-input > input:focus-visible { outline: none; }
 }
 
 /* Rendered through a portal on document.body. */
-html[data-surface="app"] .card.chart-fullscreen-expanded {
+html .card.chart-fullscreen-expanded {
   position: fixed;
   inset: 0;
   z-index: 900;
@@ -1119,11 +1125,11 @@ html[data-surface="app"] .card.chart-fullscreen-expanded {
 
 /* Compare */
 .compare-saved { max-width: 100%; }
-html[data-surface="app"] .compare-saved { width: auto; min-width: 0; font-size: 12px; }
+html .compare-saved { width: auto; min-width: 0; font-size: 12px; }
 .compare-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 14px; align-items: start; }
 .compare-weights { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); gap: 10px 18px; }
 .compare-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-html[data-surface="app"] .compare-actions .btn-primary { flex: 0 1 220px; width: auto; }
+html .compare-actions .btn-primary { flex: 0 1 220px; width: auto; }
 .compare-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px 24px; }
 .compare-side { display: grid; gap: 4px; min-width: 0; font-size: 12px; }
 .compare-side dt { display: flex; align-items: center; gap: 8px; font-weight: 500; }
@@ -1204,7 +1210,6 @@ html[data-surface="app"] .compare-actions .btn-primary { flex: 0 1 220px; width:
 .page-hero { max-width: 820px; margin: 0 auto; padding: 72px 24px 60px; text-align: center; }
 .page-hero h1 { font-family: var(--font-display); font-size: clamp(34px, 5vw, 54px); font-weight: 200; line-height: 1.1; letter-spacing: -0.025em; text-wrap: balance; }
 .page-hero p { max-width: 62ch; margin: 20px auto 32px; font-size: 16px; font-weight: 300; line-height: 1.65; color: var(--text-2); }
-html[data-surface="app"] .page-cta { display: inline-flex; align-items: center; justify-content: center; width: auto; padding: 0 32px; }
 .page-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px; width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 24px 64px; }
 .page-features h2 { font-family: var(--font-display); font-size: 21px; font-weight: 300; line-height: 1.25; letter-spacing: -0.02em; }
 .page-features p { margin-top: 10px; font-size: 14px; font-weight: 300; line-height: 1.6; color: var(--text-2); }

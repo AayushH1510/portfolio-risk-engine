@@ -28,7 +28,7 @@ export function LandingHero({ headline, subhead, ctaLabel = 'Launch app', ctaTo 
     <div className="page-hero">
       <h1>{headline}</h1>
       <p>{subhead}</p>
-      <Link to={ctaTo} className="btn-primary page-cta">{ctaLabel}</Link>
+      <Link to={ctaTo} className="btn-primary btn-lg">{ctaLabel}</Link>
     </div>
   )
 }

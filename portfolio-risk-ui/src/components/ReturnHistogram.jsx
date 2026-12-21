@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { cssVar } from '../lib/cssVar'
 import { BONE_BAR, binValues, drawHistogram, hitTest } from '../lib/histogramCanvas'
+import { stepDigits } from '../lib/canvasLabels'
 import useCanvasSize from '../hooks/useCanvasSize'
 import { supportsHover } from '../lib/pointer'
 import { EMPTY, fmtInt, fmtMoney, fmtPct, isNum } from '../lib/format'
@@ -55,7 +56,7 @@ export default function ReturnHistogram({ portfolioReturns, varPct, cvarPct, var
       ].filter(Boolean),
       refValue: 0,
       // One precision for every label, set by the step: 1% steps read −2%, 0.5% steps −1.5%.
-      tickLabel: (v, step) => fmtPct(v, { digits: step * 100 >= 0.999 ? 0 : step * 100 >= 0.099 ? 1 : 2 }),
+      tickLabel: (v, step) => fmtPct(v, { digits: stepDigits(step) }),
       // Normal curve with the same mean and spread, for comparison.
       overlay: std > 0 ? (c, { toY, PAD, PW, binWidth }) => {
         const gauss = x => Math.exp(-0.5 * ((x - mean) / std) ** 2) / (std * Math.sqrt(2 * Math.PI))

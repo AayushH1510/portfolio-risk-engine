@@ -1,6 +1,6 @@
 // Monte Carlo data for the tab: the fan chart bands, the final values and the
 // sentences about them. Pure functions, tested in monteCarlo.test.js.
-import { fmtInt, fmtMoney, fmtPct, isNum } from './format.js'
+import { EMPTY, fmtInt, fmtMoney, fmtMoneyFull, fmtPct, isNum } from './format.js'
 
 const QS = [5, 25, 50, 75, 95]
 
@@ -44,6 +44,26 @@ export function chanceText(p) {
   if (text === '0.0%') return 'under 0.1%'
   if (text === '100.0%') return 'over 99.9%'
   return text
+}
+
+const lossTone = (v, start) => (isNum(v) && isNum(start) && v < start ? 'bad' : 'neutral')
+
+// The tab's five metric cards. Every value reads "—" while there is no result.
+export function mcCards(mc) {
+  const start = mc?.portfolio_value
+  const { p5_final: p5, p50_final: p50, p95_final: p95, prob_profit: pp, prob_loss_10pct: p10, n_simulations: n } = mc ?? {}
+  const change = isNum(p50) && isNum(start) && start ? p50 / start - 1 : null
+  return [
+    {
+      key: 'median_outcome', label: 'Median final value',
+      value: fmtMoney(p50), title: fmtMoneyFull(p50), tone: lossTone(p50, start),
+      sub: `${fmtPct(change, { signed: true })} on ${fmtMoney(start)}`,
+    },
+    { key: 'chance_of_profit', label: 'Chance of profit', value: chanceText(pp) ?? EMPTY, sub: `of ${fmtInt(n)} simulated years` },
+    { key: 'chance_of_loss', label: 'Chance of 10% loss', value: chanceText(p10) ?? EMPTY, sub: 'Ending 10% or more below the start' },
+    { key: 'bad_year', label: 'Bad year · 5th', value: fmtMoney(p5), title: fmtMoneyFull(p5), tone: lossTone(p5, start), sub: '1 year in 20 ends lower' },
+    { key: 'good_year', label: 'Good year · 95th', value: fmtMoney(p95), title: fmtMoneyFull(p95), tone: lossTone(p95, start), sub: '1 year in 20 ends higher' },
+  ]
 }
 
 const b = s => `<strong>${s}</strong>`

@@ -12,7 +12,7 @@
 // visit) and otherwise commits to the fallback for this page view — no
 // later swap, no later reflow. The font still downloads in the background
 // and is cached for next time, so this only costs a visual difference (the
-// fallback face instead of Newsreader/Lora/IBM Plex) on a first visit on a
+// fallback face instead of Newsreader or IBM Plex) on a first visit on a
 // slow connection, not a permanent one. This is the standard fix for
 // font-swap-driven CLS (over e.g. reserving blank space for text, which
 // hides the symptom without removing the reflow) — see Lighthouse's own
@@ -30,21 +30,22 @@ import { fileURLToPath } from 'node:url'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const NODE_MODULES = path.resolve(__dirname, '../node_modules')
 
-// Exactly the files main.jsx currently imports from @fontsource — kept in
-// sync by hand (same as tokens-to-css.mjs's own relationship to
-// design/tokens.json): if that import list changes, this list needs the
-// matching update, or the newly-added weight ships with font-display:
-// swap again, un-fixed.
+// The families and weights in DESIGN.md. Latin only, except IBM Plex Sans,
+// whose Greek and extended files /methodology needs for its formulas (a browser
+// downloads a subset only when a character on the page falls in it).
 const SOURCES = [
-  '@fontsource/newsreader/200.css',
-  '@fontsource/newsreader/200-italic.css',
-  '@fontsource/newsreader/300.css',
-  '@fontsource/lora/400.css',
+  '@fontsource/newsreader/latin-200.css',
+  '@fontsource/newsreader/latin-200-italic.css',
+  '@fontsource/newsreader/latin-300.css',
   '@fontsource/ibm-plex-sans/300.css',
   '@fontsource/ibm-plex-sans/400.css',
   '@fontsource/ibm-plex-sans/500.css',
-  '@fontsource/ibm-plex-mono/400.css',
-  '@fontsource/ibm-plex-mono/500.css',
+  '@fontsource/ibm-plex-mono/latin-400.css',
+  '@fontsource/ibm-plex-mono/latin-500.css',
+  '@fontsource/azeret-mono/latin-200.css',
+  '@fontsource/azeret-mono/latin-300.css',
+  '@fontsource/azeret-mono/latin-400.css',
+  '@fontsource/azeret-mono/latin-500.css',
 ]
 
 const banner = `/* GENERATED FILE — do not edit by hand.

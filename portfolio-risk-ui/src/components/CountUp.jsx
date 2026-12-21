@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { isNum } from '../lib/format'
 import { prefersReducedMotion } from '../lib/pointer'
+import Figure from './Figure'
 
 const DURATION_MS = 600
 
@@ -30,7 +31,7 @@ export default function CountUp({ value, format }) {
   return (
     <>
       <span className="visually-hidden">{format(value)}</span>
-      <span aria-hidden="true">{format(shown)}</span>
+      <span aria-hidden="true"><Figure>{format(shown)}</Figure></span>
     </>
   )
 }

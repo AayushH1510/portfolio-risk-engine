@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { cssVar } from '../lib/cssVar'
-import { niceTicks, placePointLabels } from '../lib/canvasLabels'
+import { niceTicks, placePointLabels, stepDigits } from '../lib/canvasLabels'
 import { efficientBoundary, rampCss } from '../lib/frontier'
 import useCanvasSize from '../hooks/useCanvasSize'
 import { supportsHover } from '../lib/pointer'
@@ -50,8 +50,7 @@ export default function FrontierChart({ ef, you }) {
 
     const yTicks = niceTicks(minR, maxR, 5)
     const rStep = yTicks.length > 1 ? yTicks[1] - yTicks[0] : 0.01
-    const digitsFor = step => (step * 100 >= 0.999 ? 0 : step * 100 >= 0.099 ? 1 : 2)
-    const yText = v => fmtPct(v, { digits: digitsFor(rStep) })
+    const yText = v => fmtPct(v, { digits: stepDigits(rStep) })
     const yLabelW = Math.max(...yTicks.map(v => ctx.measureText(yText(v)).width), 20)
     const PAD = { top: 10, right: 12, bottom: 40, left: Math.ceil(yLabelW) + 22 }
     const PW = W - PAD.left - PAD.right
@@ -79,7 +78,7 @@ export default function FrontierChart({ ef, you }) {
     ctx.textBaseline = 'alphabetic'
     let lastEnd = -Infinity
     for (const v of xTicks) {
-      const t = fmtPct(v, { digits: digitsFor(vStep) })
+      const t = fmtPct(v, { digits: stepDigits(vStep) })
       const w = ctx.measureText(t).width
       const start = Math.min(Math.max(toX(v) - w / 2, PAD.left - 4), W - w)
       if (start < lastEnd + 10) continue

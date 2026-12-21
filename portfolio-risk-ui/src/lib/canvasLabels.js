@@ -12,6 +12,12 @@ export function niceTicks(min, max, maxCount) {
   return out
 }
 
+// Decimals a percent axis needs for its step: 0.05 -> 0 (5%), 0.025 -> 1 (2.5%).
+export function stepDigits(step) {
+  const percent = step * 100
+  return [0, 1, 2].find(d => Math.abs(percent - Number(percent.toFixed(d))) < 1e-6) ?? 2
+}
+
 // Places labels centred on their x, kept inside [left, right], and moved to
 // the next row down whenever one would touch a label already on that row.
 // items: [{ x, width, ...}] -> the same items with { start, row }, in input order.

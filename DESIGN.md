@@ -2,7 +2,7 @@
 
 > Warm espresso instrument. Soft-edged, quietly lit, every number precise.
 
-**Theme:** dark only. **Applies to:** the app (`/app`), `/pro`, `/privacy`, `/terms` and the loading screen. The landing page (`/`) and `/methodology` share the palette and fonts but have their own tokens (`design/tokens.json`) and layout.
+**Theme:** dark only. **Applies to:** every page: the app (`/app`), the landing pages (`/`, `/pro`, `/methodology`, `/privacy`, `/terms`) and the loading screen. What the landing pages do differently is in **Landing pages** below.
 
 v2 replaces v1 entirely. The v1 rules "zero radius everywhere", "no gradients" and "no shadows" are retired. Where any older doc, comment or `CLAUDE.md` line disagrees with this file, this file wins.
 
@@ -107,9 +107,9 @@ All colours are authored in OKLCH. Hex in comments is the nearest sRGB value, fo
 }
 ```
 
-Fonts are self-hosted (fontsource or files in `public/fonts`), latin subset, `font-display: swap`. Weights: Newsreader 200/300 (+ italic 200), IBM Plex Sans 300/400/500, IBM Plex Mono 400/500, Azeret Mono 200/300/400/500. `--font-num` always with `font-feature-settings: "tnum", "zero"`.
+Fonts are self-hosted (fontsource or files in `public/fonts`), latin subset, `font-display: swap` in the app (`src/app-fonts.css`) and `optional` on `/` and `/methodology` (generated `src/landing-fonts.css`, with the Greek and extended Plex Sans that the formulas need). Weights: Newsreader 200/300 (+ italic 200), IBM Plex Sans 300/400/500, IBM Plex Mono 400/500, Azeret Mono 200/300/400/500. `--font-num` always with `font-feature-settings: "tnum", "zero"`.
 
-**Where to change them.** The app's tokens are in `portfolio-risk-ui/src/index.css`; the landing pages and the PDF reports' light print palette come from `portfolio-risk-ui/design/tokens.json`. Fixed on purpose: the four Google logo colours in the sign-in dialog.
+**Where to change them.** The tokens and shared components are in `portfolio-risk-ui/src/index.css`, for every page. `portfolio-risk-ui/design/tokens.json` holds the landing pages' type scale, spacing, motion and smoke, and the PDF reports' light print palette. Fixed on purpose: the four Google logo colours in the sign-in dialog.
 
 ### Type roles
 
@@ -125,6 +125,8 @@ Fonts are self-hosted (fontsource or files in `public/fonts`), latin subset, `fo
 | num-md | num | fluid, 15–20px | 400 | −0.04em | secondary metric values |
 | num-lg | num | fluid, 22–32px | 300 | −0.06em | primary metric values |
 | num-hero | num | fluid, max 92px | 200 | −0.07em | the hero figure |
+
+Azeret Mono gives the decimal point and the thousands comma a full character's width, which reads as a gap at large sizes. Hero and metric values go through `components/Figure.jsx`, which tightens both separators (`.figure-sep`). Tables, axes and inputs don't, so their columns stay aligned.
 
 Numbers use a true minus sign (−, U+2212), carry their sign and unit, and the unit may be dimmer (the hero `%` at 60% opacity).
 
@@ -199,7 +201,7 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 
 **Chips and carousels** (benchmark picker, any horizontal list). Pills `--r-pill`, 34–40px tall. Selected: bone fill, `--bg` text. Unselected: `--surface-3`, `--line-2`. The scrolling row uses `mask: linear-gradient(90deg, transparent, black 15% 85%, transparent)`, with enough inline padding that the selected chip at either end sits outside the fade.
 
-**Buttons.** Primary: `--accent` fill, `--accent-ink` text, label font 13px/500, radius 16 in the sidebar (or 12 inside a 16px track), at least 48px tall. Outline: transparent, `--accent-line` border, `--accent` text. Dashed add-button: `1px dashed var(--accent-line)`, `--accent-wash`. Hover brightens; no movement, no scale.
+**Buttons.** Primary: `--accent` fill, `--accent-ink` text, label font 13px/500, radius 16 in the sidebar (or 12 inside a 16px track), at least 48px tall. Outline: transparent, `--accent-line` border, `--accent` text. Dashed add-button: `1px dashed var(--accent-line)`, `--accent-wash`. Text: `.btn-text`, `--accent`. Hover brightens; no movement, no scale. `.btn-lg` is the landing size of the primary and outline buttons: 52px tall, 14px text, as wide as its label.
 
 **Icon swap.** Two icons stacked in one box. The outgoing icon goes to `opacity: 0; filter: blur(4px); transform: scale(0.6)` over `--dur` with `--ease`; the incoming one reverses that. Reduced motion: opacity only. Used for Run analysis (play → check), copy/copied and similar.
 
@@ -259,7 +261,7 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 - Correlation (Dashboard card, Compare, both PDFs, CSV): the average correlation between each pair of holdings, from −1 to 1, two decimals in `--font-num`. The sub-line is one word: "Low" below 0.30, "Moderate" from 0.30 to 0.60, "High" above 0.60, judged on the two decimals shown (`src/lib/correlation.js`). High is `--caution`. In Compare, lower is better. A single holding has no pair and gets `—`. The API also sends a 0 to 100 score; it is shown nowhere. Never call a result "well diversified": the figure ignores sector and factor exposure.
 - Correlation matrix: cells interpolate in oklch from `--surface-3` at 0 to `oklch(0.62 0.11 55)` at +1 (moving together reads warmer), and toward `oklch(0.74 0.09 245)` (the `--series-2` hue) at −1 (`src/lib/corrColor.js`). Text switches between `--text-1` and `--bg`, whichever is stronger. Where neither reaches 4.5:1, the cell's lightness is nudged out of that band. A test covers every value from −1 to 1 in steps of 0.01. The scale bar above the matrix uses the same ramp.
 - Sector exposure: horizontal bars in bone, largest first, opacity `0.4 + 0.6 × weight / largest` (unclassified 0.3). A holding with no sector data shows `— No sector data` in place of a bar; no data at all is the empty state.
-- Stress tests: one metric card per scenario (name as label, portfolio loss in `--loss`, dollar loss as the sub-line), then a details table (window, worst day, recovery) in a horizontal scroll.
+- Stress tests: one metric card per scenario (name as label, worst peak-to-trough loss in `--loss`, dollar loss as the sub-line), then a details table (window, peak and trough dates, worst day, recovery) in a horizontal scroll.
 
 ---
 
@@ -288,6 +290,34 @@ Never: hover scale, bounce, pulse, looping shimmer or ambient motion in the app.
 - Real `<button>`, `<input>`, `<label>`, `<select>`. Icon-only buttons get `aria-label`. Decorative SVG gets `aria-hidden`.
 - Touch targets at least 40px (44px for primary actions) on touch screens, set under `@media (pointer: coarse)`. With a mouse, small controls such as segments and icon buttons may be shorter.
 - Focus is always visible: 2px `--accent` outline with a 2px offset.
+
+---
+
+## Landing pages
+
+`/`, `/pro`, `/methodology`, `/privacy` and `/terms`. They scroll with the window; the app does not.
+
+**Shared with the app** (the same class or component, never a copy):
+- Every token: colour, fonts, radii, spacing, motion. There is one stylesheet, `src/index.css`; `src/site.css` only adds landing layout and must not redefine a token.
+- Buttons (`.btn-primary`, `.btn-outline`, `.btn-text`, with `.btn-lg`), `Logo`, `.label` (`.label-lg`, 11px, for section labels), `.card`, `.pill`, `.heading`, inputs, focus ring.
+- The colour rules. Section labels are `--text-3`, step numbers `--text-3` in `--font-num`, body copy `--text-2`. Mint only on links and buttons.
+- Contrast: 4.5:1 for all text, measured on the rendered page. Text over the moving smoke uses bone at 86%, and the nav's button and menu toggle have a dark backing.
+
+**Stays editorial:**
+- The layout and section order of `/`, in `src/content/landing.ts`, and the numbered label column (`.site-frame`, stacked at 768px and below).
+- The type scale: Newsreader 200 up to 94px, body copy 15.5 to 19px at weight 300. `design/tokens.json` turns into `.type-*` classes.
+- Section spacing, scroll reveal and parallax. Both are off with reduced motion.
+- The smoke behind the hero. It is the origin of the signature gradient and appears only there; the other landing pages use `--atmosphere`.
+
+**Product previews.** They show the app as it is, with one dataset:
+- Built from the app's own components (`HeroPanel`, `MetricCard`, `RiskGauge`, `StressResults`, `InsightBox`) and helpers (`lib/dashboard.js`, `lib/monteCarlo.js`, `lib/frontier.js`), so a change in the app shows here too.
+- Charts are static SVG (`components/landing/Plot.jsx`) in the styles of `lib/chartTheme.js`. Never import Recharts, axios, Supabase or a page of the app here.
+- All figures come from `src/content/sampleData.js`, a recorded run of the real engine. Regenerate it with `scripts/make-sample-data.mjs`; don't edit it.
+- Preview cards have no reserved second line, and their notes (`components/landing/sampleMetrics.js`) fit on one, so there is no empty strip under a card's text.
+- Nothing links to `/overview`, an older deck in the v1 look. The file stays reachable by its address.
+- Every preview is captioned as sample data, is `inert`, and has a text description for screen readers.
+
+**Copy.** Every factual claim has to be true of the code: counts, data sources, cache times, limits. Check it when the engine changes.
 
 ---
 

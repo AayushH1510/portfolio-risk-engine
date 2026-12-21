@@ -14,7 +14,7 @@
  *   <Logo variant="mark" size={58} />
  *   <Logo variant="mark" detail="simple" />   // ≤32px
  *   <Logo variant="mark" detail="solid" />    // ≤16px
- *   <Logo ink="var(--color-text-primary)" />
+ *   <Logo ink="var(--text-1)" />
  */
 
 const ENVELOPE = 'M5.19,44.5 A27,30 0 1 1 58.81,44.5';

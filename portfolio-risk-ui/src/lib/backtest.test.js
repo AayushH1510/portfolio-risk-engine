@@ -50,6 +50,7 @@ test('backtestInsight: last on Sharpe but up overall is a warning, and missing d
   assert.match(plain(out.text), /came last of the three on both/)
   assert.match(plain(out.text), /the deepest of the three/)
   assert.equal(out.tone, 'warning')
+  assert.match(plain(out.text), /fixed weights rebalanced daily and no trading costs/)
   assert.match(backtestInsight(null, 'S&P 500').text, /not enough history/)
   for (const t of [0.5, -0.5]) assert.notEqual(backtestInsight({ ...bt, your_portfolio: strat(t, t, -0.1, t) }, 'X').tone, 'good')
 })

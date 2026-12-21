@@ -1,5 +1,4 @@
 import { EMPTY, fmtPct, fmtScore, isNum } from '../lib/format'
-import MetricTooltip from './MetricTooltip'
 
 function computeRiskScore(vol, drawdown, varPct) {
   const volScore = Math.min((vol / 0.40) * 100, 100)
@@ -20,7 +19,8 @@ const ARCS = [
 ]
 const NEEDLE = 62
 
-export default function RiskGauge({ vol, drawdown, varPct }) {
+// `label` can be text or a node (the Dashboard passes a MetricTooltip).
+export default function RiskGauge({ label = 'Risk level', vol, drawdown, varPct }) {
   const known = [vol, drawdown, varPct].every(isNum)
   const score = known ? computeRiskScore(vol, drawdown, varPct) : null
   const verdict = known ? riskLabel(score) : EMPTY
@@ -28,7 +28,7 @@ export default function RiskGauge({ vol, drawdown, varPct }) {
 
   return (
     <div className="card gauge">
-      <div className="label label-line"><MetricTooltip metricKey="risk_gauge">Risk level</MetricTooltip></div>
+      <div className="label label-line">{label}</div>
       <svg viewBox="0 10 200 96" role="img" aria-label={known ? `Risk gauge: ${verdict}, ${fmtScore(score)}` : 'Risk gauge: no reading'} fill="none">
         {ARCS.map(a => <path key={a.d} d={a.d} stroke={a.stroke} strokeWidth="10" />)}
         {known && <path d={`M100 100L${100 + NEEDLE * Math.cos(angle)} ${100 - NEEDLE * Math.sin(angle)}`} stroke="var(--text-1)" strokeWidth="2" />}

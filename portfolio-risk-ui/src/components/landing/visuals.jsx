@@ -1,172 +1,190 @@
-// The four feature deep-dive visuals. All colour comes from CSS custom
-// properties; path/bar geometry is fixed content (matching the reference
-// exactly), not a design token, the same way chart data in the real app
-// isn't a token either.
+// The four pictures beside "The engine", one per tab they describe. Cards, tables
+// and every figure are the app's own components and helpers, on the sample data.
+import { SAMPLE } from '../../content/sampleData'
+import { SERIES, ZERO_LINE, monthTicks, moneyAxis } from '../../lib/chartTheme'
+import { niceTicks, stepDigits } from '../../lib/canvasLabels'
+import { fmtInt, fmtMoney, fmtPct, fmtRatio } from '../../lib/format'
+import { RAMP_CSS, frontierCards, rampCss } from '../../lib/frontier'
+import { BONE_BAR } from '../../lib/histogramCanvas'
+import { mcCards } from '../../lib/monteCarlo'
+import MetricCard from '../MetricCard'
+import { StressCards, StressDetails } from '../StressResults'
+import Plot, { PlotArea, PlotBar, PlotLine, scale } from './Plot'
+import Preview from './Preview'
+import { sampleMetrics } from './sampleMetrics'
 
-const DIST_HEIGHTS = [6, 11, 19, 31, 48, 66, 84, 100, 92, 74, 55, 38, 24, 14, 7]
+const { run, data, bands, frontier, histogram, stress } = SAMPLE
+// Round percent ticks with as many decimals as their step needs.
+const pctTicks = (lo, hi, count, at) => {
+  const ticks = niceTicks(lo, hi, count)
+  return ticks.map(v => ({ at: at(v), label: fmtPct(v, { digits: stepDigits(ticks[1] - ticks[0]) }) }))
+}
+const pct2 = v => fmtPct(v, { digits: 2 })
 
-function distBarColor(i) {
-  if (i < 3) return 'var(--color-signal-negative)'
-  if (i === 3) return 'var(--color-signal-warning)'
-  if (i === 7) return 'var(--color-chart-neutral100)' // peak
-  if (i >= 12) return 'var(--color-chart-neutral300)'
-  return 'var(--color-chart-neutral200)'
+function Legend({ items }) {
+  return (
+    <div className="legend">
+      {items.map(([label, mark]) => <span key={label} className="legend-item">{mark}{label}</span>)}
+    </div>
+  )
+}
+const line = (color, dash = {}) => <span className="legend-line" style={{ color }} {...dash} />
+const square = (color, className = 'marker marker--lg') => <span className={className} style={{ color }} />
+
+function Pair({ cards }) {
+  return (
+    <div className="preview-pair">
+      {cards.map(c => <MetricCard key={c.key} small label={c.label} value={c.value} tone={c.tone} sub={c.sub} />)}
+    </div>
+  )
 }
 
-export function DistributionVisual() {
+function VisualCard({ title, legend, description, children }) {
   return (
-    <div>
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: '4px', height: '190px' }}>
-        {DIST_HEIGHTS.map((h, i) => (
-          <div key={i} style={{ flex: 1, height: `${h}%`, background: distBarColor(i), borderRadius: 'var(--radius-xs) var(--radius-xs) 0 0' }} />
+    <Preview description={description} caption="Sample data, the same portfolio as above.">
+      <div className="card preview-card">
+        <div className="chart-card-head"><span className="heading">{title}</span></div>
+        {legend && <Legend items={legend} />}
+        {children}
+      </div>
+    </Preview>
+  )
+}
+
+const tail = sampleMetrics.secondary.slice(0, 2).map(m => ({ ...m, value: m.format(m.value) }))
+
+function DistributionVisual() {
+  const { start, end, cutoff, bins } = histogram
+  const x = scale(start, end)
+  const most = Math.max(...bins.map(([, count]) => count))
+  const y = scale(0, most * 1.14)
+  const lines = [
+    { key: 'var', at: x(cutoff), text: `VaR ${pct2(cutoff)}`, color: 'var(--loss)', dash: '5 4', top: 18 },
+    { key: 'cvar', at: x(data.var_cvar.cvar_pct), text: `CVaR ${pct2(data.var_cvar.cvar_pct)}`, color: 'var(--caution)', dash: '2 3', top: 0 },
+  ]
+  return (
+    <VisualCard
+      title="Daily returns"
+      description={`Histogram of ${data.period.n_days - 1} daily returns. The worst 5% of days lost ${pct2(-cutoff)} or more, and ${pct2(-data.var_cvar.cvar_pct)} on average.`}
+      legend={[
+        ['Days', square('rgb(246 241 234 / 0.4)', 'marker')], ['Beyond VaR 95%', square('var(--loss)', 'marker')],
+        ['VaR', line('var(--loss)', { 'data-dash': '' })], ['CVaR', line('var(--caution)', { 'data-dot': '' })],
+      ]}
+    >
+      <Plot
+        height={230}
+        xTicks={pctTicks(start, end, 6, x)}
+        yTicks={niceTicks(0, most, 3).filter(Boolean).map(v => ({ at: y(v), label: v }))}
+        marks={lines.map(l => (
+          <span key={l.key} className="plot-label" style={{ right: `${(1 - l.at) * 100}%`, top: l.top, color: l.color }}>{l.text}</span>
         ))}
-      </div>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: '1px',
-          background: 'var(--color-line-default)',
-          border: '1px solid var(--color-line-default)',
-          borderRadius: 'var(--radius-sm)',
-          overflow: 'hidden',
-          marginTop: 'var(--space-7)',
-        }}
       >
-        <div style={{ background: 'var(--color-bg-inset)', padding: '16px 18px' }}>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.14em', color: 'var(--color-text-faint)', marginBottom: 'var(--space-2)' }}>VaR 95%</div>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '24px', color: 'var(--color-signal-negative)' }}>−$180</div>
-        </div>
-        <div style={{ background: 'var(--color-bg-inset)', padding: '16px 18px' }}>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.14em', color: 'var(--color-text-faint)', marginBottom: 'var(--space-2)' }}>CVaR 95%</div>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '24px', color: 'var(--color-signal-negative)' }}>−$245</div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// Deterministic LCG so the walk paths never change between renders — no
-// hydration-mismatch risk (this app has no SSR) but keeping it seeded also
-// means the visual is reproducible for screenshots/tests. See README > "Generate
-// the walks from a fixed seed."
-function seededPaths() {
-  let seed = 20260828
-  const rnd = () => {
-    seed = (seed * 1103515245 + 12345) & 0x7fffffff
-    return seed / 0x7fffffff
-  }
-  const paths = []
-  for (let i = 0; i < 24; i++) {
-    let y = 150
-    let d = 'M0,150'
-    for (let x = 26; x <= 520; x += 26) {
-      y += (rnd() - 0.53) * 26
-      y = Math.max(14, Math.min(236, y))
-      d += ` L${x},${y.toFixed(1)}`
-    }
-    paths.push({ d, o: (0.07 + rnd() * 0.11).toFixed(3) })
-  }
-  return paths
-}
-const MC_PATHS = seededPaths()
-
-export function SimulationPathsVisual() {
-  return (
-    <div>
-      <svg viewBox="0 0 520 250" style={{ width: '100%', height: '250px', display: 'block' }}>
-        {MC_PATHS.map((p, i) => (
-          <path key={i} d={p.d} fill="none" stroke="var(--color-text-body)" strokeWidth="0.7" opacity={p.o} />
+        {bins.map(([to, count], i) => (
+          <PlotBar key={to} x0={x(i ? bins[i - 1][0] : start)} x1={x(to)} y={y(count)} fill={to <= cutoff + 1e-5 ? 'var(--loss)' : BONE_BAR} />
         ))}
-        <path
-          d="M0,150 L65,140 L130,132 L195,118 L260,104 L325,92 L390,76 L455,62 L520,48"
-          fill="none"
-          stroke="var(--color-accent-mint)"
-          strokeWidth="2.2"
-        />
-        <path
-          d="M0,150 L65,158 L130,164 L195,162 L260,170 L325,166 L390,174 L455,170 L520,178"
-          fill="none"
-          stroke="var(--color-signal-negative)"
-          strokeWidth="1.4"
-          strokeDasharray="4 4"
-        />
-      </svg>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          fontFamily: 'var(--font-mono)',
-          fontSize: '10.5px',
-          color: 'var(--color-text-ghost)',
-          marginTop: 'var(--space-4)',
-          paddingTop: 'var(--space-4)',
-          borderTop: '1px solid var(--color-line-default)',
-        }}
+        {lines.map(l => <PlotLine key={l.key} data={[[l.at, 0], [l.at, 1]]} series={{ stroke: l.color, strokeWidth: 1.5, strokeDasharray: l.dash }} />)}
+      </Plot>
+      <Pair cards={tail} />
+    </VisualCard>
+  )
+}
+
+// Short enough for one line at every width, so neither card has an empty strip.
+const SHORT = {
+  median_outcome: { label: 'Median value', sub: `${fmtPct(data.monte_carlo.p50_final / data.monte_carlo.portfolio_value - 1, { signed: true })} return` },
+  chance_of_profit: { label: 'Profit chance', sub: `of ${fmtInt(data.monte_carlo.n_simulations)} years` },
+}
+
+function SimulationVisual() {
+  const last = bands[bands.length - 1].day
+  const x = scale(0, last)
+  const axis = moneyAxis(bands, ['p5', 'p95'])
+  const y = scale(...axis.domain)
+  const at = key => bands.map(b => [x(b.day), y(b[key])])
+  const months = monthTicks(last)
+  const start = data.monte_carlo.portfolio_value
+  return (
+    <VisualCard
+      title="Simulated year"
+      description={`Fan chart of ${fmtInt(data.monte_carlo.n_simulations)} simulated years. A bad year ends near ${fmtMoney(data.monte_carlo.p5_final)}, the median at ${fmtMoney(data.monte_carlo.p50_final)}, a good year near ${fmtMoney(data.monte_carlo.p95_final)}.`}
+      legend={[
+        ['Median', line('var(--text-1)')], ['Good year, 95th', line('var(--text-1)', { 'data-dash': '' })],
+        ['Bad year, 5th', line('var(--loss)', { 'data-dash': '' })],
+      ]}
+    >
+      <Plot
+        height={240}
+        xTicks={months.ticks.map(d => ({ at: x(d), label: months.tickFormatter(d) }))}
+        yTicks={axis.ticks.map(v => ({ at: y(v), label: axis.tickFormatter(v) }))}
       >
-        <span style={{ color: 'var(--color-signal-negative)' }}>Bad (5th) - $9,823</span>
-        <span style={{ color: 'var(--color-accent-mint)' }}>Median - $13,603</span>
-        <span>Good (95th) - $18,909</span>
-      </div>
-    </div>
+        <PlotArea data={at('p95')} to={at('p5')} fill="rgb(246 241 234 / 0.05)" />
+        <PlotArea data={at('p75')} to={at('p25')} fill="rgb(246 241 234 / 0.11)" />
+        <PlotLine data={[[0, y(start)], [1, y(start)]]} series={{ ...ZERO_LINE, strokeWidth: 1 }} />
+        <PlotLine data={at('p95')} series={{ ...SERIES.portfolio, strokeDasharray: '5 4' }} />
+        <PlotLine data={at('p5')} series={{ ...SERIES.loss, strokeDasharray: '5 4' }} />
+        <PlotLine data={at('p50')} series={SERIES.portfolio} />
+      </Plot>
+      <Pair cards={mcCards(data.monte_carlo).slice(0, 2).map(c => ({ ...c, ...SHORT[c.key] }))} />
+    </VisualCard>
   )
 }
 
-const STRESS_ROWS = [
-  { label: '2008 - GLOBAL FINANCIAL CRISIS', pct: '−48.2%', width: '96%', deep: 'var(--color-signal-negativeDeep)', signal: 'var(--color-signal-negative)' },
-  { label: '2020 - COVID CRASH', pct: '−31.7%', width: '63%', deep: 'var(--color-signal-negativeDeep)', signal: 'var(--color-signal-negative)' },
-  { label: '2022 - RATE SHOCK', pct: '−24.1%', width: '48%', deep: 'var(--color-signal-warningDeep)', signal: 'var(--color-signal-warning)' },
-]
-
-export function StressBarsVisual() {
+function StressVisual() {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-      {STRESS_ROWS.map((row) => (
-        <div key={row.label}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 'var(--space-3)' }}>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--color-text-secondary)', letterSpacing: '0.08em' }}>{row.label}</span>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '15px', color: row.signal }}>{row.pct}</span>
-          </div>
-          <div style={{ height: '6px', background: 'var(--color-line-subtle)', borderRadius: 'var(--radius-xs)' }}>
-            <div style={{ width: row.width, height: '6px', background: `linear-gradient(90deg, ${row.deep}, ${row.signal})`, borderRadius: 'var(--radius-xs)' }} />
-          </div>
-        </div>
-      ))}
-      <div style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--color-text-ghost)', borderTop: '1px solid var(--color-line-default)', paddingTop: 'var(--space-5)', lineHeight: 1.7 }}>
-        Recovery to prior peak: <span style={{ color: 'var(--color-text-secondary)' }}>18mo · 5mo · 14mo</span>
-      </div>
-    </div>
+    <VisualCard
+      title="Stress test"
+      description={stress.map(s => `${s.name}: ${fmtPct(s.max_drawdown)} from peak to trough, back at the peak ${s.recovery_days} trading days later.`).join(' ')}
+    >
+      <StressCards scenarios={stress.map(s => ({ ...s, name: s.name.replace('Financial ', '') }))} portfolioValue={run.portfolioValue} />
+      <StressDetails scenarios={stress} />
+    </VisualCard>
   )
 }
 
-const FRONTIER_DOTS = [
-  [96, 182], [140, 150], [188, 164], [214, 118],
-  [266, 134], [298, 96], [342, 110], [378, 74],
-]
-
-export function FrontierVisual() {
+function FrontierVisual() {
+  const { domain, grid: [cols, rows], dots, boundary, best, minVar, n } = frontier
+  const x = scale(...domain.vol)
+  const y = scale(...domain.ret)
+  const you = { vol: data.annualised_volatility, ret: data.annualised_return, sharpe: data.sharpe_ratio }
+  const marks = [
+    { label: 'Your mix', ...you, color: 'var(--caution)', className: '', place: { left: 12, top: -7 } },
+    { label: 'Best Sharpe', ...best, color: 'var(--text-1)', className: '', place: { right: 12, bottom: 0 } },
+    { label: 'Lowest risk', ...minVar, color: 'var(--text-1)', className: ' marker--outline', place: { left: 12, top: 4 } },
+  ]
   return (
-    <svg viewBox="0 0 460 260" style={{ width: '100%', height: '260px', display: 'block' }}>
-      <line x1="40" y1="230" x2="440" y2="230" stroke="var(--color-line-default)" strokeWidth="1" />
-      <line x1="40" y1="20" x2="40" y2="230" stroke="var(--color-line-default)" strokeWidth="1" />
-      <path d="M60,215 C140,120 240,68 430,42" fill="none" stroke="var(--color-accent-mint)" strokeWidth="2" />
-      {FRONTIER_DOTS.map(([cx, cy], i) => (
-        <circle key={i} cx={cx} cy={cy} r="2.5" fill="var(--color-chart-neutral100)" />
-      ))}
-      <circle cx="248" cy="152" r="6" fill="var(--color-signal-warning)" />
-      <circle cx="248" cy="152" r="12" fill="none" stroke="var(--color-signal-warning)" strokeWidth="1" opacity="0.4" />
-      <circle cx="286" cy="88" r="6" fill="var(--color-accent-mint)" />
-      <circle cx="286" cy="88" r="12" fill="none" stroke="var(--color-accent-mint)" strokeWidth="1" opacity="0.4" />
-      <text x="248" y="180" fill="var(--color-signal-warning)" fontFamily="var(--font-mono)" fontSize="10" textAnchor="middle">YOU</text>
-      <text x="286" y="70" fill="var(--color-accent-mint)" fontFamily="var(--font-mono)" fontSize="10" textAnchor="middle">OPTIMAL</text>
-      <text x="240" y="252" fill="var(--color-text-ghost)" fontFamily="var(--font-mono)" fontSize="9.5" textAnchor="middle">VOLATILITY</text>
-    </svg>
+    <VisualCard
+      title="Risk and return"
+      description={`${fmtInt(n)} simulated mixes by risk and return. Your mix has a Sharpe ratio of ${fmtRatio(you.sharpe)}, the best simulated mix ${fmtRatio(best.sharpe)}.`}
+      legend={[
+        ['Low to high Sharpe', <span key="ramp" className="legend-band" style={{ width: 40, background: RAMP_CSS }} />],
+        ['Efficient boundary', line('rgb(246 241 234 / 0.75)')],
+      ]}
+    >
+      <Plot
+        height={270}
+        xTicks={pctTicks(...domain.vol, 5, x)}
+        yTicks={pctTicks(...domain.ret, 5, y)}
+        marks={marks.map(m => (
+          <span key={m.label} className={`plot-mark${m.className}`} style={{ left: `${x(m.vol) * 100}%`, top: `${(1 - y(m.ret)) * 100}%`, color: m.color, background: m.className ? 'var(--surface-2)' : m.color }}>
+            <span className="plot-label" style={m.place}>{m.label}</span>
+          </span>
+        ))}
+      >
+        {dots.map((cells, step) => {
+          let d = ''
+          for (let i = 0; i < cells.length; i += 2) d += `M${((cells[i] / cols) * 1000).toFixed(0)} ${((cells[i + 1] / rows) * 1000).toFixed(0)}h.01`
+          return <path key={step} d={d} fill="none" stroke={rampCss((step + 0.5) / dots.length)} strokeWidth="2.5" strokeLinecap="square" />
+        })}
+        <PlotLine data={boundary.map(p => [x(p.v), y(p.r)])} series={{ stroke: 'rgb(246 241 234 / 0.75)', strokeWidth: 1.5 }} />
+      </Plot>
+      <Pair cards={frontierCards({ you, best, minVar, n }).slice(0, 2)} />
+    </VisualCard>
   )
 }
 
 export const VISUALS = {
   distribution: DistributionVisual,
-  simulationPaths: SimulationPathsVisual,
-  stressBars: StressBarsVisual,
+  simulation: SimulationVisual,
+  stress: StressVisual,
   frontier: FrontierVisual,
 }
