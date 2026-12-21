@@ -96,42 +96,20 @@
 }
 
 /* ── Temporary aliases ──────────────────────────────────────────────────────
-   v1 names still used inline by tabs that haven't been rebuilt yet. Each maps
-   to a v2 token. Don't use them in new code; delete each one as its last user
+   v1 names still used by the Learn tab, main.jsx, the logo and the report
+   toast. Each maps to a v2 token. Don't use them in new code; delete each one as its last user
    goes. --signal-positive maps to bone: mint is for interaction only. */
 html[data-surface="app"] {
   --surface-canvas: var(--bg);
-  --surface-card: var(--surface-2);
-  --surface-elevated: var(--surface-3);
-
-  --line-hairline: var(--line-2);
-  --line-emphasis: var(--line-strong);
-  --line-faint: var(--line-1);
   --border-default: 1px solid var(--line-2);
-  --border-emphasis: 1px solid var(--line-strong);
-  --border-faint: 1px solid var(--line-1);
-
   --text-primary: var(--text-1);
-  --text-primary-rgb: 246, 241, 234;
   --text-secondary: var(--text-2);
   --text-muted: var(--text-3);
 
   --signal-positive: var(--text-1);
-  --signal-positive-rgb: 246, 241, 234;
-  --signal-positive-soft: var(--text-2);
-  --signal-positive-soft-rgb: 201, 191, 179;
   --signal-negative: var(--loss);
-  --signal-negative-rgb: 224, 85, 90;
-  --signal-caution: var(--caution);
-  --signal-caution-rgb: 217, 164, 65;
 
   --font-primary: var(--font-body);
-  --font-mono: var(--font-num);
-
-  --text-caption: 10px;
-  --tracking-caption: 0.14em;
-  --weight-medium: 500;
-  --weight-semibold: 500;
 }
 
 /* ── Reset (shared with the site pages) ─────────────────────────────────── */
@@ -992,9 +970,6 @@ html[data-surface="app"] .card.chart-fullscreen-expanded {
 .dialog-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; padding: 16px; background: rgb(0 0 0 / 0.6); }
 .dialog { padding: 24px; background: var(--surface-2); border: 1px solid var(--line-2); border-top-color: var(--line-top); border-radius: var(--r-card); }
 
-/* ── Layout class for Valuation, not rebuilt yet ─────────────────────────── */
-.valuation-risk-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-
 /* ── Compact viewport: a phone in either orientation ─────────────────────
    Same condition as COMPACT_VIEWPORT_QUERY in lib/breakpoints.js. Media
    queries can't read custom properties, so keep the two in sync by hand. */
@@ -1003,7 +978,6 @@ html[data-surface="app"] .card.chart-fullscreen-expanded {
   .header-account-indicator, .header-feedback-btn { display: flex; }
   .sidebar-account-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
-  .valuation-risk-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ── Reduced motion: opacity only ───────────────────────────────────────── */
@@ -1123,3 +1097,35 @@ html[data-surface="app"] .compare-actions .btn-primary { flex: 0 1 220px; width:
 }
 .compare-table td.num { font-weight: 300; }
 .compare-table td[data-better] { font-weight: 500; }
+
+/* Valuation */
+.valuation-table { min-width: 620px; border-collapse: separate; border-spacing: 0; }
+.valuation-table td { vertical-align: middle; }
+.valuation-table tbody tr { cursor: pointer; }
+.valuation-table tbody tr:is(:hover, [data-selected]) > td { background: var(--surface-3); }
+.valuation-table td:first-child, .valuation-table th:first-child { padding-left: 8px; }
+/* The holding stays in view while the figures scroll under it, so it is opaque
+   and the edge mask is dropped on its side. */
+.sticky-col { position: sticky; left: 0; z-index: 1; background: var(--surface-2); }
+.scroll-x[data-fade="start"]:has(.sticky-col) { mask: none; }
+.scroll-x[data-fade="both"]:has(.sticky-col) { mask: linear-gradient(90deg, black 85%, transparent); }
+.holding-line { display: flex; align-items: center; gap: 8px; }
+.holding-company { width: 170px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 16px; color: var(--text-3); }
+.flag-count { font-size: 11px; white-space: nowrap; }
+.row-message { white-space: nowrap; color: var(--text-3); }
+.cell-skeleton { display: inline-block; width: 44px; height: 1em; vertical-align: middle; }
+.valuation-pick .segmented { max-width: 440px; }
+.valuation-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.fact-list { display: grid; margin: 0; }
+.fact-list > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 7px 0; border-top: 1px solid var(--line-1); font-size: 12px; }
+.fact-list > div:first-child { border-top: 0; }
+.fact-list dt { display: grid; justify-items: start; min-width: 0; color: var(--text-2); }
+.fact-list dt > span:last-child { font-size: 11px; color: var(--text-3); }
+.fact-list dd { margin: 0; font-size: 13px; white-space: nowrap; color: var(--text-1); }
+.flag-group { display: grid; gap: 8px; }
+.flag-group ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.flag { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line-1); border-radius: 12px; background: rgb(246 241 234 / 0.03); font-size: 12px; line-height: 1.5; color: var(--text-2); }
+.flag-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-weight: 500; color: var(--text-1); }
+.flag-category { font-size: 11px; color: var(--text-3); }
+.strength { display: flex; align-items: baseline; gap: 10px; font-size: 12px; line-height: 1.5; color: var(--text-2); }
+@media (max-width: 520px) { .holding-company { width: 116px; } }
