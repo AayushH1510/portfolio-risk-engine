@@ -35,11 +35,12 @@ export function valuationInsight(ranked) {
     parts.push('None of these holdings has a score, so there is no ranking.')
   }
   const group = (list, one, many) => { if (list.length) parts.push(`${names(list.map(s => s.ticker))} ${list.length === 1 ? one : many}.`) }
-  // The API drops growth figures it can't trust: every bank's, and implausible ones.
+  // The API drops growth figures it can't trust: every bank's (with
+  // everything else built on revenue), and implausible ones.
   const unscored = loaded.filter(s => s.rank == null)
   const dropped = reason => unscored.filter(s => s.rev_growth_dropped === reason)
   if (scored.length) group(unscored.filter(s => !s.rev_growth_dropped), 'has no score: that needs sales data and growing revenue', 'have no score: that needs sales data and growing revenue')
-  group(dropped('bank'), 'is a bank, so it has no score: reported revenue growth is not reliable for banks', 'are banks, so they have no score: reported revenue growth is not reliable for banks')
+  group(dropped('bank'), 'is a bank, so it has no score: reported revenue is not reliable for banks', 'are banks, so they have no score: reported revenue is not reliable for banks')
   group(dropped('implausible'), 'has no score: its reported revenue growth is too large to be believed', 'have no score: their reported revenue growth is too large to be believed')
   const foreign = loaded.filter(s => isNum(s.market_cap) && s.currency && s.currency !== 'USD')
   if (loaded.length > 1) group(foreign, 'has its market cap in another currency, so do not compare it directly', 'have their market caps in other currencies, so do not compare them directly')

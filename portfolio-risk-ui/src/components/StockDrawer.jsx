@@ -208,8 +208,8 @@ export default function StockDrawer({ ticker, weight, history, onClose }) {
               </div>
               <div className="drawer-source">
                 Quote and fundamentals via Finnhub.
-                {stock?.listing && stock.listing !== ticker && ` Market cap, EPS and the 52-week range are for the ${stock.listing} listing, not the ${ticker} shares priced above.`}
-                {stock?.eps_currency && stock.eps_currency !== stock.currency && ` EPS is per ordinary share in ${stock.eps_currency}, the currency of the company’s accounts.`}
+                {stock?.listing && stock.listing !== ticker && ` Company figures come from the ${stock.listing} listing. EPS, the 52-week range and average volume are left blank because that listing’s would not apply to ${ticker} shares.`}
+                {stock?.eps != null && stock.eps_currency && stock.eps_currency !== stock.currency && ` EPS is per ordinary share in ${stock.eps_currency}, the currency of the company’s accounts.`}
               </div>
             </>
           )}

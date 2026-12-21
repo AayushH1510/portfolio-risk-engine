@@ -298,7 +298,7 @@ class FundamentalsCachingTests(unittest.TestCase):
     def test_success_cached_24h_not_1h(self, mock_get):
         mock_get.side_effect = [make_response(200, QUOTE_OK), make_response(200, PROFILE_OK), make_response(200, METRIC_OK)]
         api._fetch_ticker_fundamentals("AAPL")
-        key = "varense:fundamentals:v2:AAPL"
+        key = "varense:fundamentals:v3:AAPL"
         ttl = self.fake_redis.ttl_of(key)
         self.assertGreater(ttl, 23 * 3600, "should be cached for ~24h (DAY), not the old 1h")
         # Second call must not touch Finnhub again.
@@ -332,7 +332,7 @@ class FundamentalsCachingTests(unittest.TestCase):
         self.assertEqual(mock_get.call_count, calls_after_first_failure,
                           "a second request within the failure window must not re-hit Finnhub")
 
-        key = "varense:fundamentals:v2:MSFT"
+        key = "varense:fundamentals:v3:MSFT"
         ttl = self.fake_redis.ttl_of(key)
         self.assertLessEqual(ttl, 60, "transient failures must use the short ~60s bucket")
         self.assertLess(ttl, 3600, "must not accidentally land in the 24h success bucket")
@@ -356,7 +356,7 @@ class FundamentalsCachingTests(unittest.TestCase):
         mock_get.return_value = make_response(200, QUOTE_ZERO)
         with self.assertRaises(ValueError):
             api._fetch_ticker_fundamentals("NOTATICKER")
-        key = "varense:fundamentals:v2:NOTATICKER"
+        key = "varense:fundamentals:v3:NOTATICKER"
         ttl = self.fake_redis.ttl_of(key)
         self.assertGreater(ttl, 23 * 3600)
 
@@ -520,18 +520,19 @@ TSM = (
 
 class CurrencyAndGrowthTests(unittest.TestCase):
     def setUp(self):
-        patcher = patch.object(cache, "_client", FakeRedis())
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        # No throttle: these make more fake calls than it lets through in a minute.
+        for patcher in (patch.object(cache, "_client", FakeRedis()), patch.object(sdr, "_throttle_finnhub")):
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
     def fundamentals(self, quote, profile, metric):
         with patch("requests.get", side_effect=[make_response(200, x) for x in (quote, profile, metric)]):
             return api._fetch_ticker_fundamentals_raw("X")
 
-    def drawer(self, quote, profile, metric):
+    def drawer(self, quote, profile, metric, ticker):
         with patch.object(sdr, "FINNHUB_API_KEY", "test"), \
              patch("requests.get", side_effect=[make_response(200, x) for x in (quote, profile, metric)]):
-            return TestClient(api.app).get("/stock-detail/X").json()
+            return TestClient(api.app).get(f"/stock-detail/{ticker}").json()
 
     def growth(self, percent, industry="Technology"):
         return self.fundamentals(
@@ -540,10 +541,9 @@ class CurrencyAndGrowthTests(unittest.TestCase):
 
     def test_non_usd_figures_carry_their_currency(self):
         self.assertEqual(self.fundamentals(*TSM)["currency"], "TWD")
-        d = self.drawer(*TSM)
-        self.assertEqual((d["currency"], d["market_cap"], d["eps"], d["week_52_high"], d["price"]),
-                         ("TWD", 54_198_639_257_812, 98.25, 2590, 355.35))
-        self.assertEqual((d["eps_currency"], d["listing"]), ("TWD", "2330.TW"))
+        d = self.drawer(*TSM, "TSM")
+        self.assertEqual((d["currency"], d["market_cap"], d["price"], d["listing"]),
+                         ("TWD", 54_198_639_257_812, 355.35, "2330.TW"))
 
     def test_market_cap_never_enters_the_score(self):
         quote, profile, metric = TSM
@@ -574,15 +574,40 @@ class CurrencyAndGrowthTests(unittest.TestCase):
             {"c": 85.02, "d": 0, "dp": 0},
             {"name": "Alibaba", "ticker": "BABA", "exchange": "NEW YORK STOCK EXCHANGE, INC.", "currency": "CNY",
              "finnhubIndustry": "Retail", "marketCapitalization": 208370.456},
-            {"metric": {"52WeekHigh": 181.1, "52WeekLow": 80.96, "epsTTM": 5.9724}})
+            {"metric": {"52WeekHigh": 181.1, "52WeekLow": 80.96, "epsTTM": 5.9724}}, "BABA")
         self.assertEqual((d["currency"], d["eps_currency"], d["listing"], d["week_52_high"]), ("USD", "CNY", "BABA", 181.1))
+        self.assertEqual((d["eps"], d["week_52_low"]), (5.9724, 80.96))
+
+    def test_another_listings_per_share_figures_are_hidden(self):
+        per_share = ("eps", "week_52_high", "week_52_low", "avg_volume")
+        metric = {"metric": {"52WeekHigh": 894950, "52WeekLow": 698000, "epsTTM": 53755.24,
+                             "10DayAverageTradingVolume": 0.00018, "peTTM": 15.85, "beta": 0.27}}
+        def detail(asked, listing, exchange="NEW YORK STOCK EXCHANGE, INC."):
+            profile = {"name": "Co", "ticker": listing, "exchange": exchange, "currency": "USD",
+                       "finnhubIndustry": "Financial Services", "marketCapitalization": 1_222_034}
+            return self.drawer({"c": 577, "d": 0, "dp": 0}, profile, metric, asked)
+
+        for asked, listing, exchange in [("BRK.B", "BRK.A", "NEW YORK STOCK EXCHANGE, INC."),
+                                         ("GOOG", "GOOGL", "NASDAQ NMS - GLOBAL MARKET"),
+                                         ("TSM", "2330.TW", "TAIWAN STOCK EXCHANGE")]:
+            with self.subTest(asked):
+                d = detail(asked, listing, exchange)
+                self.assertEqual([d[k] for k in per_share], [None] * 4)
+                self.assertEqual((d["market_cap"], d["pe_ratio"], d["beta"], d["listing"]), (1_222_034_000_000, 15.85, 0.27, listing))
+        for asked, listing in [("BRK.A", "BRK.A"), ("BF-B", "BF.B")]:
+            with self.subTest(asked):
+                d = detail(asked, listing)
+                self.assertEqual([d[k] for k in per_share], [53755.24, 894950, 698000, 180])
+
+        # No profile: the listing can't be confirmed.
+        self.assertEqual([self.drawer(QUOTE_OK, {}, metric, "AAPL")[k] for k in per_share], [None] * 4)
 
     def test_london_range_is_converted_from_pence(self):
         d = self.drawer(
             {"c": 95.54, "d": 0, "dp": 0},
             {"name": "Shell", "ticker": "SHEL.L", "exchange": "LONDON STOCK EXCHANGE", "currency": "USD",
              "finnhubIndustry": "Energy", "marketCapitalization": 201_200},
-            {"metric": {"52WeekHigh": 4110, "52WeekLow": 2554, "epsTTM": 5.76}})
+            {"metric": {"52WeekHigh": 4110, "52WeekLow": 2554, "epsTTM": 5.76}}, "SHEL.L")
         self.assertEqual((d["currency"], d["eps_currency"], d["week_52_high"], d["week_52_low"]), ("GBP", "USD", 41.1, 25.54))
 
     def test_us_company_is_unchanged(self):
@@ -595,6 +620,22 @@ class CurrencyAndGrowthTests(unittest.TestCase):
             self.assertEqual((f["rev_growth"], f["vg_score"], f["rev_growth_dropped"]), (None, None, "bank"))
             self.assertFalse(any("growth" in p for p in f["positives"]))
         self.assertEqual(self.growth(14.76, "Financial Services")["rev_growth"], 0.1476)
+
+    def test_bank_has_no_revenue_based_metrics(self):
+        metrics = {"metric": {
+            "psTTM": 2.9, "grossMarginTTM": 80, "netProfitMarginTTM": -33, "revenueGrowthTTMYoy": 109,
+            "roeTTM": 17.9, "beta": 1.06, "totalDebt/totalEquityAnnual": 3}}
+        bank = self.fundamentals(QUOTE_OK, {**PROFILE_OK, "finnhubIndustry": "Banking"}, metrics)
+        for key in ("ps_ratio", "gross_margin", "profit_margin", "rev_growth", "vg_score"):
+            self.assertIsNone(bank[key], key)
+        self.assertEqual([f["title"] for f in bank["flags"]], ["Very high leverage"])
+        self.assertEqual(bank["positives"], [])
+        self.assertEqual((bank["roe"], bank["beta"], bank["debt_equity"]), (0.179, 1.06, 300))
+        # The reason is given even when Finnhub sends no growth figure at all.
+        no_growth = {"metric": {k: v for k, v in metrics["metric"].items() if k != "revenueGrowthTTMYoy"}}
+        self.assertEqual(self.fundamentals(QUOTE_OK, {**PROFILE_OK, "finnhubIndustry": "Banking"}, no_growth)["rev_growth_dropped"], "bank")
+        other = self.fundamentals(QUOTE_OK, {**PROFILE_OK, "finnhubIndustry": "Financial Services"}, metrics)
+        self.assertEqual((other["ps_ratio"], other["gross_margin"], other["profit_margin"]), (2.9, 0.8, -0.33))
 
     def test_implausible_growth_is_missing_and_real_growth_is_kept(self):
         for percent in (200.1, 5000, -100.1):

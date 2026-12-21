@@ -202,8 +202,10 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
 - `InsightBox` — `label`, `text` (HTML string), `tone`
 - Finnhub money figures are not always USD. Market cap and 52-week range are in `currency` (from the listing's
   exchange: `market_currency` in `stock_detail_route.py`), EPS in `eps_currency` (the company's accounts); the quote
-  price is USD. Pass the currency to the formatter, and never compare or score money across holdings
-- `rev_growth` is `null` for Finnhub's "Banking" industry and above 200%; `rev_growth_dropped` says why
+  price is USD. When Finnhub answers with another listing (BRK.A for BRK.B, 2330.TW for TSM), EPS, 52-week range and
+  average volume are `null` (`is_same_listing`). Pass the currency to the formatter, and never compare or score money across holdings
+- For Finnhub's "Banking" industry, everything built on revenue is `null` (P/S, gross and net margin, growth,
+  score). Growth is also `null` above 200%. `rev_growth_dropped` says why
 - PDF reports use the shared formatter but keep their own light print palette.
 
 ### State / data flow

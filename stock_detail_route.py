@@ -182,6 +182,16 @@ def market_currency(profile) -> str | None:
     return MARKET_CURRENCY.get(suffix) if dot else None
 
 
+def is_same_listing(profile, ticker: str) -> bool:
+    """
+    Whether the profile and metrics are for the ticker asked for. Finnhub answers
+    BRK.B with BRK.A, GOOG with GOOGL and TSM with 2330.TW. Company-wide figures
+    still hold then; anything per share, or per listing, does not.
+    """
+    plain = lambda symbol: re.sub(r"[.\-/ ]", ".", symbol.strip().upper())
+    return plain((profile or {}).get("ticker") or "") == plain(ticker)
+
+
 def _try_fetch(fn, ticker: str):
     """Run one Finnhub fetch, returning (result, error) instead of raising —
     so a failure in one of the three independent calls below doesn't take
@@ -279,10 +289,17 @@ def stock_detail(request: Request, ticker: str):
         round(v / 100, 2) if v and pence else v
         for v in (metric.get("52WeekHigh"), metric.get("52WeekLow")))
 
+    # Only from a listing confirmed to be this one, so not when the profile failed.
+    eps = avg_volume = None
+    if is_same_listing(profile, t):
+        eps = metric.get("epsTTM") or metric.get("epsInclExtraItemsTTM")
+        avg_volume = metric.get("10DayAverageTradingVolume")
+    else:
+        year_high = year_low = None
+
     dividend_yield = metric.get("dividendYieldIndicatedAnnual")
     dividend_yield = round(dividend_yield / 100, 6) if dividend_yield is not None else None
 
-    avg_volume = metric.get("10DayAverageTradingVolume")
     avg_volume = round(avg_volume * 1_000_000) if avg_volume else None
 
     return {
@@ -299,7 +316,7 @@ def stock_detail(request: Request, ticker: str):
         "eps_currency":   profile.get("currency") if profile else None,
         "market_cap":     market_cap,
         "pe_ratio":       metric.get("peTTM") or metric.get("peBasicExclExtraTTM") or metric.get("peAnnual"),
-        "eps":            metric.get("epsTTM") or metric.get("epsInclExtraItemsTTM"),
+        "eps":            eps,
         "week_52_high":   year_high,
         "week_52_low":    year_low,
         "beta":           metric.get("beta"),
