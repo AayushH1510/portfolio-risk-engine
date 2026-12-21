@@ -14,6 +14,8 @@ import { Analytics } from '@vercel/analytics/react'
 import './landing-fonts.css'
 import './index.css'
 import Landing from './pages/Landing.jsx'
+import Logo from './components/Logo.jsx'
+import { SpinnerIcon } from './components/Icons.jsx'
 
 // The app shell (tab components, Recharts, the Supabase client, everything
 // under App.jsx) is the vast majority of the production bundle — a plain
@@ -38,32 +40,24 @@ const Methodology = lazy(() => import('./pages/Methodology.jsx'))
 const Privacy = lazy(() => import('./pages/Privacy.jsx'))
 const Terms = lazy(() => import('./pages/Terms.jsx'))
 
-// Same spinner markup/tokens as every other loading state already in the
-// app (Valuation.jsx, StockDrawer.jsx, SectorChart.jsx, etc.) — deliberately
-// not a new visual, just that same affordance filling the viewport instead
-// of a card, since there's no app shell mounted yet for it to sit inside.
+// Shown while a page's own code downloads. The tokens it uses are on :root, so it
+// looks the same whichever page is coming.
 function AppLoading() {
   return (
-    <div style={{
-      height: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-      gap: 12, background: 'var(--surface-canvas)', color: 'var(--text-muted)',
-      fontFamily: 'var(--font-primary)', fontSize: 13,
-    }}>
-      <svg className="spin" width="20" height="20" viewBox="0 0 24 24" fill="none">
-        <circle cx="12" cy="12" r="10" stroke="var(--signal-positive)" strokeWidth="3" strokeDasharray="40 20" />
-      </svg>
-      Loading…
+    <div className="page-loading" role="status">
+      <Logo variant="mark" size={32} />
+      <span><SpinnerIcon size={14} stroke={1.5} /> Loading…</span>
     </div>
   )
 }
 
-// The app and the site pages share one stylesheet but not one design system:
-// index.css scopes the app's rules to data-surface="app", site.css scopes the
-// site pages' to "site". Set before the first render so neither paints with
-// the other's styles, then kept in step with client-side navigation.
-const APP_PATHS = ['/app']
+// Two sets of styles share one bundle: site.css covers the landing and
+// methodology pages, which have their own look, and index.css everything else.
+// Set before the first render so neither paints with the other's styles, then
+// kept in step with client-side navigation.
+const SITE_PATHS = ['', '/methodology']
 const applySurface = pathname => {
-  document.documentElement.dataset.surface = APP_PATHS.includes(pathname.replace(/\/+$/, '')) ? 'app' : 'site'
+  document.documentElement.dataset.surface = SITE_PATHS.includes(pathname.replace(/\/+$/, '')) ? 'site' : 'app'
 }
 applySurface(window.location.pathname)
 

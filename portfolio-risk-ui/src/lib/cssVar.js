@@ -1,7 +1,7 @@
 // Resolves var(--token) references to their actual computed value.
 // Needed specifically for raw Canvas 2D drawing (ctx.fillStyle,
 // ctx.strokeStyle, gradient.addColorStop) — the canvas API doesn't
-// participate in the CSS cascade, so a string like 'var(--signal-positive)'
+// participate in the CSS cascade, so a string like 'var(--accent)'
 // is invalid there even though it works fine in a normal inline style.
 // Handles composite strings too, e.g. 'rgba(var(--white-rgb),0.04)'.
 export function cssVar(value) {

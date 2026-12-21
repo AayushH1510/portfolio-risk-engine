@@ -95,23 +95,6 @@
   --holding-5: oklch(0.540 0.090 250);
 }
 
-/* ── Temporary aliases ──────────────────────────────────────────────────────
-   v1 names still used by the Learn tab, main.jsx, the logo and the report
-   toast. Each maps to a v2 token. Don't use them in new code; delete each one as its last user
-   goes. --signal-positive maps to bone: mint is for interaction only. */
-html[data-surface="app"] {
-  --surface-canvas: var(--bg);
-  --border-default: 1px solid var(--line-2);
-  --text-primary: var(--text-1);
-  --text-secondary: var(--text-2);
-  --text-muted: var(--text-3);
-
-  --signal-positive: var(--text-1);
-  --signal-negative: var(--loss);
-
-  --font-primary: var(--font-body);
-}
-
 /* ── Reset (shared with the site pages) ─────────────────────────────────── */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 a { color: inherit; text-decoration: inherit; }
