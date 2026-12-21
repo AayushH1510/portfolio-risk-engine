@@ -4,10 +4,12 @@ const TONES = { bad: 'loss', warning: 'caution' }
 // bone: only a loss or something to watch takes a colour. `small` is the
 // secondary size. `title` is the full figure when `value` is shortened.
 export default function MetricCard({ label, value, sub, tone = 'neutral', mono = true, small = false, title }) {
+  // A label can be cut with an ellipsis, also when it is wrapped in a MetricTooltip.
+  const labelText = [label, label?.props?.children].find(t => typeof t === 'string')
   return (
     <div className="metric">
       <div className="metric-inner">
-        <div className="label label-line" title={typeof label === 'string' ? label : undefined}>{label}</div>
+        <div className="label label-line" title={labelText}>{label}</div>
         <div
           className={`metric-value${small ? ' sm' : ''}`}
           data-tone={TONES[tone]}

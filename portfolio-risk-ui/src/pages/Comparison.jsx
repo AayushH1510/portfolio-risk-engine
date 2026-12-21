@@ -117,7 +117,7 @@ export default function Comparison({ dataA, dataB, runA, runB, loadingB, errorB,
         <NoteSwap show={dataB ? 0 : 1} notes={['Difference is B minus A. The better value on each line is in heavier type.', waiting]} />
       </section>
 
-      <InsightBox label="What this means" tone={insight.tone} text={insight.text} />
+      <InsightBox label="What this means" tone={insight.tone} text={insight.text} reserve={!dataB && loadingB ? 300 : 0} />
 
       <ChartCard
         title="Growth of both portfolios"

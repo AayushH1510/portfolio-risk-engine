@@ -179,7 +179,7 @@ export default function Valuation({ tickers, onTickerClick, onValuationLoaded })
 
       {!allFunds && (
         <>
-          <InsightBox label="What this means" tone={insight.tone} text={insight.text} />
+          <InsightBox label="What this means" tone={insight.tone} text={insight.text} reserve={loading ? 78 : 0} />
 
           {rows.length > 1 && (
             <div className="valuation-pick">

@@ -139,7 +139,7 @@ export default function Backtest({ data, heavyLoading, heavyError, heavyRateLimi
         ))}
       </MetricRow>
 
-      <InsightBox label="What this means" tone={insight.tone} text={insight.text} />
+      <InsightBox label="What this means" tone={insight.tone} text={insight.text} reserve={!hasBacktest && heavyLoading ? 270 : 0} />
 
       {expanded ? createPortal(chartCard, document.body) : chartCard}
 

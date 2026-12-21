@@ -148,7 +148,7 @@ export default function Frontier({ data, run, tickers, weights, onTickerClick, h
         ))}
       </MetricRow>
 
-      <InsightBox label="What this means" tone={insight.tone} text={insight.text} />
+      <InsightBox label="What this means" tone={insight.tone} text={insight.text} reserve={!hasFrontier && heavyLoading ? 270 : 0} />
 
       {expanded ? createPortal(chartCard, document.body) : chartCard}
 

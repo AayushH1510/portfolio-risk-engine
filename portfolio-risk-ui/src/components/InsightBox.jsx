@@ -8,7 +8,9 @@ const TONES = { good: 'accent', warning: 'caution', bad: 'loss' }
 // (read once at mount, so rotating the phone never fights a manual toggle);
 // 'primary' always starts open. Without it the box is simply always open.
 // `text` is HTML built by the app, never user input.
-export default function InsightBox({ label, text, tone = 'neutral', priority }) {
+// `reserve` holds room for a text of about that many characters while the real
+// one is loading, so the page under the box stays put when it arrives.
+export default function InsightBox({ label, text, tone = 'neutral', priority, reserve = 0 }) {
   const collapsible = priority === 'primary' || priority === 'secondary'
   const [collapsed, setCollapsed] = useState(
     () => priority === 'secondary' && typeof window !== 'undefined' && window.matchMedia(COMPACT_VIEWPORT_QUERY).matches
@@ -30,7 +32,9 @@ export default function InsightBox({ label, text, tone = 'neutral', priority }) 
           </button>
         )}
       </div>
-      {!collapsed && <div className="insight-body" dangerouslySetInnerHTML={{ __html: text }} />}
+      {!collapsed && (reserve
+        ? <div className="insight-body note-swap"><p>{text}</p><p aria-hidden="true" style={{ visibility: 'hidden' }}>{'words '.repeat(reserve / 6)}</p></div>
+        : <div className="insight-body" dangerouslySetInnerHTML={{ __html: text }} />)}
     </div>
   )
 }

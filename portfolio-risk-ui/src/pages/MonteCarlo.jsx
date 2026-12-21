@@ -164,7 +164,7 @@ export default function MonteCarlo({ data, heavyLoading, heavyError, heavyRateLi
         ))}
       </MetricRow>
 
-      <InsightBox label="What this means" tone={insight.tone} text={insight.text} />
+      <InsightBox label="What this means" tone={insight.tone} text={insight.text} reserve={!hasMc && heavyLoading ? 270 : 0} />
 
       {expanded ? createPortal(chartCard, document.body) : chartCard}
 
