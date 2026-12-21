@@ -6,9 +6,11 @@
 .site { position: relative; overflow-x: clip; font-size: 15px; font-weight: 300; color: var(--text-1); }
 .site--solid { background: var(--bg); }
 .site-wrap { width: 100%; max-width: var(--layout-maxWidth); margin: 0 auto; }
-.site-section { padding: var(--layout-sectionPadY) var(--layout-gutter); }
-.site-section--band { padding-block: var(--layout-sectionPadYBand); border-top: 1px solid var(--line-1); background: var(--surface-1); }
-.site-section--tight { padding-block: 80px; border-top: 1px solid var(--line-1); }
+/* --pad-y is also the scroll offset: a section reached through a link (#what, /#how)
+   puts its first line anchorGap below the nav bar, whatever its own padding. */
+.site-section { --pad-y: var(--layout-sectionPadY); padding: var(--pad-y) var(--layout-gutter); scroll-margin-top: calc(var(--layout-navHeight) + var(--layout-anchorGap) - var(--pad-y)); }
+.site-section--band { --pad-y: var(--layout-sectionPadYBand); border-top: 1px solid var(--line-1); background: var(--surface-1); }
+.site-section--tight { --pad-y: 80px; border-top: 1px solid var(--line-1); }
 .site-section h1, .site-section h2 { text-wrap: balance; }
 .site-body { color: var(--text-2); text-wrap: pretty; }
 .site-body strong { font-weight: 400; color: var(--text-1); }
@@ -24,9 +26,15 @@
 .site-nav[data-over="hero"] { position: fixed; }
 .site-nav[data-over="page"] { position: sticky; }
 .site-nav[data-scrolled] { border-bottom-color: var(--line-1); background: rgb(12 9 8 / 0.8); backdrop-filter: blur(16px); }
-.site-nav-row { display: flex; align-items: center; justify-content: space-between; gap: clamp(12px, 2.5vw, 40px); min-height: var(--layout-navHeight); }
+/* Three columns, the outer two equal, so the links sit on the page's centre line,
+   not in whatever space the logo and the button leave. The border is part of
+   navHeight. */
+.site-nav-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: clamp(12px, 2.5vw, 40px); min-height: calc(var(--layout-navHeight) - 1px); }
+.site-nav-row > :first-child { justify-self: start; }
+.site-nav-row > :last-child { grid-column: 3; justify-self: end; }
+.site-nav-end { display: flex; align-items: center; gap: clamp(12px, 2.5vw, 40px); }
 .site-brand { display: flex; align-items: center; gap: 14px; min-height: 44px; border-radius: 4px; }
-.site-nav-links { display: flex; align-items: center; gap: clamp(16px, 2vw, 34px); }
+.site-nav-links { display: flex; align-items: center; gap: clamp(18px, 2.3vw, 39px); }
 /* Over the smoke, so the brightest text rather than .page-link's --text-2. */
 .site-nav-links .page-link { padding-inline: 4px; color: var(--text-1); }
 .site-nav-links .page-link:hover { color: var(--accent); }
@@ -160,13 +168,19 @@
   .plate { grid-template-columns: minmax(0, 1fr); }
   .plate .sidebar-shell { display: none; }
 }
+@media (max-width: 600px) {
+  :root { --layout-navHeight: var(--layout-navHeightPhone); }
+}
 @media (max-width: 768px) {
   .site-frame { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .site-nav-links { display: none; }
+  /* No links in the middle: two columns, so the empty one takes no gaps. */
+  .site-nav-row { grid-template-columns: auto auto; justify-content: space-between; }
+  .site-nav-row > :last-child { grid-column: auto; }
   .site-nav-toggle { display: grid; }
   .site-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .site-section { padding-block: 96px; }
-  .site-section--tight { padding-block: 64px; }
+  .site-section { --pad-y: 96px; }
+  .site-section--tight { --pad-y: 64px; }
   .site-step { grid-template-columns: 48px minmax(0, 1fr); }
   .site-step-detail { grid-column: 2; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line-2); }
   .site-feature { padding: 56px 0; }

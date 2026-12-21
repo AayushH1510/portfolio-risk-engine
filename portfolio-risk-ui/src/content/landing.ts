@@ -177,7 +177,7 @@ export const landingPage: LandingPage = {
     { label: 'Method', href: '#method' },
     { label: 'Pricing', href: '#pricing' },
   ],
-  navAction: { label: 'Launch the app →', href: APP_URL, variant: 'secondary' },
+  navAction: { label: 'Launch app →', href: APP_URL, variant: 'secondary' },
 
   motionIntensity: 35,
 

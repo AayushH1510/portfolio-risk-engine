@@ -334,6 +334,8 @@ html input[type="range"] {
 .btn-quiet[aria-pressed="true"] { background: var(--surface-4); color: var(--text-1); }
 .btn-outline:disabled, .btn-quiet:disabled { opacity: 0.5; }
 /* Large: the landing pages' actions. Works on a link as well as a button. */
+/* Medium: the landing pages' nav button, 44px with 14px text. */
+.btn-md { min-height: 44px; padding: 0 20px; font-size: 14px; }
 .btn-lg { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; min-height: 52px; padding: 0 28px; font-size: 14px; white-space: nowrap; }
 .btn-text { padding: 0; background: none; color: var(--accent); font-weight: 500; transition: color var(--dur-fast) var(--ease); }
 .btn-text:hover { color: var(--accent-hover); }
@@ -1203,11 +1205,14 @@ html .compare-actions .btn-primary { flex: 0 1 220px; width: auto; }
 .page { min-height: 100dvh; display: flex; flex-direction: column; font-size: 15px; }
 .page-loading { height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 16px; background: var(--atmosphere), var(--bg); color: var(--text-1); font-family: var(--font-body); font-size: 13px; }
 .page-loading > span { display: inline-flex; align-items: center; gap: 8px; color: var(--text-3); }
-.page-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 28px; width: 100%; max-width: 1140px; margin: 0 auto; padding: 20px clamp(20px, 6vw, 48px); }
+/* The same bar as the landing page's nav: height, logo, link and button sizes. */
+.page-header { display: flex; align-items: center; justify-content: space-between; gap: 12px 28px; width: 100%; max-width: 1140px; min-height: var(--layout-navHeight); margin: 0 auto; padding: 0 clamp(20px, 6vw, 48px); }
 .page-brand { border-radius: 4px; }
-.page-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px clamp(14px, 4vw, 28px); }
-.page-link { padding: 11px 0; font-size: 13px; color: var(--text-2); transition: color var(--dur-fast) var(--ease); }
+.page-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px clamp(16px, 4.6vw, 32px); }
+.page-link { padding: 11px 0; font-size: 15px; color: var(--text-2); transition: color var(--dur-fast) var(--ease); }
 .page-link:hover { color: var(--accent); }
+/* On a phone the logo is the way home; the cross-link would push the button onto a second line. */
+@media (max-width: 600px) { .page-header .page-link { display: none; } }
 .page-hero { max-width: 820px; margin: 0 auto; padding: 72px 24px 60px; text-align: center; }
 .page-hero h1 { font-family: var(--font-display); font-size: clamp(34px, 5vw, 54px); font-weight: 200; line-height: 1.1; letter-spacing: -0.025em; text-wrap: balance; }
 .page-hero p { max-width: 62ch; margin: 20px auto 32px; font-size: 16px; font-weight: 300; line-height: 1.65; color: var(--text-2); }

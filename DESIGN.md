@@ -201,7 +201,7 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 
 **Chips and carousels** (benchmark picker, any horizontal list). Pills `--r-pill`, 34–40px tall. Selected: bone fill, `--bg` text. Unselected: `--surface-3`, `--line-2`. The scrolling row uses `mask: linear-gradient(90deg, transparent, black 15% 85%, transparent)`, with enough inline padding that the selected chip at either end sits outside the fade.
 
-**Buttons.** Primary: `--accent` fill, `--accent-ink` text, label font 13px/500, radius 16 in the sidebar (or 12 inside a 16px track), at least 48px tall. Outline: transparent, `--accent-line` border, `--accent` text. Dashed add-button: `1px dashed var(--accent-line)`, `--accent-wash`. Text: `.btn-text`, `--accent`. Hover brightens; no movement, no scale. `.btn-lg` is the landing size of the primary and outline buttons: 52px tall, 14px text, as wide as its label.
+**Buttons.** Primary: `--accent` fill, `--accent-ink` text, label font 13px/500, radius 16 in the sidebar (or 12 inside a 16px track), at least 48px tall. Outline: transparent, `--accent-line` border, `--accent` text. Dashed add-button: `1px dashed var(--accent-line)`, `--accent-wash`. Text: `.btn-text`, `--accent`. Hover brightens; no movement, no scale. `.btn-lg` is the landing size of the primary and outline buttons: 52px tall, 14px text, as wide as its label. `.btn-md` is the landing nav's: 44px tall, 14px text.
 
 **Icon swap.** Two icons stacked in one box. The outgoing icon goes to `opacity: 0; filter: blur(4px); transform: scale(0.6)` over `--dur` with `--ease`; the incoming one reverses that. Reduced motion: opacity only. Used for Run analysis (play → check), copy/copied and similar.
 
@@ -299,9 +299,17 @@ Never: hover scale, bounce, pulse, looping shimmer or ambient motion in the app.
 
 **Shared with the app** (the same class or component, never a copy):
 - Every token: colour, fonts, radii, spacing, motion. There is one stylesheet, `src/index.css`; `src/site.css` only adds landing layout and must not redefine a token.
-- Buttons (`.btn-primary`, `.btn-outline`, `.btn-text`, with `.btn-lg`), `Logo`, `.label` (`.label-lg`, 11px, for section labels), `.card`, `.pill`, `.heading`, inputs, focus ring.
+- Buttons (`.btn-primary`, `.btn-outline`, `.btn-text`, with `.btn-lg` and `.btn-md`), `Logo`, `.label` (`.label-lg`, 11px, for section labels), `.card`, `.pill`, `.heading`, inputs, focus ring.
 - The colour rules. Section labels are `--text-3`, step numbers `--text-3` in `--font-num`, body copy `--text-2`. Mint only on links and buttons.
 - Contrast: 4.5:1 for all text, measured on the rendered page. Text over the moving smoke uses bone at 86%, and the nav's button and menu toggle have a dark backing.
+
+**Nav bar.** The same on all five pages (`components/landing/Nav.jsx` on `/` and `/methodology`, `LandingHeader` on `/pro`, `/privacy` and `/terms`). The app's header is separate and doesn't take these sizes.
+- Height `--layout-navHeight`: 76px, border included; 64px at 600px and below (`navHeightPhone`).
+- Logo `size={36}`: a 36×25 mark and 26px wordmark.
+- Links 15px (`.page-link`), 18px to 39px apart (`clamp(18px, 2.3vw, 39px)`). On `/` they sit on the page's centre line: the row is a grid of two equal outer columns around them, so a wider logo or button doesn't push them off centre. At 768px and below they move into the menu, and the row is just logo and buttons.
+- Button: `.btn-outline.btn-md`, labelled "Launch app".
+- On `/` and `/methodology` the logo and button line up with the content's edges. On `/pro`, `/privacy` and `/terms` the header is 1140px wide over narrower content, and below 600px it drops its cross-link, which goes to `/` like the logo does.
+- A section reached through a link (`#what`, `/#how`, `/methodology#sharpe-ratio`) puts its first line `--layout-anchorGap` (40px) below the bar: `.site-section` sets `scroll-margin-top` from its own padding (`--pad-y`), and `ScrollManager` honours it for links that come through the router.
 
 **Stays editorial:**
 - The layout and section order of `/`, in `src/content/landing.ts`, and the numbered label column (`.site-frame`, stacked at 768px and below).

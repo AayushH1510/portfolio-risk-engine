@@ -110,7 +110,9 @@ export default function ScrollManager() {
       if (navType === 'POP' && fromRouter && saved !== undefined) return saved
       if (hash) {
         const el = document.getElementById(decodeURIComponent(hash.slice(1)))
-        return el ? el.getBoundingClientRect().top + window.scrollY : 0
+        // Where a plain anchor click lands, scroll-margin-top included (the
+        // landing page's sections clear the fixed nav with it).
+        return el ? el.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0) : 0
       }
       return 0
     }

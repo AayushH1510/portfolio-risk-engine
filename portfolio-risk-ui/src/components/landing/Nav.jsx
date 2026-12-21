@@ -30,21 +30,23 @@ export default function Nav({ nav, navAction, onScrollRef }) {
   return (
     <nav className="site-nav" data-over="hero" data-scrolled={scrolled || undefined} aria-label="Main">
       <div className="site-wrap site-nav-row">
-        <a href="#top" className="site-brand"><Logo variant="horizontal" size={30} /></a>
+        <a href="#top" className="site-brand"><Logo variant="horizontal" size={36} /></a>
         <div className="site-nav-links">
           {nav.map(link => <LandingLink key={link.href} link={link} className="page-link" />)}
         </div>
-        <button
-          type="button"
-          className="site-nav-toggle"
-          onClick={() => setMenuOpen(o => !o)}
-          aria-expanded={menuOpen}
-          aria-controls="nav-mobile-menu"
-          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-        >
-          {menuOpen ? <CloseIcon size={16} /> : <MenuIcon size={16} />}
-        </button>
-        <LandingLink link={navAction} className="btn-outline" />
+        <div className="site-nav-end">
+          <button
+            type="button"
+            className="site-nav-toggle"
+            onClick={() => setMenuOpen(o => !o)}
+            aria-expanded={menuOpen}
+            aria-controls="nav-mobile-menu"
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          >
+            {menuOpen ? <CloseIcon size={16} /> : <MenuIcon size={16} />}
+          </button>
+          <LandingLink link={navAction} className="btn-outline btn-md" />
+        </div>
       </div>
       <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} nav={nav} />
     </nav>
@@ -57,12 +59,12 @@ export function PageNav({ title, back, action }) {
     <nav className="site-nav" data-over="page" data-scrolled="" aria-label="Main">
       <div className="site-wrap site-nav-row">
         <Link to="/" className="site-brand">
-          <Logo variant="horizontal" size={30} />
+          <Logo variant="horizontal" size={36} />
           <span className="label method-back">{title}</span>
         </Link>
         <div className="page-nav" style={{ flexWrap: 'nowrap' }}>
           <LandingLink link={back} className="page-link method-back" />
-          <LandingLink link={action} className="btn-outline" />
+          <LandingLink link={action} className="btn-outline btn-md" />
         </div>
       </div>
     </nav>
