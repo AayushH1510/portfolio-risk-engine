@@ -42,7 +42,10 @@ import { useCallback, useEffect, useState } from 'react'
 // default, never resized or redrawn. Routing the node through state (via
 // this callback ref) makes the *node itself* the effect's dependency, so a
 // swap — remount-driven or otherwise — reliably retriggers setup.
-export default function useCanvasSize(canvasRef, draw) {
+//
+// `maxDpr` caps the backing store's density, for drawings that gain nothing
+// from a 3x screen and cost time per pixel (the Monte Carlo strands).
+export default function useCanvasSize(canvasRef, draw, maxDpr = Infinity) {
   const [node, setNode] = useState(null)
 
   const setCanvasNode = useCallback(el => {
@@ -57,7 +60,7 @@ export default function useCanvasSize(canvasRef, draw) {
       const W = node.offsetWidth
       const H = node.offsetHeight
       if (!W || !H) return
-      const dpr = window.devicePixelRatio || 1
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr)
       const bw = Math.round(W * dpr)
       const bh = Math.round(H * dpr)
       node.width = bw
@@ -71,7 +74,7 @@ export default function useCanvasSize(canvasRef, draw) {
     const ro = new ResizeObserver(resize)
     ro.observe(node)
     return () => ro.disconnect()
-  }, [node, draw])
+  }, [node, draw, maxDpr])
 
   return setCanvasNode
 }

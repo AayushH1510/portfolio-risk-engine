@@ -27,6 +27,42 @@ export function mcBands(mc) {
   return null
 }
 
+// The sampled paths drawn behind the summary lines, split by where they end:
+// `loss[i]` is true when path i ends below the starting value. The API sends
+// the first 300 of its 1,000 simulations; every simulation is an independent
+// draw, so those 300 are an unbiased sample (no sorting or filtering).
+export function mcStrands(mc) {
+  const start = mc?.portfolio_value
+  const paths = (mc?.all_paths ?? []).filter(p => p?.length >= 2)
+  if (!paths.length || !isNum(start)) return null
+  const loss = paths.map(p => p[p.length - 1] < start)
+  return { paths, start, loss, nLoss: loss.filter(Boolean).length }
+}
+
+// The lowest and highest value the chart has to show: every drawn path, the
+// percentile lines and the starting value. The axis is fitted to this, so no
+// path is cut off.
+export function mcRange(mc, bands) {
+  let lo = Infinity, hi = -Infinity
+  const take = v => { if (isNum(v)) { if (v < lo) lo = v; if (v > hi) hi = v } }
+  for (const p of mc?.all_paths ?? []) for (const v of p) take(v)
+  for (const k of ['p5', 'p50', 'p95']) for (const v of bands?.[k] ?? []) take(v)
+  take(mc?.portfolio_value)
+  return Number.isFinite(lo) ? { lo, hi } : null
+}
+
+// The note under the fan chart: how many paths are drawn and what red means.
+export function mcStrandNote(mc) {
+  const shown = (mc?.all_paths ?? []).length
+  const total = mc?.n_simulations
+  const start = mc?.portfolio_value
+  if (!shown || !isNum(start)) return 'Each faint line is one simulated year; red ones end below the starting value.'
+  const count = isNum(total) && total > shown
+    ? `${fmtInt(shown)} of the ${fmtInt(total)} simulated years shown.`
+    : `All ${fmtInt(shown)} simulated years shown.`
+  return `${count} Red paths end below ${fmtMoneyFull(start)}, the dashed line where every path starts.`
+}
+
 // Every simulated final value, or the sampled paths' last values.
 export function mcFinals(mc) {
   if (mc?.final_values?.length) return mc.final_values

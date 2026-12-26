@@ -1095,6 +1095,11 @@ html .card.chart-fullscreen-expanded {
 
 /* Monte Carlo */
 .legend-band { flex: none; width: 14px; height: 8px; }
+/* The fan chart: the same height loaded, loading and missing. */
+.chart-box--mc { min-height: 420px; }
+@media (max-width: 600px) { .chart-box--mc { min-height: 300px; } }
+.mc-strands { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+.legend-strands { flex: none; width: 18px; height: 10px; overflow: visible; fill: none; stroke-width: 1; }
 .mc-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .mc-controls .segmented { flex: 0 1 300px; min-width: 0; }
 .mc-controls .card-note { margin: 0; }

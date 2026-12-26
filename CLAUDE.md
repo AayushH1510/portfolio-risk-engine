@@ -58,6 +58,7 @@ Portfolio Risk Analysis Engine/
         │   ├── MetricCard.jsx      # Metric card and its skeleton
         │   ├── InsightBox.jsx, RiskGauge.jsx, ReturnHistogram.jsx, SectorChart.jsx
         │   ├── FinalValueHistogram.jsx  # Monte Carlo final values (canvas)
+        │   ├── McStrands.jsx       # Monte Carlo simulated paths behind the fan chart (canvas)
         │   ├── FrontierChart.jsx   # Efficient frontier scatter and boundary (canvas)
         │   ├── ChartCard.jsx       # Chart card with heading, legend slot and full-screen button
         │   ├── SeriesLegend.jsx    # Legend that hides and shows lines, and its tooltip

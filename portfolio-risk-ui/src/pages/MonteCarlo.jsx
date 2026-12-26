@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import MetricCard, { MetricRow } from '../components/MetricCard'
 import InsightBox from '../components/InsightBox'
 import MetricTooltip from '../components/MetricTooltip'
 import Segmented from '../components/Segmented'
 import { heavyPending } from '../components/HeavyTierPending'
 import FinalValueHistogram from '../components/FinalValueHistogram'
-import { ChartEmpty, ChartTooltip, SquareMarker } from '../components/ChartParts'
+import McStrands from '../components/McStrands'
+import { ChartEmpty, SquareMarker } from '../components/ChartParts'
 import { CollapseIcon, ExpandIcon } from '../components/Icons'
 import useOverlay from '../hooks/useOverlay'
-import { AREAS, CHART_MARGIN, CURSOR, GRID, SERIES, X_AXIS, Y_AXIS, ZERO_LINE, drawIn, monthTicks, moneyAxis } from '../lib/chartTheme'
-import { EMPTY, fmtInt, fmtMoney, fmtMoneyFull, isNum } from '../lib/format'
-import { mcBands, mcCards, mcFinals, mcInsight } from '../lib/monteCarlo'
+import { CHART_MARGIN, CURSOR, GRID, SERIES, X_AXIS, Y_AXIS, drawIn, monthTicks, moneyAxisFit } from '../lib/chartTheme'
+import { EMPTY, fmtInt, fmtMoneyFull } from '../lib/format'
+import { mcBands, mcCards, mcFinals, mcInsight, mcRange, mcStrandNote, mcStrands } from '../lib/monteCarlo'
 
 const SCENARIOS = [
   { value: 'bear', label: 'Bear', sub: '10% a year headwind on each holding' },
@@ -20,11 +21,48 @@ const SCENARIOS = [
   { value: 'bull', label: 'Bull', sub: '10% a year tailwind on each holding' },
 ]
 
-// Flat bone bands (DESIGN.md Charts): 5th–95th faint, 25th–75th stronger.
-const OUTER_BAND = { ...AREAS.portfolio, fill: 'rgb(246 241 234 / 0.05)' }
-const INNER_BAND = { ...AREAS.portfolio, fill: 'rgb(246 241 234 / 0.11)' }
+// Summary lines over the simulated paths (DESIGN.md Charts). Each sits on a
+// halo in the card colour so it stays readable where the paths are thickest.
+const MEDIAN_LINE = { ...SERIES.portfolio, strokeWidth: 2 }
 const GOOD_LINE = { ...SERIES.portfolio, strokeDasharray: '5 4' }
 const BAD_LINE = { ...SERIES.loss, strokeDasharray: '5 4' }
+const START = { stroke: 'var(--text-3)', strokeDasharray: '4 4' }
+const HALO = { type: 'linear', dot: false, activeDot: false, stroke: 'var(--surface-2)', strokeOpacity: 0.75, strokeLinejoin: 'round', tooltipType: 'none', legendType: 'none' }
+const Y_WIDTH = 52
+// The Recharts plot area's inset from each edge of the chart, for the canvas.
+const PLOT = { left: CHART_MARGIN.left + Y_WIDTH, top: CHART_MARGIN.top, right: CHART_MARGIN.right, bottom: CHART_MARGIN.bottom + X_AXIS.height }
+
+const TIP_ROWS = [
+  { key: 'p95', label: 'Good year, 95th', color: 'var(--text-1)' },
+  { key: 'p50', label: 'Median', color: 'var(--text-1)' },
+  { key: 'p5', label: 'Bad year, 5th', color: 'var(--loss)' },
+]
+// The summary values for the hovered day, top to bottom as they are drawn.
+function McTooltip({ active, payload, label }) {
+  const row = payload?.[0]?.payload
+  if (!active || !row) return null
+  return (
+    <div className="popover">
+      <div className="chart-tooltip-title num">Trading day {fmtInt(label)}</div>
+      {TIP_ROWS.map(r => (
+        <div key={r.key} className="chart-tooltip-row">
+          <span className="marker" style={{ color: r.color }} />
+          {r.label}
+          <span className="num">{fmtMoneyFull(row[r.key])}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// The legend's sample of strands: two that gain, one that loses.
+const StrandSwatch = () => (
+  <svg className="legend-strands" viewBox="0 0 18 10" aria-hidden="true">
+    <path d="M0 6L5 4L10 5L18 1" stroke="var(--text-1)" strokeOpacity="0.45" />
+    <path d="M0 6L6 7L12 3L18 4" stroke="var(--text-1)" strokeOpacity="0.45" />
+    <path d="M0 6L6 8L12 7L18 9" stroke="var(--loss)" strokeOpacity="0.8" />
+  </svg>
+)
 
 export default function MonteCarlo({ data, heavyLoading, heavyError, heavyRateLimited, onRetryHeavy }) {
   const [scenario, setScenario] = useState('base')
@@ -41,12 +79,13 @@ export default function MonteCarlo({ data, heavyLoading, heavyError, heavyRateLi
 
   const bands = useMemo(() => mcBands(mc), [mc])
   const finals = useMemo(() => mcFinals(mc), [mc])
-  const rows = useMemo(() => (bands ? bands.p50.map((v, i) => ({
-    day: i,
-    p5: bands.p5[i], p50: v, p95: bands.p95[i],
-    outer: [bands.p5[i], bands.p95[i]],
-    inner: bands.p25 ? [bands.p25[i], bands.p75[i]] : undefined,
-  })) : []), [bands])
+  const rows = useMemo(() => (bands ? bands.p50.map((v, i) => ({ day: i, p5: bands.p5[i], p50: v, p95: bands.p95[i] })) : []), [bands])
+  const strands = useMemo(() => mcStrands(mc), [mc])
+  // Fitted to every drawn path, not the 5th to 95th, so no path is cut off.
+  const yAxis = useMemo(() => {
+    const r = mcRange(mc, bands)
+    return r ? moneyAxisFit(r.lo, r.hi) : null
+  }, [mc, bands])
 
   if (!data) return null
 
@@ -62,6 +101,7 @@ export default function MonteCarlo({ data, heavyLoading, heavyError, heavyRateLi
   const cards = mcCards(mc)
   const insight = hasMc ? mcInsight(mc) : { tone: 'neutral', text: pendingText }
   const lastDay = Math.max(rows.length - 1, 1)
+  const domain = yAxis?.domain
 
   const chartCard = (
     <section
@@ -89,38 +129,37 @@ export default function MonteCarlo({ data, heavyLoading, heavyError, heavyRateLi
           <span className="legend-item"><span className="legend-line" style={{ color: 'var(--text-1)' }} />Median</span>
           <span className="legend-item"><span className="legend-line" data-dash="" style={{ color: 'var(--text-1)' }} />Good year, 95th</span>
           <span className="legend-item"><span className="legend-line" data-dash="" style={{ color: 'var(--loss)' }} />Bad year, 5th</span>
-          <span className="legend-item"><span className="legend-band" style={{ background: 'rgb(246 241 234 / 0.16)' }} />25th to 75th</span>
-          <span className="legend-item"><span className="legend-band" style={{ background: 'rgb(246 241 234 / 0.07)' }} />5th to 95th</span>
+          <span className="legend-item"><span className="legend-line" data-dash="" style={{ color: START.stroke }} />Start</span>
+          <span className="legend-item"><StrandSwatch />Simulated paths</span>
         </div>
       </div>
 
-      <div className="chart-box">
+      <div className="chart-box chart-box--mc">
         {!hasMc ? pendingBody : rows.length < 2 ? <ChartEmpty>No simulated paths to draw</ChartEmpty> : (
           <div className="chart-fill">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={rows} margin={CHART_MARGIN}>
-                <CartesianGrid {...GRID} />
-                <XAxis {...X_AXIS} dataKey="day" type="number" domain={[0, lastDay]} {...monthTicks(lastDay)} interval={0} />
-                <YAxis {...Y_AXIS} {...moneyAxis(rows, ['p5', 'p95'])} width={52} />
-                <Tooltip
-                  isAnimationActive={false}
-                  cursor={CURSOR}
-                  content={({ label, ...p }) => <ChartTooltip {...p} label={`Trading day ${fmtInt(label)}`} format={fmtMoneyFull} />}
-                />
-                <Area {...OUTER_BAND} dataKey="outer" className="chart-area-fade" />
-                {bands.p25 && <Area {...INNER_BAND} dataKey="inner" className="chart-area-fade" />}
-                <ReferenceLine {...ZERO_LINE} y={start} />
-                <Line {...GOOD_LINE} {...drawIn()} dataKey="p95" name="Good year, 95th" activeDot={<SquareMarker />} />
-                <Line {...BAD_LINE} {...drawIn()} dataKey="p5" name="Bad year, 5th" activeDot={<SquareMarker />} />
-                <Line {...SERIES.portfolio} {...drawIn()} dataKey="p50" name="Median" activeDot={<SquareMarker />} />
-              </ComposedChart>
-            </ResponsiveContainer>
+            <McStrands strands={strands} domain={domain} lastDay={lastDay} plot={PLOT} />
+            <div className="chart-fill">
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={rows} margin={CHART_MARGIN}>
+                  <CartesianGrid {...GRID} />
+                  <XAxis {...X_AXIS} dataKey="day" type="number" domain={[0, lastDay]} {...monthTicks(lastDay)} interval={0} />
+                  <YAxis {...Y_AXIS} {...yAxis} width={Y_WIDTH} />
+                  <Tooltip isAnimationActive={false} cursor={CURSOR} content={<McTooltip />} />
+                  <ReferenceLine y={start} stroke="var(--surface-2)" strokeOpacity={0.75} strokeWidth={4} />
+                  <ReferenceLine y={start} {...START} />
+                  <Line {...HALO} {...drawIn()} dataKey="p95" strokeWidth={4} />
+                  <Line {...HALO} {...drawIn()} dataKey="p5" strokeWidth={4} />
+                  <Line {...HALO} {...drawIn()} dataKey="p50" strokeWidth={5} />
+                  <Line {...GOOD_LINE} {...drawIn()} dataKey="p95" name="Good year, 95th" activeDot={<SquareMarker />} />
+                  <Line {...BAD_LINE} {...drawIn()} dataKey="p5" name="Bad year, 5th" activeDot={<SquareMarker />} />
+                  <Line {...MEDIAN_LINE} {...drawIn()} dataKey="p50" name="Median" activeDot={<SquareMarker />} />
+                </ComposedChart>
+              </ResponsiveContainer>
+            </div>
           </div>
         )}
       </div>
-      <p className="card-note">
-        Dashed line{isNum(start) ? ` at ${fmtMoney(start)}` : ''}: where every path starts.
-      </p>
+      <p className="card-note">{mcStrandNote(mc)}</p>
     </section>
   )
 

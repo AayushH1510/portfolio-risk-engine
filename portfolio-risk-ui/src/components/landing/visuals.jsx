@@ -1,7 +1,7 @@
 // The four pictures beside "The engine", one per tab they describe. Cards, tables
 // and every figure are the app's own components and helpers, on the sample data.
 import { SAMPLE } from '../../content/sampleData'
-import { SERIES, ZERO_LINE, monthTicks, moneyAxis } from '../../lib/chartTheme'
+import { SERIES, monthTicks, moneyAxisFit } from '../../lib/chartTheme'
 import { niceTicks, stepDigits } from '../../lib/canvasLabels'
 import { fmtInt, fmtMoney, fmtPct, fmtRatio } from '../../lib/format'
 import { RAMP_CSS, frontierCards, rampCss } from '../../lib/frontier'
@@ -9,11 +9,17 @@ import { BONE_BAR } from '../../lib/histogramCanvas'
 import { mcCards } from '../../lib/monteCarlo'
 import MetricCard from '../MetricCard'
 import { StressCards, StressDetails } from '../StressResults'
-import Plot, { PlotArea, PlotBar, PlotLine, scale } from './Plot'
+import Plot, { PlotBar, PlotLine, scale } from './Plot'
 import Preview from './Preview'
 import { sampleMetrics } from './sampleMetrics'
 
-const { run, data, bands, frontier, histogram, stress } = SAMPLE
+const { run, data, bands, strands, frontier, histogram, stress } = SAMPLE
+// The sample's simulated paths as [day, value] points: each is stored as its
+// first value and the changes after it, in steps of strands.unit dollars.
+const STRANDS = strands.paths.map(steps => {
+  let v = 0
+  return steps.map((s, i) => { v += s; return [i * strands.every, v * strands.unit] })
+})
 // Round percent ticks with as many decimals as their step needs.
 const pctTicks = (lo, hi, count, at) => {
   const ticks = niceTicks(lo, hi, count)
@@ -95,21 +101,36 @@ const SHORT = {
   chance_of_profit: { label: 'Profit chance', sub: `of ${fmtInt(data.monte_carlo.n_simulations)} years` },
 }
 
+// The app's fan chart (pages/MonteCarlo.jsx), drawn once: 80 faint strands,
+// red when they end below the start, under the summary lines and their halos.
+const STRAND = { gain: { stroke: 'var(--text-1)', strokeOpacity: 0.2, strokeWidth: 1 }, loss: { stroke: 'var(--loss)', strokeOpacity: 0.26, strokeWidth: 1 } }
+const HALO = w => ({ stroke: 'var(--surface-2)', strokeOpacity: 0.75, strokeWidth: w })
+const strandSwatch = (
+  <svg className="legend-strands" viewBox="0 0 18 10" aria-hidden="true">
+    <path d="M0 6L5 4L10 5L18 1" stroke="var(--text-1)" strokeOpacity="0.45" />
+    <path d="M0 6L6 7L12 3L18 4" stroke="var(--text-1)" strokeOpacity="0.45" />
+    <path d="M0 6L6 8L12 7L18 9" stroke="var(--loss)" strokeOpacity="0.8" />
+  </svg>
+)
+
 function SimulationVisual() {
   const last = bands[bands.length - 1].day
   const x = scale(0, last)
-  const axis = moneyAxis(bands, ['p5', 'p95'])
+  const start = data.monte_carlo.portfolio_value
+  const values = [start, ...STRANDS.flatMap(p => p.map(q => q[1])), ...bands.flatMap(b => [b.p5, b.p95])]
+  const axis = moneyAxisFit(Math.min(...values), Math.max(...values))
   const y = scale(...axis.domain)
   const at = key => bands.map(b => [x(b.day), y(b[key])])
   const months = monthTicks(last)
-  const start = data.monte_carlo.portfolio_value
+  const startLine = [[0, y(start)], [1, y(start)]]
   return (
     <VisualCard
       title="Simulated year"
-      description={`Fan chart of ${fmtInt(data.monte_carlo.n_simulations)} simulated years. A bad year ends near ${fmtMoney(data.monte_carlo.p5_final)}, the median at ${fmtMoney(data.monte_carlo.p50_final)}, a good year near ${fmtMoney(data.monte_carlo.p95_final)}.`}
+      description={`${fmtInt(STRANDS.length)} of ${fmtInt(data.monte_carlo.n_simulations)} simulated years, each a faint line, red where it ends below ${fmtMoney(start)}. A bad year ends near ${fmtMoney(data.monte_carlo.p5_final)}, the median at ${fmtMoney(data.monte_carlo.p50_final)}, a good year near ${fmtMoney(data.monte_carlo.p95_final)}.`}
       legend={[
         ['Median', line('var(--text-1)')], ['Good year, 95th', line('var(--text-1)', { 'data-dash': '' })],
-        ['Bad year, 5th', line('var(--loss)', { 'data-dash': '' })],
+        ['Bad year, 5th', line('var(--loss)', { 'data-dash': '' })], ['Start', line('var(--text-3)', { 'data-dash': '' })],
+        ['Simulated paths', strandSwatch],
       ]}
     >
       <Plot
@@ -117,12 +138,17 @@ function SimulationVisual() {
         xTicks={months.ticks.map(d => ({ at: x(d), label: months.tickFormatter(d) }))}
         yTicks={axis.ticks.map(v => ({ at: y(v), label: axis.tickFormatter(v) }))}
       >
-        <PlotArea data={at('p95')} to={at('p5')} fill="rgb(246 241 234 / 0.05)" />
-        <PlotArea data={at('p75')} to={at('p25')} fill="rgb(246 241 234 / 0.11)" />
-        <PlotLine data={[[0, y(start)], [1, y(start)]]} series={{ ...ZERO_LINE, strokeWidth: 1 }} />
+        {STRANDS.map((p, i) => (
+          <PlotLine key={i} data={p.map(([d, v]) => [x(d), y(v)])} series={STRAND[p[p.length - 1][1] < start ? 'loss' : 'gain']} />
+        ))}
+        <PlotLine data={startLine} series={HALO(4)} />
+        <PlotLine data={startLine} series={{ stroke: 'var(--text-3)', strokeWidth: 1, strokeDasharray: '4 4' }} />
+        <PlotLine data={at('p95')} series={HALO(4)} />
+        <PlotLine data={at('p5')} series={HALO(4)} />
+        <PlotLine data={at('p50')} series={HALO(5)} />
         <PlotLine data={at('p95')} series={{ ...SERIES.portfolio, strokeDasharray: '5 4' }} />
         <PlotLine data={at('p5')} series={{ ...SERIES.loss, strokeDasharray: '5 4' }} />
-        <PlotLine data={at('p50')} series={SERIES.portfolio} />
+        <PlotLine data={at('p50')} series={{ ...SERIES.portfolio, strokeWidth: 2 }} />
       </Plot>
       <Pair cards={mcCards(data.monte_carlo).slice(0, 2).map(c => ({ ...c, ...SHORT[c.key] }))} />
     </VisualCard>

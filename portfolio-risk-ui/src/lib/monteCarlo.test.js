@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { chanceText, mcBands, mcFinals, mcInsight } from './monteCarlo.js'
+import { chanceText, mcBands, mcFinals, mcInsight, mcRange, mcStrandNote, mcStrands } from './monteCarlo.js'
 
 const plain = html => html.replace(/<[^>]+>/g, '')
 const mc = over => ({
@@ -71,4 +71,30 @@ test('mcFinals prefers every final value and falls back to path ends', () => {
   assert.deepEqual(mcFinals({ final_values: [1, 2], all_paths: [[0, 9]] }), [1, 2])
   assert.deepEqual(mcFinals({ all_paths: [[0, 9], [0, 7]] }), [9, 7])
   assert.deepEqual(mcFinals(undefined), [])
+})
+
+test('mcStrands colours a path by where it ends: at or above the start is bone, below is a loss', () => {
+  const s = mcStrands(mc({ all_paths: [[10000, 10500], [10000, 9999.99], [10000, 10000], [10000]] }))
+  assert.deepEqual(s.loss, [false, true, false])
+  assert.equal(s.nLoss, 1)
+  assert.equal(s.paths.length, 3)
+  assert.equal(mcStrands(mc({ all_paths: [] })), null)
+  assert.equal(mcStrands(null), null)
+  const allLose = mcStrands(mc({ all_paths: [[10000, 9000], [10000, 4000]] }))
+  assert.equal(allLose.nLoss, 2)
+})
+
+test('mcRange holds every drawn path, the percentile lines and the start', () => {
+  const r = mcRange(mc({ all_paths: [[10000, 31000, 12000], [10000, 6000, 2500]] }), { p5: [10000, 9000], p50: [10000, 10100], p95: [10000, 12000] })
+  assert.deepEqual(r, { lo: 2500, hi: 31000 })
+  // Every path above the start: the start still sets the floor.
+  assert.deepEqual(mcRange(mc({ all_paths: [[10000, 15000]] }), null), { lo: 10000, hi: 15000 })
+  assert.equal(mcRange(null, null), null)
+})
+
+test('mcStrandNote uses the real counts and starting value', () => {
+  const paths = Array.from({ length: 300 }, () => [10000, 10000])
+  assert.equal(mcStrandNote(mc({ all_paths: paths })), '300 of the 1,000 simulated years shown. Red paths end below $10,000, the dashed line where every path starts.')
+  assert.equal(mcStrandNote(mc({ all_paths: paths, n_simulations: 300, portfolio_value: 10_000_000 })), 'All 300 simulated years shown. Red paths end below $10,000,000, the dashed line where every path starts.')
+  assert.match(mcStrandNote(null), /^Each faint line/)
 })
