@@ -41,6 +41,20 @@ const bands = every(percentile_bands.p50.map((_, day) => ({
   day, ...Object.fromEntries(Object.entries(percentile_bands).map(([k, v]) => [k, Math.round(v[day])])),
 })), 7)
 
+// The simulated paths behind the fan chart's summary lines: the first 80 of the
+// 300 the API sends (themselves an unbiased sample of the 1,000), every 4th
+// trading day, in steps of $10. Each path is its first value, then the change
+// to each next point, which keeps the numbers short; the preview adds them up.
+const STRAND_COUNT = 80, STRAND_EVERY = 4, STRAND_UNIT = 10
+const strands = {
+  every: STRAND_EVERY,
+  unit: STRAND_UNIT,
+  paths: analyse.monte_carlo.all_paths.slice(0, STRAND_COUNT).map(p => {
+    const q = every(p, STRAND_EVERY).map(v => Math.round(v / STRAND_UNIT))
+    return q.map((v, i) => (i ? v - q[i - 1] : v))
+  }),
+}
+
 const returns = analyse.portfolio_returns
 const histogram = binValues(returns, { lo: Math.min(...returns), hi: Math.max(...returns), count: 38, anchor: analyse.var_cvar.var_pct })
 
@@ -72,7 +86,7 @@ const frontier = {
 }
 
 const out = {
-  run, data, growth, drawdown, bands, frontier,
+  run, data, growth, drawdown, bands, strands, frontier,
   histogram: { start: round(histogram.start, 5), end: round(histogram.end, 5), cutoff: analyse.var_cvar.var_pct, bins: histogram.bins.map(b => [round(b.end, 5), b.count]) },
   stress: stress.scenarios ?? stress,
 }

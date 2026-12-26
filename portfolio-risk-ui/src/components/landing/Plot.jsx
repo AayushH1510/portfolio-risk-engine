@@ -11,7 +11,7 @@ export const scale = (lo, hi) => v => (v - lo) / (hi - lo)
 const points = list => list.map(([x, y], i) => `${i ? 'L' : 'M'}${px(x)} ${py(y)}`).join('')
 
 export function PlotLine({ data, series }) {
-  return <path d={points(data)} fill="none" stroke={series.stroke} strokeWidth={series.strokeWidth} strokeDasharray={series.strokeDasharray} strokeLinejoin="round" />
+  return <path d={points(data)} fill="none" stroke={series.stroke} strokeOpacity={series.strokeOpacity} strokeWidth={series.strokeWidth} strokeDasharray={series.strokeDasharray} strokeLinejoin="round" />
 }
 
 // Between two lines, or down to `base` when there is one.
