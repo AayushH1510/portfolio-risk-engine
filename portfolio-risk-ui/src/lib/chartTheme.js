@@ -45,6 +45,16 @@ export function moneyAxis(rows, keys, count = 4) {
   const { ticks } = niceTicks(lo, hi, Math.max((hi - lo) / count, 1))
   return { domain: [ticks[0], ticks[ticks.length - 1]], ticks, interval: 0, tickFormatter: fmtMoney }
 }
+// A dollar axis fitted to the data's own range, padded a little, with round
+// ticks inside it: for charts whose data must fill the height (the Monte
+// Carlo paths), where rounding the ends out to ticks would waste a fifth of it.
+export function moneyAxisFit(lo, hi, count = 6, pad = 0.03) {
+  const span = hi - lo || Math.abs(hi) || 1
+  const min = lo - span * pad
+  const max = hi + span * pad
+  const { ticks } = niceTicks(min, max, Math.max((max - min) / count, 1))
+  return { domain: [min, max], ticks: ticks.filter(t => t >= min && t <= max), interval: 0, tickFormatter: fmtMoney }
+}
 // Day and month for up to about a year of daily rows, month and year beyond it.
 export const dateTickFor = rows => (rows.length > 280 ? fmtMonth : fmtDay)
 
