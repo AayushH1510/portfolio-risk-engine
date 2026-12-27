@@ -3,6 +3,7 @@ import axios from 'axios'
 import { format, subMonths, subYears } from 'date-fns'
 import { errorMessage } from '../lib/errorMessage'
 import { isRateLimitError } from '../lib/rateLimit'
+import { evenPercents } from '../lib/weights'
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
@@ -30,9 +31,10 @@ const INITIAL = FIXTURE ?? {
   rollingWindow: 30,
 }
 
-export function useAnalysis() {
-  const [tickers, setTickers]           = useState(INITIAL.tickers)
-  const [weights, setWeights]           = useState(INITIAL.weights)
+// `linkTickers` (from /app?tickers=) replace the default holdings, split evenly.
+export function useAnalysis(linkTickers) {
+  const [tickers, setTickers]           = useState(linkTickers ?? INITIAL.tickers)
+  const [weights, setWeights]           = useState(() => (linkTickers ? evenPercents(linkTickers.length) : INITIAL.weights))
   const [period, setPeriod]             = useState(INITIAL.period)
   const [portfolioValue, setPortfolioValue] = useState(INITIAL.portfolioValue)
   const [benchmark, setBenchmark]           = useState(INITIAL.benchmark)
@@ -172,12 +174,7 @@ export function useAnalysis() {
 
   const updateTickers = useCallback((newTickers) => {
     setTickers(newTickers)
-    const n   = newTickers.length
-    const eq  = Math.floor(100 / n)           // e.g. 33 for 3 tickers
-    const rem = 100 - eq * (n - 1)            // last ticker gets the remainder: 34
-    setWeights(newTickers.map((_, i) =>
-      (i === n - 1 ? rem : eq) / 100          // always sums to exactly 1.0
-    ))
+    setWeights(evenPercents(newTickers.length))
   }, [])
 
   const setWeightsAll = useCallback((newWeights) => {

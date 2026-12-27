@@ -7,6 +7,12 @@ export function equalWeights(n) {
   return Array.from({ length: n }, (_, i) => (i === n - 1 ? 1 - each * (n - 1) : each))
 }
 
+// The same split in whole percents: 33/33/34 for three.
+export function evenPercents(n) {
+  const each = Math.floor(100 / n)
+  return Array.from({ length: n }, (_, i) => (i === n - 1 ? 100 - each * (n - 1) : each) / 100)
+}
+
 // True for an even split that was rounded to whole percents (33/33/34).
 export const isEvenSplit = weights => Math.max(...weights) - Math.min(...weights) < 0.0101
 
