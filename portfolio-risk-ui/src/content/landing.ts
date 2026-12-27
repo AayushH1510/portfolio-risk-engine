@@ -1,21 +1,13 @@
 /**
- * landing.ts: the landing page as data.
+ * landing.ts: the words on the landing page, and the brand and footer that
+ * /methodology shares. Components in components/landing/ do the layout.
  *
- * THE RULE: no copy, no metric, no price, and no section ordering lives inside
- * a component. Components render a typed block; this file (or a CMS payload
- * shaped like it) decides what blocks exist and in what order.
- *
- * Adding a section later = add a variant to `Block`, add one entry to the
- * renderer registry, append to `landingPage.blocks`. No existing file changes.
- *
- * If you move this to a CMS (Contentlayer, Sanity, Payload, MDX frontmatter),
- * keep these types as the contract and validate the payload against them,
- * e.g. mirror them as a zod schema and parse at the fetch boundary.
+ * Every figure written here comes from the recorded run (content/sampleData.js,
+ * content/home/*.json) or from the code. landing.test.js checks each one against
+ * its source, so a new recording that changes a number fails the tests until the
+ * sentence is updated.
  */
-
 import { APP_VERSION } from '../lib/version.js';
-
-/* ------------------------------------------------------------------ atoms */
 
 export interface Link {
   label: string;
@@ -24,410 +16,156 @@ export interface Link {
   variant?: 'primary' | 'secondary' | 'quiet';
 }
 
-/* ----------------------------------------------------------------- blocks */
+// Vite: only VITE_-prefixed vars reach the client.
+export const APP_URL: string = import.meta.env?.VITE_APP_URL ?? '/app';
 
-export interface HeroBlock {
-  type: 'hero';
-  eyebrow: string[];
-  /** Segments are concatenated; `emphasis: true` renders display-italic. */
-  headline: Array<{ text: string; emphasis?: boolean; break?: boolean }>;
-  lead: string;
-  actions: Link[];
-  reassurance?: string;
-  /** Dashboard metric keys (lib/dashboard.js); the values are the sample data's. */
-  metrics: string[];
-}
+export const brand = { name: 'Varense', version: APP_VERSION };
 
-export interface ProductPlateBlock {
-  type: 'productPlate';
-  /** The app's tab names; the first one is shown open. */
-  tabs: string[];
-}
+export const nav: Link[] = [
+  { label: 'What it does', href: '#what' },
+  { label: 'Next year', href: '#next' },
+  { label: 'Past crashes', href: '#crashes' },
+  { label: 'Look inside', href: '#inside' },
+  { label: 'Questions', href: '#questions' },
+];
+export const navAction: Link = { label: 'Open the app', href: APP_URL };
 
-export interface StatsBandBlock {
-  type: 'statsBand';
-  stats: Array<{ figure: string; caption: string }>;
-}
-
-export interface ProseBlock {
-  type: 'prose';
-  index: string;
-  label: string;
-  heading: string;
-  paragraphs: string[];
-  moreLink?: Link;
-}
-
-export interface CardsBlock {
-  type: 'cards';
-  index: string;
-  label: string;
-  heading: string;
-  cards: Array<{ ordinal: string; title: string; body: string }>;
-}
-
-export interface StepsBlock {
-  type: 'steps';
-  index: string;
-  label: string;
-  heading: string;
-  steps: Array<{
-    ordinal: string;
-    title: string;
-    body: string;
-    /** Side-panel. Lines are rendered verbatim. */
-    annotation: string[];
-  }>;
-}
-
-export interface FeaturesBlock {
-  type: 'features';
-  index: string;
-  label: string;
-  features: Array<{
-    kicker: string;
-    heading: string;
-    body: string;
-    tags?: string[];
-    /** Which visual to pair with the copy. Registry key, not a file path. */
-    visual: 'distribution' | 'simulation' | 'stress' | 'frontier';
-    /** Side the visual sits on at desktop widths. */
-    visualSide: 'left' | 'right';
-  }>;
-}
-
-export interface PillarsBlock {
-  type: 'pillars';
-  index: string;
-  label: string;
-  heading: string;
-  pillars: Array<{ title: string; body: string }>;
-  /** Optional continuation link below the pillar grid, e.g. the full
-   *  technical methodology page. A natural "keep reading" for this section,
-   *  not a nav item. */
-  moreLink?: Link;
-}
-
-export interface PricingBlock {
-  type: 'pricing';
-  index: string;
-  label: string;
-  heading: string;
-  /** One centred message while the product is free. */
-  lead: string;
-  action: Link;
-  note?: string;
-}
-
-export interface FaqBlock {
-  type: 'faq';
-  index: string;
-  label: string;
-  items: Array<{ question: string; answer: string }>;
-}
-
-export interface CtaBlock {
-  type: 'cta';
-  heading: string;
-  lead: string;
-  actions: Link[];
-}
-
-export type Block =
-  | HeroBlock
-  | ProductPlateBlock
-  | StatsBandBlock
-  | ProseBlock
-  | CardsBlock
-  | StepsBlock
-  | FeaturesBlock
-  | PillarsBlock
-  | PricingBlock
-  | FaqBlock
-  | CtaBlock;
-
-export interface LandingPage {
-  brand: { name: string; version: string; appUrl: string };
-  nav: Link[];
-  navAction: Link;
-  /** Anchor ids are derived from this list, so nav links stay in sync. */
-  blocks: Array<Block & { id?: string }>;
-  footer: {
-    disclaimer: string;
-    columns: Array<{ heading: string; links: Link[] }>;
-    copyright: string;
-    tagline: string;
-  };
-  /** 0–100. Global parallax damper, exposed so it can be tuned without a deploy. */
-  motionIntensity: number;
-}
-
-/* ------------------------------------------------------------- the payload */
-
-// Vite: only VITE_-prefixed vars reach the client. Add VITE_APP_URL to .env.example.
-const APP_URL = import.meta.env?.VITE_APP_URL ?? '/app';
-
-export const landingPage: LandingPage = {
-  brand: { name: 'Varense', version: APP_VERSION, appUrl: APP_URL },
-
-  nav: [
-    { label: 'What', href: '#what' },
-    { label: 'Why', href: '#why' },
-    { label: 'How', href: '#how' },
-    { label: 'Method', href: '#method' },
-    { label: 'Pricing', href: '#pricing' },
+export const footer: { text: string; links: Link[] } = {
+  text: `© ${new Date().getFullYear()} Varense. Educational tool, not financial advice. Past performance does not guarantee future results.`,
+  links: [
+    { label: 'Methodology', href: '/methodology' },
+    { label: 'For professionals', href: '/pro' },
+    { label: 'Privacy', href: '/privacy' },
+    { label: 'Terms', href: '/terms' },
   ],
-  navAction: { label: 'Launch app →', href: APP_URL, variant: 'secondary' },
+};
 
-  motionIntensity: 35,
-
-  blocks: [
-    {
-      id: 'top',
-      type: 'hero',
-      eyebrow: ['Portfolio risk engine', APP_VERSION],
-      headline: [
-        { text: 'Know how your portfolio behaves' },
-        { text: 'before', emphasis: true, break: true },
-        { text: ' the market tells you.' },
-      ],
-      lead: 'Varense runs correlated Monte Carlo, historical crisis replay, and the full set of standard risk measures across your holdings - the kind of arithmetic an institutional desk runs on a book of billions, applied to a portfolio of up to five tickers.',
-      actions: [
-        { label: 'Launch the app', href: APP_URL, variant: 'primary' },
-        { label: 'Read the methodology', href: '#method', variant: 'secondary' },
-      ],
-      reassurance: 'No account. No brokerage link.',
-      metrics: ['var_95', 'cvar_95', 'sharpe_ratio', 'max_drawdown', 'average_correlation'],
-    },
-
-    {
-      type: 'productPlate',
-      tabs: ['Dashboard', 'Risk Analysis', 'Monte Carlo', 'Efficient Frontier', 'Valuation', 'Compare', 'Backtest', 'Learn'],
-    },
-
-    {
-      type: 'statsBand',
-      stats: [
-        { figure: '1,000', caption: 'simulated futures per run' },
-        { figure: '3', caption: 'historical crises replayed' },
-        { figure: '4', caption: 'risk-adjusted ratios' },
-        { figure: '252', caption: 'trading days in each simulated year' },
-      ],
-    },
-
-    {
-      id: 'what',
-      type: 'prose',
-      index: '01',
-      label: 'What it is',
-      heading: 'A risk engine. Not a stock picker.',
-      paragraphs: [
-        'Varense takes the portfolio you already hold and answers a single question in a dozen ways: **what can this lose, and how often?**',
-        'Enter your tickers and weights. The engine pulls real price history, builds the covariance structure between your holdings, and runs the full risk stack: value at risk, tail expectation, correlated Monte Carlo, crisis replay, a simulated efficient frontier. No recommendations. No signals. Just the distribution you are actually exposed to.',
-      ],
-    },
-
-    {
-      id: 'why',
-      type: 'cards',
-      index: '02',
-      label: 'Why it matters',
-      heading: 'Every tool shows you the return. Almost none show you the risk you took to get it.',
-      cards: [
-        {
-          ordinal: '01',
-          title: 'Returns are the part you can see',
-          body: 'A green line tells you what happened once. It says nothing about the ninety-nine other years that could have happened instead - including the ones that would have taken you out.',
-        },
-        {
-          ordinal: '02',
-          title: 'Correlation is a hidden position',
-          body: "Three excellent companies in one sector can be one position wearing three names. Diversification you can't measure is diversification you don't have.",
-        },
-        {
-          ordinal: '03',
-          title: 'The tail is where accounts end',
-          body: 'Average outcomes are comfortable and useless. What matters is the worst 5% - its depth, its duration, and whether you could sit through it.',
-        },
-      ],
-    },
-
-    {
-      id: 'how',
-      type: 'steps',
-      index: '03',
-      label: 'How it works',
-      heading: 'Three inputs. One click. Every number.',
-      steps: [
-        {
-          ordinal: '01',
-          title: 'Describe the book',
-          body: 'Up to five tickers, a portfolio value, and weights by percentage or dollar amount. Nothing to connect, nothing to upload.',
-          annotation: ['AAPL  34%', 'MSFT  33%', 'GOOGL 33%', '100% allocated'],
-        },
-        {
-          ordinal: '02',
-          title: 'Run the engine',
-          body: 'Varense loads price history, estimates the covariance matrix, and factors it with a Cholesky decomposition so simulated paths move together the way your holdings actually have.',
-          annotation: ['Σ → LLᵀ', '1,000 paths', '252 trading days', 'bear · base · bull'],
-        },
-        {
-          ordinal: '03',
-          title: 'Read the verdict',
-          body: 'Seven views of the same portfolio - dashboard, risk, simulation, frontier, valuation, comparison, backtest - with a plain-language reading beside the numbers. Export to PDF or CSV.',
-          annotation: ['VaR · CVaR · β · α', 'Sharpe · Sortino', 'Treynor · Info ratio', 'PDF / CSV export'],
-        },
-      ],
-    },
-
-    {
-      id: 'features',
-      type: 'features',
-      index: '04',
-      label: 'The engine',
-      features: [
-        {
-          kicker: 'Value at risk · CVaR',
-          heading: 'The size of a bad day, and the size of a worse one.',
-          body: 'VaR at 95% and 99% marks the loss threshold you should expect to breach one day in twenty and one in a hundred. CVaR answers the question VaR refuses to: when you do breach it, how far past it do you go?',
-          tags: ['95% & 99% confidence', 'From historical returns'],
-          visual: 'distribution',
-          visualSide: 'right',
-        },
-        {
-          kicker: 'Monte Carlo · Cholesky-correlated',
-          heading: 'A thousand versions of next year.',
-          body: 'Uncorrelated simulation is a lie that flatters your portfolio. Varense factors the covariance matrix so every simulated path preserves the historical relationships between your holdings, then runs the year a thousand times under each of three drifts: bear, base, and bull.',
-          tags: ['Chance of profit', 'Chance of −10%', 'Percentile bands'],
-          visual: 'simulation',
-          visualSide: 'left',
-        },
-        {
-          kicker: 'Historical stress testing',
-          heading: 'Crises you have already lived through, replayed against what you hold now.',
-          body: "Simulation assumes tomorrow resembles the distribution. History doesn't. Varense replays 2008, the COVID crash, and the 2022 drawdown across your current book to show the worst fall you would have sat through, peak to trough, and how long it took to get back to that peak.",
-          visual: 'stress',
-          visualSide: 'right',
-        },
-        {
-          kicker: 'Efficient frontier · Backtest',
-          heading: 'Where you sit, and where you could have sat.',
-          body: 'The frontier plots 5,000 simulated mixes of your holdings and marks the one with the best return per unit of risk. Then the backtest settles the argument: your allocation against equal-weight and against a benchmark of your choosing, S&P 500, Nasdaq 100, gold, international markets, and more, over the same window, with the return, volatility, Sharpe ratio, and drawdown of each.',
-          tags: ['5,000 simulated mixes', 'Equal-weight comparison', 'Eight benchmarks'],
-          visual: 'frontier',
-          visualSide: 'left',
-        },
-      ],
-    },
-
-    {
-      id: 'method',
-      type: 'pillars',
-      index: '05',
-      label: 'Method & trust',
-      heading: 'Nothing hidden, because nothing needs to be.',
-      pillars: [
-        {
-          title: 'No brokerage connection',
-          body: "Varense never asks for brokerage credentials or access to your holdings. You type tickers and weights; nothing else is needed to run an analysis.",
-        },
-        {
-          title: 'Published math',
-          body: 'Every metric starts from a standard textbook definition - historical VaR and CVaR, Cholesky-correlated Monte Carlo, Markowitz-style frontier simulation. The formulas are documented, not proprietary, down to the exact constants, and where ours differ from the textbook the methodology says so.',
-        },
-        {
-          title: 'Real market data',
-          body: 'Historical prices come from Twelve Data; real-time quotes and fundamentals come from Finnhub. Prices and fundamentals are kept for up to 24 hours before they are fetched again, quotes for up to a minute. No synthetic prices.',
-        },
-        {
-          title: 'Educational, by design',
-          body: 'Varense is an analysis tool, not an advisor. It produces no recommendations, holds no assets, and takes no position on what you should do next.',
-        },
-      ],
-      moreLink: { label: 'Read the full methodology →', href: '/methodology', variant: 'quiet' },
-    },
-
-    {
-      id: 'pricing',
-      type: 'pricing',
-      index: '06',
-      label: 'Pricing',
-      heading: 'Free while we’re in beta.',
-      lead: 'Every early user gets full access to the entire engine - Monte Carlo, stress testing, the efficient frontier, backtesting, all of it - at no cost. Paid plans will follow once the beta ends, but nothing you run today will be billed retroactively.',
-      action: { label: 'Start using Varense', href: APP_URL, variant: 'primary' },
-      note: 'Free during the beta. Pricing to be announced.',
-    },
-
-    {
-      id: 'faq',
-      type: 'faq',
-      index: '07',
-      label: 'Questions',
-      items: [
-        {
-          question: 'Is this financial advice?',
-          answer: 'No. Varense is an educational analysis tool. It computes standard risk statistics on a portfolio you describe and never recommends buying, selling, or holding anything. Past performance does not guarantee future results.',
-        },
-        {
-          question: 'Do I have to connect my brokerage account?',
-          answer: 'Never. You enter tickers and weights by hand. Varense holds no brokerage credentials, no account links, and no record of what you own unless you choose to save a portfolio.',
-        },
-        {
-          question: 'Why is there a limit on how many tickers I can add?',
-          answer: 'Correlated simulation cost grows with the square of the position count, and market data is metered per symbol, so the engine currently caps a portfolio at five tickers (it works best with three). That limit applies to everyone during the beta - there is no paid tier to unlock more today.',
-        },
-        {
-          question: 'How accurate is a Monte Carlo projection?',
-          answer: 'It is a model, and every model is wrong in a specific way. Drawing daily returns from a normal distribution understates fat tails, and it assumes correlations hold. That is precisely why Varense pairs it with historical crisis replay - the two disagree, and the disagreement is informative.',
-        },
-        {
-          question: 'Where does the market data come from?',
-          answer: 'Two sources, split by purpose. Finnhub provides real-time quotes and company fundamentals, powering the stock detail view and the valuation screen. Twelve Data provides the historical price series behind portfolio analysis, backtesting, and Monte Carlo simulation. Prices and fundamentals are kept for up to 24 hours before they are fetched again, quotes for up to a minute. You choose the window: one month to five years, the last ten years, or your own dates.',
-        },
-      ],
-    },
-
-    {
-      type: 'cta',
-      heading: 'Run your portfolio through it.',
-      lead: 'Up to five tickers, one click, and a distribution you can actually look at.',
-      actions: [
-        { label: 'Launch the app', href: APP_URL, variant: 'primary' },
-        { label: 'See what it computes', href: '#features', variant: 'secondary' },
-      ],
-    },
-  ],
-
-  footer: {
-    disclaimer:
-      'Varense is an educational tool. It is not financial advice, and past performance does not guarantee future results.',
-    columns: [
-      {
-        heading: 'Product',
-        links: [
-          { label: 'What it is', href: '#what' },
-          { label: 'The engine', href: '#features' },
-          { label: 'Pricing', href: '#pricing' },
-        ],
-      },
-      {
-        heading: 'Method',
-        links: [
-          { label: 'Methodology', href: '#method' },
-          { label: 'FAQ', href: '#faq' },
-          { label: 'Learn', href: APP_URL },
-        ],
-      },
-      {
-        heading: 'Legal',
-        links: [
-          { label: 'Privacy', href: '/privacy' },
-          { label: 'Terms', href: '/terms' },
-          { label: 'Disclosures', href: '/terms' },
-        ],
-      },
-    ],
-    copyright: `© ${new Date().getFullYear()} Varense`,
-    tagline: 'Built for people who read the footnotes.',
+export const hero = {
+  headline: ['You know the upside.', 'Now see the downside.'],
+  lead: 'Type in your stocks. See how they’d hold up in a crash, and what next year could look like.',
+  inputLabel: 'Your stocks',
+  tickers: 'AAPL, MSFT, GOOGL',
+  action: 'See my risk',
+  note: 'Free, no account',
+  chart: {
+    start: ['$10,000', 'Dec 2007'],
+    low: ['$4,260', 'Eleven months later, Nov 2008'],
+    back: ['Back to even,', 'Apr 2010'],
+    caption: '$10,000 in Apple, Microsoft and Google, held all the way through and rebalanced daily to the same split.',
+    description: 'A $10,000 portfolio of Apple, Microsoft and Google falls to $4,260 in November 2008 and returns to $10,000 in April 2010.',
   },
 };
+
+export const what = {
+  heading: 'Good years can hide a very bad fall.',
+  body: 'Cars are crash-tested before anyone drives them. Varense is a risk engine, which does the same for investments: it finds out how badly things could go, and puts it in dollars.',
+  gain: ['+21.4%', 'a year, for three years. This is the number you usually see.'],
+  fall: ['−26.3%', 'on the way there. Same stocks, same three years.'],
+  description: 'Three years of growth for the same portfolio, ending 78.5% up, with a fall of 26.3% on the way marked in red.',
+};
+
+export const next = {
+  heading: 'Live next year a thousand times before it happens.',
+  body: 'Nobody can tell you what next year holds. So Varense runs it 1,000 times, using how your stocks have really moved, and shows you the whole spread. It’s called a Monte Carlo simulation. The red lines lose money.',
+  scenarios: [
+    { value: 'bear', label: 'Bear market' },
+    { value: 'base', label: 'Normal' },
+    { value: 'bull', label: 'Bull market' },
+  ],
+  win: 'of those years made money',
+  start: ['$10,000', 'today'],
+  ends: ['a good year', 'the middle one', 'a bad year'],
+};
+
+export const crashes = {
+  heading: 'What if it had been your money?',
+  amountLabel: 'Amount invested',
+  body: 'Apple, Microsoft and Google again. In the app, it’s whatever you own.',
+  rows: [
+    { name: 'The 2008 financial crisis', when: 'Dec 2007 to Nov 2008', back: 'back to even about 17 months after the low' },
+    { name: 'The COVID crash', when: 'Feb to Mar 2020', back: 'back to even about 11 weeks after the low' },
+    { name: 'The 2022 rate shock', when: 'Jan to Nov 2022', back: 'back to even about 8 months after the low' },
+  ],
+  closing: 'All three recovered in the end. Would you have held on?',
+};
+
+export const inside = {
+  heading: 'Have a look around.',
+  body: 'This is the real dashboard. Click a number to see what that part tells you.',
+  description: 'The Varense dashboard for a portfolio of Apple, Microsoft and Google: the inputs on the left, then the largest fall, the risk figures, a growth chart and a risk gauge.',
+  // `dot` is where the numbered dot sits, as a share of the part's own box.
+  steps: [
+    { title: 'Tell it what you own', dot: [0.9, 0.075],
+      what: 'Up to five US stocks or funds, how much you have in them, and how it’s split.',
+      why: 'That’s all it needs. Drag a slider and you can see what a different split would have done.' },
+    { title: 'The worst it got', dot: [0.39, 0.5],
+      what: 'The biggest drop from a high point to the low that followed, in percent and in dollars.',
+      why: 'If losing $2,633 of your $10,000 would have made you sell, you’re holding too much risk.' },
+    { title: 'A bad day, in dollars', dot: [0.41, 0.5],
+      what: 'One day in 20 loses more than $204. When it does, the average loss is $294.',
+      why: 'Know this number and a red day stops feeling like an emergency.' },
+    { title: 'Do your stocks fall together?', dot: [0.84, 0.5],
+      what: '0 means they move separately, 1 means they move as one. Apple, Microsoft and Google sit at 0.35.',
+      why: 'Owning five stocks that all drop on the same day isn’t really spreading your risk.' },
+    { title: 'You against the market', dot: [0.4, 0.2],
+      what: 'The solid line is your portfolio. The dashed one is the S&P 500 over the same days.',
+      why: 'If a simple index fund did better with less stress, you’d want to know.' },
+    { title: 'The short answer', dot: [0.88, 0.8],
+      what: 'How much it swings, the worst fall and a bad day, boiled down to one reading from calm to risky.',
+      why: 'Start here if you only have ten seconds.' },
+  ],
+};
+
+export const ask = {
+  heading: 'What else can you ask it?',
+  mix: {
+    heading: 'Is there a better mix?',
+    body: 'It tries 5,000 ways to split the same stocks. Over these three years, dropping Microsoft would have earned more for the risk.',
+    best: ['Best for the risk', '26.9%'],
+    yours: ['Yours', '21.4%'],
+    description: 'Thousands of ways to split the same three stocks, plotted by risk and return. Yours made 21.4% a year; the best for its risk made 26.9%.',
+  },
+  market: {
+    heading: 'Would I have beaten the market?',
+    body: 'This time, yes. It also fell further on the way: 26% against 19%.',
+    you: ['+78.5%', 'you'],
+    benchmark: ['+61.2%', 'S&P 500'],
+    description: 'Growth over the same three years: your portfolio up 78.5%, the S&P 500 up 61.2%.',
+  },
+  day: {
+    heading: 'How much can one bad day cost?',
+    body: 'Know the number before the day arrives, and it’s easier to sit still.',
+    figure: ['−$204', 'or worse, 1\u00a0day in\u00a020'],
+    description: 'How often each size of daily gain or loss happened, with the worst five percent of days, losses of $204 or more, in red.',
+  },
+  closing: 'You can also put two portfolios side by side, look into the companies you own, and save it all as a PDF.',
+};
+
+export const method = {
+  heading: 'Don’t take our word for it.',
+  lead: 'That $204 isn’t a guess. Line up every day of the last three years from worst to best, count 5% of the way in, and you land on a day that lost 2.04%.',
+  body: 'Every standard measure in Varense is explained like that, including what it gets wrong. Prices come from Twelve Data and company figures from Finnhub.',
+  link: { label: 'Read the full methodology', href: '/methodology' },
+};
+
+export const why = {
+  heading: 'Everyone worked out what they could make. I wanted to know what they could lose.',
+  body: [
+    'I kept seeing people get into investing and do the exciting maths first: what it could be worth in five years. Hardly anyone looked at the other side. So I built something that does.',
+    'I’m a computer science student specialising in big data and AI, born and raised in the UAE. I also run a growth marketing agency, where I learned that a number is only useful if people understand it. That’s the rule I built Varense on.',
+  ],
+  name: 'Aayush Hariharan',
+  role: 'Built Varense.',
+  link: { label: 'Say hello on LinkedIn', href: 'https://www.linkedin.com/in/aayush-hariharan/' },
+};
+
+export const questions = {
+  heading: 'Fair questions',
+  items: [
+    { question: 'Will it tell me what to buy?', answer: 'No. It shows the risk in what you already own or are thinking about. It’s an educational tool, not financial advice.' },
+    { question: 'Do I have to connect my brokerage?', answer: 'Never. You type in up to five US-listed stocks or funds, and that’s all it needs.' },
+    { question: 'Is it really free?', answer: 'Yes, everything is free during the beta. Paid plans will come later, and nothing you run now will be billed.' },
+  ],
+};
+
+export const closing = { heading: 'The next crash won’t send a calendar invite.' };

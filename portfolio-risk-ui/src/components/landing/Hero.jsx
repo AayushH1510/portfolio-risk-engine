@@ -1,51 +1,88 @@
-import { Fragment, useRef } from 'react'
+import { useRef } from 'react'
 import tokens from '../../../design/tokens.json'
+import { hero } from '../../content/landing'
+import crash from '../../content/home/crashes.json'
 import { useSmokeField } from '../../hooks/useSmokeField'
 import { prefersReducedMotion } from '../../lib/pointer'
-import { SAMPLE_CAPTION } from '../../content/sampleData'
-import MetricCard, { MetricRow } from '../MetricCard'
-import LandingLink from './LandingLink'
-import { sampleMetrics } from './sampleMetrics'
+import Figure from '../Figure'
+import { linePath } from './lines'
 
-const { primary, secondary } = sampleMetrics
+// ── The 2008 line ───────────────────────────────────────────────────────────
+const { points, last, peak, low, back } = crash.line
+const HEIGHT = 470
+const START_Y = 60
+const LOW_Y = 355
+const lowValue = points.find(p => p[0] === low)[1]
+const x = day => (day / last) * 1000
+const y = v => START_Y + ((points.find(p => p[0] === peak)[1] - v) / (10000 - lowValue)) * (LOW_Y - START_Y)
+const between = (a, b) => points.filter(([day]) => day >= a && day <= b).map(([day, v]) => [x(day), y(v)])
+const BEFORE = between(0, peak), FALL = between(peak, low), CLIMB = between(low, last)
+const UNDER = `${linePath(between(peak, back))}Z`
+const across = day => `${(day / last) * 100}%`
 
-export default function Hero({ block }) {
+export function CrashChart({ progress = 1 }) {
+  const { start, low: bottom, back: even, description } = hero.chart
+  const stroke = { strokeLinejoin: 'round', vectorEffect: 'non-scaling-stroke' }
+  // How far each part has got when the whole line is `progress` across.
+  const part = (from, to) => Math.min(1, Math.max(0, (progress * last - from) / (to - from)))
+  return (
+    <div className="home-crash-chart">
+      <svg viewBox={`0 0 1000 ${HEIGHT}`} preserveAspectRatio="none" role="img" aria-label={description} fill="none">
+        <path d={`M0 ${START_Y}H1000`} stroke="rgb(246 241 234 / 0.2)" strokeDasharray="4 5" vectorEffect="non-scaling-stroke" />
+        <path d={UNDER} fill="rgb(224 85 90 / 0.10)" opacity={part(low, back)} />
+        <path d={linePath(BEFORE, part(0, peak))} stroke="var(--text-1)" strokeWidth="2" {...stroke} />
+        <path d={linePath(CLIMB, part(low, last))} stroke="var(--text-1)" strokeWidth="2" {...stroke} />
+        <path d={linePath(FALL, part(peak, low))} stroke="var(--loss)" strokeWidth="2.5" {...stroke} />
+      </svg>
+      <div aria-hidden="true">
+        <div className="home-crash-start" style={{ left: across(peak) }}><span className="num"><Figure>{start[0]}</Figure></span> <span>{start[1]}</span></div>
+        <div className="home-crash-low" style={{ left: across(low), top: `${(LOW_Y / HEIGHT) * 100}%` }}>
+          <div className="num"><Figure>{bottom[0]}</Figure></div>
+          <div>{bottom[1]}</div>
+        </div>
+        <div className="home-crash-back" style={{ right: `${100 - (back / last) * 100}%` }}><span>{even[0]}</span> <span>{even[1]}</span></div>
+      </div>
+    </div>
+  )
+}
+
+export default function Hero({ value, onChange, onSubmit, error, inputRef }) {
   const canvasRef = useRef(null)
   useSmokeField(canvasRef, { ...tokens.smoke, reducedMotion: prefersReducedMotion() })
-  const metrics = block.metrics.map(key => [...primary, ...secondary].find(m => m.key === key))
 
   return (
-    <section id={block.id} className="site-hero">
+    <header id="top" className="site-hero">
       <div className="site-smoke" aria-hidden="true"><canvas ref={canvasRef} /></div>
 
-      <div className="site-wrap">
-        <div data-parallax="0.18" className="site-hero-copy">
-          <div className="label label-lg">
-            <span className="marker" style={{ color: 'var(--text-1)' }} />
-            {block.eyebrow.map((text, i) => <Fragment key={text}>{i > 0 && <span aria-hidden="true">/</span>}<span>{text}</span></Fragment>)}
-          </div>
-          <h1 className="type-displayXL">
-            {block.headline.map((seg, i) => (
-              <Fragment key={i}>
-                {seg.break && <br />}
-                {seg.emphasis ? <em>{seg.text}</em> : seg.text}
-              </Fragment>
-            ))}
-          </h1>
-          <p className="type-lead site-body">{block.lead}</p>
-          <div className="site-actions">
-            {block.actions.map(link => <LandingLink key={link.href} link={link} />)}
-            {block.reassurance && <span className="site-note">{block.reassurance}</span>}
-          </div>
-        </div>
-
-        <figure data-parallax="0.08" className="preview site-hero-metrics">
-          <MetricRow>
-            {metrics.map(m => <MetricCard key={m.key} label={m.label} value={m.format(m.value)} tone={m.tone} sub={m.sub} />)}
-          </MetricRow>
-          <figcaption className="preview-caption">{SAMPLE_CAPTION}</figcaption>
-        </figure>
+      <div className="site-wrap home-hero-copy">
+        <h1 className="type-displayXL">{hero.headline.map((line, i) => <span key={line}>{i > 0 && ' '}{line}</span>)}</h1>
+        <p className="home-lead">{hero.lead}</p>
+        <form className="home-form" onSubmit={onSubmit} noValidate>
+          <label htmlFor="home-tickers" className="visually-hidden">{hero.inputLabel}</label>
+          <input
+            id="home-tickers"
+            ref={inputRef}
+            className="num"
+            value={value}
+            onChange={e => onChange(e.target.value)}
+            autoComplete="off"
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck="false"
+            enterKeyHint="go"
+            aria-invalid={!!error}
+            aria-describedby="home-tickers-error"
+          />
+          <button type="submit" className="btn-primary home-go">{hero.action}</button>
+          <span>{hero.note}</span>
+        </form>
+        <p id="home-tickers-error" className="home-error" role="alert">{error}</p>
       </div>
-    </section>
+
+      <figure className="home-crash">
+        <CrashChart />
+        <figcaption className="site-wrap">{hero.chart.caption}</figcaption>
+      </figure>
+    </header>
   )
 }

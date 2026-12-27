@@ -3,7 +3,6 @@ import SectionFrame, { SectionLabel } from '../components/landing/SectionFrame'
 import Footer from '../components/landing/Footer'
 import LandingLink from '../components/landing/LandingLink'
 import { PageNav } from '../components/landing/Nav'
-import { landingPage } from '../content/landing'
 import { constants, divergencesCallout, dataSourcing, metrics, APP_URL } from '../content/methodology'
 
 // **bold** and `code` in the content. Quoted figures and code are bone, in the
@@ -41,7 +40,6 @@ function MetricSection({ metric }) {
 }
 
 export default function Methodology() {
-  const { brand, footer } = landingPage
   useWindowScroll()
 
   return (
@@ -123,7 +121,7 @@ export default function Methodology() {
         </div>
       </section>
 
-      <Footer brand={brand} footer={footer} home="/" />
+      <Footer />
     </div>
   )
 }

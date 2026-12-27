@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Logo from '../Logo'
 import { CloseIcon, MenuIcon } from '../Icons'
@@ -20,12 +20,16 @@ function MobileMenu({ open, onClose, nav }) {
   )
 }
 
-export default function Nav({ nav, navAction, onScrollRef }) {
+export default function Nav({ nav, navAction }) {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
-  // Registered by the page, so one scroll listener drives the motion and the nav.
-  if (onScrollRef) onScrollRef.current = scrollY => setScrolled(scrollY > 24)
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   return (
     <nav className="site-nav" data-over="hero" data-scrolled={scrolled || undefined} aria-label="Main">
@@ -35,6 +39,7 @@ export default function Nav({ nav, navAction, onScrollRef }) {
           {nav.map(link => <LandingLink key={link.href} link={link} className="page-link" />)}
         </div>
         <div className="site-nav-end">
+          <LandingLink link={navAction} className="page-link site-nav-app" />
           <button
             type="button"
             className="site-nav-toggle"
@@ -45,7 +50,6 @@ export default function Nav({ nav, navAction, onScrollRef }) {
           >
             {menuOpen ? <CloseIcon size={16} /> : <MenuIcon size={16} />}
           </button>
-          <LandingLink link={navAction} className="btn-outline btn-md" />
         </div>
       </div>
       <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} nav={nav} />

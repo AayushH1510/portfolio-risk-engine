@@ -3,10 +3,8 @@ import { useEffect } from 'react'
 // index.css sets `html, body, #root { height: 100%; overflow: hidden; }`
 // for the /app dashboard's fixed-viewport shell (sidebar + internally-
 // scrolling panels). Any long-scrolling marketing/editorial page (Landing,
-// Methodology, ...) needs real window-level scrolling instead — scroll-
-// motion.ts listens on `window.scrollY` / `window`'s scroll event, and even
-// pages that don't use scroll-motion still need the page to actually be
-// scrollable. Neutralise the constraint only while the page is mounted,
+// Methodology, ...) needs real window-level scrolling instead: its nav
+// listens to the window's scroll event. Neutralise the constraint only while the page is mounted,
 // restore it on unmount so /app is unaffected. Don't "fix" this by making
 // the page's own root div scroll internally — window never fires a scroll
 // event for a div's internal scroll.
