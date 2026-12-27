@@ -1,0 +1,43 @@
+/* Every font face on the site, self-hosted, font-display: swap (the fontsource
+   files' own setting). A face is only downloaded when text on the page uses it.
+   index.html preloads the ones the landing pages' first screen needs. */
+
+/* The app's four families. IBM Plex Sans has its Greek and extended files too,
+   for the formulas on /methodology. */
+@import "@fontsource/newsreader/latin-200.css";
+@import "@fontsource/newsreader/latin-200-italic.css";
+@import "@fontsource/newsreader/latin-300.css";
+@import "@fontsource/ibm-plex-sans/300.css";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
+@import "@fontsource/azeret-mono/latin-200.css";
+@import "@fontsource/azeret-mono/latin-300.css";
+@import "@fontsource/azeret-mono/latin-400.css";
+@import "@fontsource/azeret-mono/latin-500.css";
+
+
+/* Headings on the site pages (/, /pro, /methodology, /privacy, /terms): the
+   variable Newsreader, weights 300 to 500, with its optical size axis, so large
+   headings get the lighter display drawing. A latin subset of
+   @fontsource-variable/newsreader 6.0.1 (SIL Open Font License), cut with fontTools:
+     fonttools varLib.instancer newsreader-latin-opsz-normal.woff2 wght=300:500 opsz=16:72
+     pyftsubset ... --layout-features=kern,liga,calt,ccmp,mark,mkmk,locl --flavor=woff2 */
+@font-face {
+  font-family: 'Newsreader Site';
+  font-style: normal;
+  font-weight: 300 500;
+  font-display: swap;
+  src: url('./assets/fonts/newsreader-site.woff2') format('woff2');
+}
+
+
+/* System fonts stretched to the web fonts' width and line height, shown until
+   those arrive, so text doesn't move when they do. size-adjust is the ratio of the
+   average letter widths over the page's own copy; the overrides are the web font's
+   ascent and descent over that. */
+@font-face { font-family: 'Newsreader Site Fallback'; src: local('Georgia'); size-adjust: 104.29%; ascent-override: 70.48%; descent-override: 25.41%; line-gap-override: 0%; }
+@font-face { font-family: 'IBM Plex Sans Fallback'; src: local('Arial'); size-adjust: 98.5%; ascent-override: 104.06%; descent-override: 27.92%; line-gap-override: 0%; }
+@font-face { font-family: 'IBM Plex Mono Fallback'; src: local('Courier New'); size-adjust: 99.98%; ascent-override: 102.52%; descent-override: 27.5%; line-gap-override: 0%; }
+@font-face { font-family: 'Azeret Mono Fallback'; src: local('Courier New'); size-adjust: 108.32%; ascent-override: 86.51%; descent-override: 21.23%; line-gap-override: 0%; }
