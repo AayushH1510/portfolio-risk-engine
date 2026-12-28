@@ -146,6 +146,7 @@ export function runExportPDF({ data, tickers, weights }) {
           <div style="font-size:18px;font-weight:700;color:var(--doc-ink);font-family:var(--doc-font-primary)">Varense Portfolio Report</div>
           <div style="font-size:12px;color:var(--doc-ink-secondary);margin-top:4px">${date}</div>
           <div style="font-size:11px;color:var(--doc-ink-muted);margin-top:5px;font-family:var(--doc-font-mono)">${fmtDate(d.period.start)} to ${fmtDate(d.period.end)} · ${d.period.n_days} days</div>
+          ${d.period.short ? `<div style="font-size:11px;color:var(--doc-ink-secondary);margin-top:4px">${d.period.short.note}</div>` : ''}
         </div>
       </div>
 

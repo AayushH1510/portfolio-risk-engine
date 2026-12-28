@@ -1,7 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import axios from 'axios'
-import './app-fonts.css'
 import Sidebar from './components/Sidebar'
 import Logo from './components/Logo'
 import Dashboard, { DashboardSkeleton } from './pages/Dashboard'
@@ -29,6 +28,7 @@ import { MenuIcon, SpinnerIcon, UserIcon } from './components/Icons'
 import { supportsFinePointer } from './lib/pointer'
 import { recentChange } from './lib/recentChange'
 import { buildSectorRows, hasTransientFailure } from './lib/sectorExposure'
+import { tickersFromSearch } from './lib/tickers'
 
 // Matches api.py's FUNDAMENTALS_FAILURE_TTL exactly — that's how long the
 // backend caches a transient failure before it'll actually attempt Finnhub
@@ -50,7 +50,10 @@ const TABS = [
 ]
 
 export default function App() {
-  const [activeTab, setActiveTab]       = useState('dashboard')
+  // /app?tickers=AAPL,MSFT, from the landing page: those holdings, split evenly, are
+  // run straight away and the app opens on the stress test. null without the parameter.
+  const [link] = useState(() => tickersFromSearch(window.location.search))
+  const [activeTab, setActiveTab]       = useState(link?.tickers ? 'risk' : 'dashboard')
   const [showAuth, setShowAuth]         = useState(false)
   const [drawerTicker, setDrawerTicker] = useState(null)
   const [drawerWeight, setDrawerWeight] = useState(null)
@@ -114,7 +117,7 @@ export default function App() {
   tourActiveRef.current = tourActive
 
   const { user, loading: authLoading, signInWithGoogle, signInWithEmail, signUpWithEmail, signOut } = useAuth()
-  const analysis = useAnalysis()
+  const analysis = useAnalysis(link?.tickers)
   const { portfolios, savePortfolio, deletePortfolio } = usePortfolios(user)
   const compB = useComparison()
   const { data, run, loading, error, hasRun, heavyLoading, heavyError, runAnalysis, tickers, weights } = analysis
@@ -275,6 +278,26 @@ export default function App() {
     runAnalysis(customDates, () => { if (!tourActiveRef.current) closeSidebarDrawer() })
   }
 
+  // Before the first paint, so the start screen doesn't flash past.
+  const linkStep = useRef(link?.tickers ? 'run' : null)
+  useLayoutEffect(() => {
+    if (linkStep.current !== 'run') return
+    linkStep.current = 'scroll'
+    handleRunAnalysis(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => {
+    if (!hasRun || linkStep.current !== 'scroll') return
+    linkStep.current = null
+    const card = document.querySelector('.stress-card')
+    if (!card) return   // they moved to another tab while it ran
+    card.tabIndex = -1
+    // Its own scroller only: scrollIntoView() would move the clipped app frame too.
+    const scroller = card.closest('.tab-page')
+    scroller.scrollTop += card.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+    card.focus({ preventScroll: true })
+  }, [hasRun])
+
   const handleLoadPortfolio = (p) => {
     analysis.setTickers(p.tickers)
     analysis.setWeightsAll(p.weights)
@@ -321,7 +344,8 @@ export default function App() {
         onClose={closeDrawer}
       />
 
-      <OnboardingTour onActiveChange={setTourActive} />
+      {/* A link with tickers starts its own run. The tour waits for a plain visit. */}
+      {!link && <OnboardingTour onActiveChange={setTourActive} />}
 
       {/* Hidden by CSS at 1024px and up, where the sidebar is a column. */}
       {sidebarOpen && <div className="sidebar-backdrop" onClick={closeSidebarDrawer} />}
@@ -426,6 +450,10 @@ export default function App() {
             ? <BusyNotice onRetry={retryRun} />
             : <div className="notice" role="alert">{error}</div>)}
 
+          {link?.error && !hasRun && !loading && (
+            <div className="notice" role="alert">The stocks in that link can’t be used. {link.error}</div>
+          )}
+
           {loading && (activeTab === 'dashboard' || activeTab === 'risk' ? (
             <div className="tab-panel">{activeTab === 'dashboard' ? <DashboardSkeleton /> : <RiskAnalysisSkeleton />}</div>
           ) : (
@@ -440,7 +468,7 @@ export default function App() {
               <Logo variant="mark" size={44} />
               <h1 className="heading">See what your risk looks like</h1>
               <p>
-                Your portfolio is already loaded with three tech stocks. Press Run analysis to see what your risk actually looks like.
+                {link?.tickers ? 'Your stocks are already loaded.' : 'Your portfolio is already loaded with three tech stocks.'} Press Run analysis to see what your risk actually looks like.
                 {!user && <>{' '}<button type="button" className="btn-text" style={{ font: 'inherit' }} onClick={() => setShowAuth(true)}>Sign in</button> to save your portfolios.</>}
               </p>
               <ul className="start-list">

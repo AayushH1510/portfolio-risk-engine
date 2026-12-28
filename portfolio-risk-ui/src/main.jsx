@@ -6,12 +6,7 @@ import ScrollManager from './components/ScrollManager.jsx'
 // setup instructions default to the Next.js import; that one silently
 // does nothing here (no Next.js router to hook into).
 import { Analytics } from '@vercel/analytics/react'
-// Generated from these same @fontsource packages by
-// scripts/fix-font-display.mjs (prebuild/predev) — identical rules, except
-// font-display: swap rewritten to font-display: optional, which is the fix
-// for the font-swap-driven layout shift Lighthouse's CLS audit flagged on
-// first paint of "/". See that script's own comment for the full reasoning.
-import './landing-fonts.css'
+import './fonts.css'
 import './index.css'
 import './site.css'
 import Landing from './pages/Landing.jsx'

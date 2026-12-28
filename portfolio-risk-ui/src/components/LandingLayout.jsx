@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import '../app-fonts.css'
 import Logo from './Logo'
 import { useWindowScroll } from '../hooks/useWindowScroll'
 

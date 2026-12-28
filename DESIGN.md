@@ -107,9 +107,11 @@ All colours are authored in OKLCH. Hex in comments is the nearest sRGB value, fo
 }
 ```
 
-Fonts are self-hosted (fontsource or files in `public/fonts`), latin subset, `font-display: swap` in the app (`src/app-fonts.css`) and `optional` on `/` and `/methodology` (generated `src/landing-fonts.css`, with the Greek and extended Plex Sans that the formulas need). Weights: Newsreader 200/300 (+ italic 200), IBM Plex Sans 300/400/500, IBM Plex Mono 400/500, Azeret Mono 200/300/400/500. `--font-num` always with `font-feature-settings: "tnum", "zero"`.
+Fonts are self-hosted, latin subset, `font-display: swap` everywhere, all declared in `src/fonts.css` (with the Greek and extended Plex Sans that `/methodology`'s formulas need). Weights: Newsreader 200/300 (+ italic 200), IBM Plex Sans 300/400/500, IBM Plex Mono 400/500, Azeret Mono 200/300/400/500. `--font-num` always with `font-feature-settings: "tnum", "zero"`. Each family is followed by a system fallback matched to its size (`size-adjust`, `ascent-override`, `descent-override`), so text doesn't jump when the font arrives. `index.html` preloads the three files a site page's first screen needs, and skips them on `/app`.
 
-**Where to change them.** The tokens and shared components are in `portfolio-risk-ui/src/index.css`, for every page. `portfolio-risk-ui/design/tokens.json` holds the landing pages' type scale, spacing, motion and smoke, and the PDF reports' light print palette. Fixed on purpose: the four Google logo colours in the sign-in dialog.
+**Headings on the site pages** (`/`, `/pro`, `/methodology`, `/privacy`, `/terms`): 'Newsreader Site', the variable Newsreader with its optical size axis (`font-optical-sizing: auto`), always weight 500 and upright, never italic. The wordmark stays at 300. The app keeps the 200/300 Newsreader above; the dashboard preview on `/` does too, because it shows the app.
+
+**Where to change them.** The tokens and shared components are in `portfolio-risk-ui/src/index.css`, for every page. `portfolio-risk-ui/design/tokens.json` holds the landing pages' type scale, spacing and smoke, and the PDF reports' light print palette. Fixed on purpose: the four Google logo colours in the sign-in dialog.
 
 ### Type roles
 
@@ -215,7 +217,7 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 
 **Tooltip and popover.** `--surface-4`, radius 12, `--line-strong`, padding 10px 12px, max-width 280px, fade only.
 
-**Pills** (period summary). `--r-pill`, `rgb(246 241 234 / 0.04)`, `--line-2`, num-sm 11px `--text-3`.
+**Pills** (period summary). `--r-pill`, `rgb(246 241 234 / 0.04)`, `--line-2`, num-sm 11px `--text-3`. When the holdings share less history than was asked for, a one-line note sits under them (`.period-note`, 13px `--text-2`). The dates, day count, hero wording, Compare and both PDFs use the shared days (`src/lib/sharedPeriod.js`).
 
 **Footer.** Top hairline `--line-1`, caption in `--text-4`, links inherit colour.
 
@@ -308,30 +310,29 @@ Never: hover scale, bounce, pulse, looping shimmer or ambient motion in the app.
 - Every token: colour, fonts, radii, spacing, motion. There is one stylesheet, `src/index.css`; `src/site.css` only adds landing layout and must not redefine a token.
 - Buttons (`.btn-primary`, `.btn-outline`, `.btn-text`, with `.btn-lg` and `.btn-md`), `Logo`, `.label` (`.label-lg`, 11px, for section labels), `.card`, `.pill`, `.heading`, inputs, focus ring.
 - The colour rules. Section labels are `--text-3`, step numbers `--text-3` in `--font-num`, body copy `--text-2`. Mint only on links and buttons.
-- Contrast: 4.5:1 for all text, measured on the rendered page. Text over the moving smoke uses bone at 86%, and the nav's button and menu toggle have a dark backing.
+- Contrast: 4.5:1 for all text, measured on the rendered page. Text over the moving smoke uses bone at 86% on a soft dark backing (`.home-hero-copy::before`), and the menu toggle has a dark backing of its own.
 
 **Nav bar.** The same on all five pages (`components/landing/Nav.jsx` on `/` and `/methodology`, `LandingHeader` on `/pro`, `/privacy` and `/terms`). The app's header is separate and doesn't take these sizes.
 - Height `--layout-navHeight`: 76px, border included; 64px at 600px and below (`navHeightPhone`).
 - Logo `size={36}`: a 36×25 mark and 26px wordmark.
 - Links 15px (`.page-link`), 18px to 39px apart (`clamp(18px, 2.3vw, 39px)`). On `/` they sit on the page's centre line: the row is a grid of two equal outer columns around them, so a wider logo or button doesn't push them off centre. At 768px and below they move into the menu, and the row is just logo and buttons.
-- Button: `.btn-outline.btn-md`, labelled "Launch app".
+- `/` has a plain text link, "Open the app", so "See my risk" is the page's only filled button. The other pages have `.btn-outline.btn-md`, labelled "Launch app".
 - On `/` and `/methodology` the logo and button line up with the content's edges. On `/pro`, `/privacy` and `/terms` the header is 1140px wide over narrower content, and below 600px it drops its cross-link, which goes to `/` like the logo does.
 - A section reached through a link (`#what`, `/#how`, `/methodology#sharpe-ratio`) puts its first line `--layout-anchorGap` (40px) below the bar: `.site-section` sets `scroll-margin-top` from its own padding (`--pad-y`), and `ScrollManager` honours it for links that come through the router.
 
 **Stays editorial:**
-- The layout and section order of `/`, in `src/content/landing.ts`, and the numbered label column (`.site-frame`, stacked at 768px and below).
-- The type scale: Newsreader 200 up to 94px, body copy 15.5 to 19px at weight 300. `design/tokens.json` turns into `.type-*` classes.
-- Section spacing, scroll reveal and parallax. Both are off with reduced motion.
-- The smoke behind the hero. It is the origin of the signature gradient and appears only there; the other landing pages use `--atmosphere`.
+- The layout and section order of `/`. The words are in `src/content/landing.ts`, the sections in `pages/Landing.jsx` and `components/landing/`, 1180px of content. Every section has its own layout, divided by space, lines and scale. No rows of same-size boxes: cards appear only inside the dashboard preview.
+- The type scale: Newsreader 500 up to 120px, body copy 17 to 20px at weight 300. `design/tokens.json` turns into `.type-*` classes.
+- The smoke behind the hero. It is the origin of the signature gradient and appears only there; the other landing pages use `--atmosphere`. The simulated year and the closing section have one still glow each.
+- No scroll or chart animations. The chart components take a `progress` from 0 to 1, for later.
 
-**Product previews.** They show the app as it is, with one dataset:
-- Built from the app's own components (`HeroPanel`, `MetricCard`, `RiskGauge`, `StressResults`, `InsightBox`) and helpers (`lib/dashboard.js`, `lib/monteCarlo.js`, `lib/frontier.js`), so a change in the app shows here too.
-- Charts are static SVG (`components/landing/Plot.jsx`) in the styles of `lib/chartTheme.js`. Never import Recharts, axios, Supabase or a page of the app here.
-- The Monte Carlo preview draws 80 of the sample's simulated paths as SVG (bone at 20%, `--loss` at 26%, a little stronger than the app's 300), under the same summary lines, halos, legend and fitted axis as the app. `sampleData.js` keeps every 4th day of each, as $10 steps from the last point.
-- All figures come from `src/content/sampleData.js`, a recorded run of the real engine. Regenerate it with `scripts/make-sample-data.mjs`; don't edit it.
-- Preview cards have no reserved second line, and their notes (`components/landing/sampleMetrics.js`) fit on one, so there is no empty strip under a card's text.
-- Nothing links to `/overview`, an older deck in the v1 look. The file stays reachable by its address.
-- Every preview is captioned as sample data, is `inert`, and has a text description for screen readers.
+**Charts on `/`.** Static SVG for the shapes, stretched, with HTML labels on top so type keeps its size. No label may touch a line at any width. Red means a loss and is always paired with a sign or words. In "Is there a better mix?" the best mix is a bone square and yours a `--caution` square, as in the app. The 2008 line's peak lines up with the headline's left edge from 1024px up (`--peak`); the days before it fill the space to the left. The daily-returns axis ends with the main group, and its last bar counts any day beyond. Charts below the first screen load when they are near (`Lazy.jsx`), in a box that already has their height.
+
+**The dashboard tour.** `DashboardPreview.jsx` is built from the app's own components (`HeroPanel`, `MetricCard`, `RiskGauge`) and helpers (`lib/dashboard.js`), with static charts (`Plot.jsx`), so a change in the app shows here too. It is always laid out 1240px wide and scaled with a transform. `Tour.jsx` measures the `data-part` elements to place the ring and dots. Below 620px it zooms in on the active part. The preview is `inert` with a text description, and its one-line notes come from `components/landing/sampleMetrics.js`.
+
+**Data on `/`.** One recorded run of the real engine (`src/content/sampleData.js`) and real prices for the crashes, saved as small files in `src/content/home/`. The page makes no API calls. Regenerate all of it with `scripts/make-sample-data.mjs`; don't edit it. `landing.test.js` checks every figure in the copy against it. Never import Recharts, axios, Supabase or a page of the app here.
+
+Nothing links to `/overview`, an older deck in the v1 look. The file stays reachable by its address.
 
 **Copy.** Every factual claim has to be true of the code: counts, data sources, cache times, limits. Check it when the engine changes.
 

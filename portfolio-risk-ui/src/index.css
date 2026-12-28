@@ -68,9 +68,9 @@
 
   /* Type */
   --font-display: 'Newsreader', Georgia, serif;        /* words only: headings, wordmark, verdicts */
-  --font-body:    'IBM Plex Sans', system-ui, sans-serif;
-  --font-label:   'IBM Plex Mono', ui-monospace, monospace; /* uppercase tracked labels */
-  --font-num:     'Azeret Mono', ui-monospace, monospace;   /* every number */
+  --font-body:    'IBM Plex Sans', 'IBM Plex Sans Fallback', system-ui, sans-serif;
+  --font-label:   'IBM Plex Mono', 'IBM Plex Mono Fallback', ui-monospace, monospace; /* uppercase tracked labels */
+  --font-num:     'Azeret Mono', 'Azeret Mono Fallback', ui-monospace, monospace;   /* every number */
 
   /* Motion */
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
@@ -823,6 +823,7 @@ html .money-input > input:focus-visible { outline: none; }
 .dashboard, .tab-page { height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
 .dashboard > *, .tab-page > * { flex: none; }
 .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.period-note { flex-basis: 100%; margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-2); }
 .rise { animation: fadeUp var(--dur-slow) var(--ease) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
 
 .hero { padding: 6px; border: 1px solid var(--line-1); border-radius: var(--r-hero); background: rgb(246 241 234 / 0.03); }
@@ -1207,6 +1208,10 @@ html .compare-actions .btn-primary { flex: 0 1 220px; width: auto; }
 .prose-formula { font-family: var(--font-num); font-feature-settings: "tnum", "zero"; font-size: 0.86em; font-weight: 400; color: var(--text-1); }
 
 /* ── Pages: /pro, /privacy, /terms, and the loading screen ──────────────── */
+/* Headings on every site page, / and /methodology included: the variable Newsreader
+   at weight 500. The wordmark stays at 300. The app keeps the :root value. */
+.site, .page { --font-display: 'Newsreader Site', 'Newsreader Site Fallback', Georgia, serif; font-optical-sizing: auto; }
+.page .heading, .site.method .heading { font-weight: 500; }
 .page { min-height: 100dvh; display: flex; flex-direction: column; font-size: 15px; }
 .page-loading { height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 16px; background: var(--atmosphere), var(--bg); color: var(--text-1); font-family: var(--font-body); font-size: 13px; }
 .page-loading > span { display: inline-flex; align-items: center; gap: 8px; color: var(--text-3); }
@@ -1219,17 +1224,17 @@ html .compare-actions .btn-primary { flex: 0 1 220px; width: auto; }
 /* On a phone the logo is the way home; the cross-link would push the button onto a second line. */
 @media (max-width: 600px) { .page-header .page-link { display: none; } }
 .page-hero { max-width: 820px; margin: 0 auto; padding: 72px 24px 60px; text-align: center; }
-.page-hero h1 { font-family: var(--font-display); font-size: clamp(34px, 5vw, 54px); font-weight: 200; line-height: 1.1; letter-spacing: -0.025em; text-wrap: balance; }
+.page-hero h1 { font-family: var(--font-display); font-size: clamp(34px, 5vw, 54px); font-weight: 500; line-height: 1.1; letter-spacing: -0.025em; text-wrap: balance; }
 .page-hero p { max-width: 62ch; margin: 20px auto 32px; font-size: 16px; font-weight: 300; line-height: 1.65; color: var(--text-2); }
 .page-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px; width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 24px 64px; }
-.page-features h2 { font-family: var(--font-display); font-size: 21px; font-weight: 300; line-height: 1.25; letter-spacing: -0.02em; }
+.page-features h2 { font-family: var(--font-display); font-size: 21px; font-weight: 500; line-height: 1.25; letter-spacing: -0.02em; }
 .page-features p { margin-top: 10px; font-size: 14px; font-weight: 300; line-height: 1.6; color: var(--text-2); }
 .page-steps { width: 100%; max-width: 880px; margin: 0 auto; padding: 0 24px 80px; text-align: center; }
 .page-steps ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 28px; margin-top: 28px; list-style: none; }
 .page-steps li { display: grid; justify-items: center; gap: 14px; font-size: 14px; color: var(--text-1); }
 .page-steps .num { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line-2); border-radius: var(--r-input); background: var(--surface-3); font-size: 13px; }
 .page-prose { flex: 1; width: 100%; max-width: calc(68ch + 48px); margin: 0 auto; padding: 32px 24px 80px; }
-.page-prose h1 { font-family: var(--font-display); font-size: clamp(34px, 5vw, 44px); font-weight: 200; line-height: 1.1; letter-spacing: -0.025em; }
+.page-prose h1 { font-family: var(--font-display); font-size: clamp(34px, 5vw, 44px); font-weight: 500; line-height: 1.1; letter-spacing: -0.025em; }
 .page-updated { margin-top: 10px; font-size: 13px; color: var(--text-3); }
 .page-prose section { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line-1); }
 .page-prose p { margin-top: 12px; font-weight: 300; line-height: 1.7; color: var(--text-2); }

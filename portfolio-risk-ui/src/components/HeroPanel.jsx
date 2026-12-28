@@ -1,11 +1,7 @@
-import { EMPTY, fmtDate, fmtMoney, fmtMoneyFull, fmtPct, isNum, splitUnit } from '../lib/format'
+import { EMPTY, fmtMoney, fmtMoneyFull, fmtPct, isNum, splitUnit } from '../lib/format'
+import { periodPhrase } from '../lib/sharedPeriod'
 import Figure from './Figure'
 import HeroContours from './HeroContours'
-
-const PERIOD_PHRASES = {
-  '1M': 'over the last month', '3M': 'over the last 3 months', '6M': 'over the last 6 months',
-  '1Y': 'over the last year', '3Y': 'over the last 3 years', '5Y': 'over the last 5 years',
-}
 
 const capitalise = s => s[0].toUpperCase() + s.slice(1)
 
@@ -32,9 +28,8 @@ function HeroSentence({ dd, value, when }) {
 // The Dashboard's opening panel: the max drawdown on the signature gradient.
 // Also in the landing page's preview, so it takes data and nothing else.
 export default function HeroPanel({ dd, run, period, benchmark }) {
-  const when = PERIOD_PHRASES[run.period]
-    ?? (run.period ? `since ${fmtDate(period.start)}` : `between ${fmtDate(period.start)} and ${fmtDate(period.end)}`)
-  const label = `Max drawdown · ${run.tickers.join(' / ')} · ${run.period ?? 'Custom dates'}`
+  const when = periodPhrase(run.period, period)
+  const label = `Max drawdown · ${run.tickers.join(' / ')} · ${period.short?.length ?? run.period ?? 'Custom dates'}`
   const [figure, unit] = splitUnit(isNum(dd) && Math.abs(dd) >= NO_DRAWDOWN ? fmtPct(dd) : isNum(dd) ? fmtPct(0) : EMPTY)
 
   return (

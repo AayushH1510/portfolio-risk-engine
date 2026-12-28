@@ -26,6 +26,7 @@ function Identity({ side, run, period, pending }) {
       <dd className="compare-side-note">
         {run && period?.start ? <>{fmtDate(period.start)} to {fmtDate(period.end)} · <span title={fmtMoneyFull(run.portfolioValue)}>{fmtMoney(run.portfolioValue)}</span></> : pending}
       </dd>
+      {run && period?.short && <dd className="compare-side-note">{period.short.note}</dd>}
     </div>
   )
 }
