@@ -65,10 +65,7 @@ export default function StressTest({ tickers, weights, portfolioValue, onStressT
   let body
   if (loading) {
     body = (
-      <div role="status" aria-label="Running the historical scenarios">
-        <MetricRow>{[1, 2, 3].map(i => <MetricCardSkeleton key={i} />)}</MetricRow>
-        <p className="state-note">Running the historical scenarios. This can take up to a minute.</p>
-      </div>
+      <div role="status" aria-label="Running the historical scenarios"><Pending /></div>
     )
   } else if (error) {
     body = rateLimited ? <BusyNotice onRetry={() => setAttempt(a => a + 1)} /> : <div className="state-box">{error}</div>
@@ -81,15 +78,34 @@ export default function StressTest({ tickers, weights, portfolioValue, onStressT
     ? <Framed portfolioValue={portfolioValue}>{body}</Framed>
     : <div className="stress-body"><StressCards scenarios={scenarios} portfolioValue={portfolioValue} /><StressDetails scenarios={scenarios} /></div>
 
+  return <Card>{body}</Card>
+}
+
+// The card before the analysis is back, the same as while the scenarios run.
+export function StressTestSkeleton() {
+  return <Card><Framed><Pending /></Framed></Card>
+}
+
+function Pending() {
+  return (
+    <>
+      <MetricRow>{GHOST.map(s => <MetricCardSkeleton key={s.name} label={s.name} />)}</MetricRow>
+      <p className="state-note">Running the historical scenarios. This can take up to a minute.</p>
+    </>
+  )
+}
+
+// The results come first, so they are on screen without scrolling.
+function Card({ children }) {
   return (
     <section className="card chart-card stress-card" aria-label="Stress test">
       <h2 className="heading"><MetricTooltip metricKey="stress_test">Stress test</MetricTooltip></h2>
+      {children}
       <InsightBox
         label="Why stress testing matters"
         text="Backtested returns show how your portfolio performs in normal conditions. Stress tests show what happens when markets panic: your exact weights, replayed through three real crises."
         priority="secondary"
       />
-      {body}
     </section>
   )
 }

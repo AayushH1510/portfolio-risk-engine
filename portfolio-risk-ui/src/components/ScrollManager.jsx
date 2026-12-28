@@ -112,7 +112,7 @@ export default function ScrollManager() {
         const el = document.getElementById(decodeURIComponent(hash.slice(1)))
         // Where a plain anchor click lands, scroll-margin-top included (the
         // landing page's sections clear the fixed nav with it).
-        return el ? el.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0) : 0
+        return el ? Math.max(0, el.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0)) : 0
       }
       return 0
     }

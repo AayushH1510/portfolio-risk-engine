@@ -20,7 +20,9 @@ function MobileMenu({ open, onClose, nav }) {
   )
 }
 
-export default function Nav({ nav, navAction }) {
+// On another page the section links have to lead back to /: pass home="/".
+export default function Nav({ nav, navAction, home = '' }) {
+  const links = nav.map(link => ({ ...link, href: home + link.href }))
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -32,11 +34,13 @@ export default function Nav({ nav, navAction }) {
   }, [])
 
   return (
-    <nav className="site-nav" data-over="hero" data-scrolled={scrolled || undefined} aria-label="Main">
+    <nav className="site-nav" data-over={home ? 'page' : 'hero'} data-scrolled={scrolled || undefined} aria-label="Main">
       <div className="site-wrap site-nav-row">
-        <a href="#top" className="site-brand"><Logo variant="horizontal" size={36} /></a>
+        {home
+          ? <Link to={home} className="site-brand"><Logo variant="horizontal" size={36} /></Link>
+          : <a href="#top" className="site-brand"><Logo variant="horizontal" size={36} /></a>}
         <div className="site-nav-links">
-          {nav.map(link => <LandingLink key={link.href} link={link} className="page-link" />)}
+          {links.map(link => <LandingLink key={link.href} link={link} className="page-link" />)}
         </div>
         <div className="site-nav-end">
           <LandingLink link={navAction} className="page-link site-nav-app" />
@@ -52,7 +56,7 @@ export default function Nav({ nav, navAction }) {
           </button>
         </div>
       </div>
-      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} nav={nav} />
+      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} nav={links} />
     </nav>
   )
 }

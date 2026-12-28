@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 import * as copy from './landing.ts'
 import { SAMPLE } from './sampleData.js'
 import { fmtMoneyFull, fmtPct, fmtRatio } from '../lib/format.js'
-import { parseTickers } from '../lib/tickers.js'
+import { withMeta } from '../lib/pageMeta.js'
+import { MAX_TICKERS, parseTickers } from '../lib/tickers.js'
 import { undelta } from '../components/landing/lines.js'
 
 const json = name => JSON.parse(readFileSync(new URL(`./home/${name}.json`, import.meta.url)))
@@ -42,8 +43,34 @@ test('the page title, description and share text repeat the hero', () => {
   for (const name of ['og:title', 'twitter:title']) assert.equal(meta(name), headline.join(' '))
   for (const name of ['description', 'og:description', 'twitter:description']) assert.ok(meta(name).startsWith(lead), name)
   has(meta('og:image:alt'), headline.join(' '), lead)
-  has(html.match(/<title>(.*)<\/title>/)[1], 'what a crash would do to your stocks')
+  assert.equal(html.match(/<title>(.*)<\/title>/)[1], copy.siteMeta.title)
+  assert.equal(meta('description'), copy.siteMeta.description)
   assert.ok(!html.includes('downside'))
+})
+
+test('the /about file has its own title, description and share text', () => {
+  const html = withMeta(readFileSync(new URL('../../index.html', import.meta.url), 'utf8'), copy.about.meta)
+  const { title, description, share, url } = copy.about.meta
+  has(html, `<title>${title}</title>`, `name="description" content="${description}"`, `property="og:url" content="${url}"`)
+  for (const kind of ['property="og', 'name="twitter']) has(html, `${kind}:title" content="${share}"`, `${kind}:description" content="${description}"`)
+  assert.ok(!html.includes(copy.hero.lead + ' Plus'))
+})
+
+test('the footer works from every page, and only promises what the page has', () => {
+  const landing = ['../pages/Landing.jsx', '../components/landing/Tour.jsx'].map(f => readFileSync(new URL(f, import.meta.url), 'utf8')).join()
+  for (const { href } of copy.footer.columns.flatMap(c => c.links)) {
+    assert.ok(/^(\/|https:)/.test(href), href)
+    if (href.startsWith('/#')) has(landing, `id="${href.slice(2)}"`)
+  }
+  for (const { href } of copy.nav) assert.ok(href.startsWith('#'))
+})
+
+test('the questions that quote a limit agree with the code', () => {
+  const about = text => copy.questions.items.find(q => q.question.includes(text))
+  assert.equal(copy.questions.items.length, 11)
+  assert.equal(MAX_TICKERS, 5)
+  has(about('Which stocks').answer, 'five')
+  assert.equal(about('numbers').link.href, '/methodology')
 })
 
 test('sections 3, 6, 7 and 8 match the recorded run', () => {

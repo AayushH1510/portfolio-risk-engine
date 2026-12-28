@@ -42,6 +42,7 @@ Portfolio Risk Analysis Engine/
 ├── data_fetcher.py         # Historical prices (Twelve Data, via twelvedata_utils.py)
 ├── stock_detail_route.py   # /stock-detail/{ticker} (Finnhub, separate router)
 ├── cache.py                # Redis caching, fail-open
+├── log_privacy.py          # Keeps tickers out of the access log
 ├── test_finnhub_reliability.py   # Backend tests: python -m unittest test_finnhub_reliability
 ├── test_stats_engine.py          # Maths tests: python -m unittest test_stats_engine
 └── portfolio-risk-ui/      # React + Vite frontend
@@ -51,7 +52,7 @@ Portfolio Risk Analysis Engine/
         ├── fonts.css       # Every font face, swap, with size-matched fallbacks
         ├── site.css        # Layout of / and /methodology only; never redefines a token
         ├── pages/          # Dashboard, RiskAnalysis, MonteCarlo, Frontier, Valuation,
-        │                   # Comparison, Backtest, Learn + landing, methodology, legal
+        │                   # Comparison, Backtest, Learn + landing, about, methodology, legal
         ├── components/
         │   ├── Sidebar.jsx         # Portfolio controls (tickers, weights, period)
         │   ├── StockDrawer.jsx     # Slide-in panel — price, 30-trading-day chart, fundamentals
@@ -71,7 +72,7 @@ Portfolio Risk Analysis Engine/
         │   ├── CountUp.jsx, HeroContours.jsx, Icons.jsx, Logo.jsx
         │   ├── ExportMenu.jsx      # PDF and CSV exports
         │   ├── OnboardingTour.jsx  # First-visit tour: highlight ring and popover
-        │   ├── LandingLayout.jsx   # Shared layout of /pro, /privacy and /terms
+        │   ├── LandingLayout.jsx   # Header and sections of /pro, /privacy and /terms
         │   ├── AuthModal.jsx, SavedPortfolios.jsx, StressTest.jsx, ...
         │   ├── HeroPanel.jsx      # Also used in the landing page's dashboard preview
         │   ├── StressResults.jsx
@@ -82,6 +83,8 @@ Portfolio Risk Analysis Engine/
         │   ├── format.js           # The only number and date formatter
         │   ├── chartTheme.js       # The only Recharts styling
         │   ├── tickers.js          # Reads and checks ticker lists, for / and /app?tickers=
+        │   ├── analytics.js        # Drops the query (someone's tickers) before a visit is recorded
+        │   ├── pageMeta.js         # Writes /about's own title and share text into about.html at build
         │   ├── weights.js          # Whole-percent and whole-dollar splits that add up
         │   ├── sharedPeriod.js     # Real dates and wording when holdings share a short history
         │   ├── figures.js          # Finds the figures and formulas in prose (Learn)
@@ -218,13 +221,17 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
   score). Growth is also `null` above 200%. `rev_growth_dropped` says why
 - PDF reports use the shared formatter but keep their own light print palette.
 
+### Privacy
+- Tickers must not reach a log or analytics: `/privacy` and the homepage questions say we don't link them to anyone.
+  Don't print or log a ticker, a request URL or a raw `requests` exception (its message holds the URL and the API key)
+
 ### State / data flow
 - `useAnalysis` owns all analysis state (tickers, weights, period, data, loading)
 - The engine uses only the days every holding has a price for, but the response's `period` covers the whole request. Both hooks pass
   responses through `withSharedPeriod` (`lib/sharedPeriod.js`), which corrects `period` when the shared history is shorter
 - Weights are fractions and the only source for both the % and $ views in the sidebar
 - `/app?tickers=AAPL,MSFT` (the landing page's "See my risk") fills in those holdings with equal weights (any leftover percent on the first, as on `/`) over 3Y, runs the
-  analysis once and opens on the stress test. The first-visit tour is skipped. A bad list shows a plain message, never
+  analysis once and opens on Risk Analysis at the top, where the stress test is. The first-visit tour is skipped. A bad list shows a plain message, never
   the text from the link. Plain `/app` is unchanged
 - `App.jsx` opens the drawer with `openDrawer(ticker, weight)` and passes it `history`, the last
   30 trading days from the current analysis. No data for that ticker means no chart section.

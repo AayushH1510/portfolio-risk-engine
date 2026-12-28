@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { APP_URL, ask, closing, hero, method, nav, navAction, next, questions, what, why } from '../content/landing'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { APP_URL, ask, closing, hero, method, nav, navAction, next, questions, what } from '../content/landing'
 import Crashes from '../components/landing/Crashes'
 import Footer from '../components/landing/Footer'
 import Hero from '../components/landing/Hero'
@@ -11,10 +11,6 @@ import Tour from '../components/landing/Tour'
 import Segmented from '../components/Segmented'
 import { useWindowScroll } from '../hooks/useWindowScroll'
 import { appLink, parseTickers } from '../lib/tickers'
-import photoSmall from '../assets/founder/founder-360.webp'
-import photoLarge from '../assets/founder/founder-720.webp'
-import avifSmall from '../assets/founder/founder-360.avif'
-import avifLarge from '../assets/founder/founder-720.avif'
 
 const GrowthChart = lazyChart(() => import('../components/landing/GrowthChart'))
 const FanChart = lazyChart(() => import('../components/landing/FanChart'))
@@ -90,25 +86,6 @@ function Method() {
   )
 }
 
-function Why() {
-  return (
-    <section id="why" className="site-section">
-      <div className="site-wrap home-why">
-        <picture>
-          <source type="image/avif" srcSet={`${avifSmall} 360w, ${avifLarge} 720w`} sizes="360px" />
-          <img src={photoSmall} srcSet={`${photoSmall} 360w, ${photoLarge} 720w`} sizes="360px" width="360" height="450" loading="lazy" decoding="async" alt={why.name} />
-        </picture>
-        <div>
-          <h2 className="type-displayQ">{why.heading}</h2>
-          {why.body.map(p => <p key={p} className="home-body">{p}</p>)}
-          <p className="home-name">{why.name}</p>
-          <p className="home-role">{why.role} <a className="home-link-plain" href={why.link.href} target="_blank" rel="noopener">{why.link.label}</a></p>
-        </div>
-      </div>
-    </section>
-  )
-}
-
 function Questions() {
   return (
     <section id="questions" className="site-section">
@@ -118,7 +95,7 @@ function Questions() {
           {questions.items.map((q, i) => (
             <details key={q.question} open={i === 0}>
               <summary className="type-headingS">{q.question}</summary>
-              <p className="home-body">{q.answer}</p>
+              <p className="home-body">{q.answer}{q.link && <> <LandingLink link={q.link} className="home-link-plain" /></>}</p>
             </details>
           ))}
         </div>
@@ -132,7 +109,13 @@ export default function Landing() {
   const [error, setError] = useState(null)
   const inputRef = useRef(null)
   const navigate = useNavigate()
+  const { hash } = useLocation()
   useWindowScroll()
+
+  // From /about's "See my risk". ScrollManager does the scrolling.
+  useEffect(() => {
+    if (hash === '#start') inputRef.current.focus({ preventScroll: true })
+  }, [hash])
 
   // Both "See my risk" buttons send what is in the hero's input. If it can't be
   // read, the message and the focus go there.
@@ -157,7 +140,6 @@ export default function Landing() {
         <Tour />
         <Ask />
         <Method />
-        <Why />
         <Questions />
         <section className="home-closing">
           <h2 className="type-displayL">{closing.heading}</h2>

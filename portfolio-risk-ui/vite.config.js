@@ -1,5 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { about } from './src/content/landing'
+import { withMeta } from './src/lib/pageMeta'
 
 // /overview is a static file (public/overview/index.html), not a React
 // Router route. Vite's own dev-server SPA fallback intercepts any
@@ -22,8 +24,21 @@ function overviewStaticRoute() {
   }
 }
 
+// /about is the same app, but link previews read the HTML without running it. So the build
+// writes about.html, index.html with that page's own title and share text, and vercel.json
+// serves it at /about.
+function aboutPage() {
+  return {
+    name: 'about-page',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      this.emitFile({ type: 'asset', fileName: 'about.html', source: withMeta(bundle['index.html'].source, about.meta) })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), overviewStaticRoute()],
+  plugins: [react(), overviewStaticRoute(), aboutPage()],
   server: {
     proxy: {
       '/api': {

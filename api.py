@@ -27,8 +27,10 @@ from stock_detail_route import router as stock_router, _finnhub_get, market_curr
 from cache import cache_get, cache_set, is_available as redis_is_available
 from twelvedata_utils import TwelveDataRateLimitError, TwelveDataAuthError, TickerNotFoundError
 from rate_limit import limiter
+from log_privacy import hide_tickers
 
 logger = logging.getLogger(__name__)
+logging.getLogger("uvicorn.access").addFilter(hide_tickers)
 
 # Shown to the client for any unhandled error — the real exception is logged
 # server-side via logger.exception() right before this gets raised, so
@@ -460,12 +462,12 @@ def fundamentals(request: Request, tickers: str):
                 # fix takes effect within a minute instead of being stuck
                 # behind a day-long cache, and the frontend's one retry
                 # gets a real chance to succeed if someone's mid-fix.
-                logger.error("Finnhub rejected the API key (401) fetching fundamentals for %s — "
-                              "check FINNHUB_API_KEY in the environment", ticker)
+                logger.error("Finnhub rejected the API key (401) fetching fundamentals — "
+                              "check FINNHUB_API_KEY in the environment")
                 results.append({ "ticker": ticker, "error": "Unable to load data for this ticker right now.",
                     "transient": True })
             except Exception as e:
-                logger.exception("Error fetching fundamentals for %s: %s", ticker, e)
+                logger.exception("Error fetching fundamentals: %s", e)
                 results.append({ "ticker": ticker, "error": "Unable to load data for this ticker right now.",
                     "transient": True })
 

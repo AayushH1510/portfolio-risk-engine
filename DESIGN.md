@@ -2,7 +2,7 @@
 
 > Warm espresso instrument. Soft-edged, quietly lit, every number precise.
 
-**Theme:** dark only. **Applies to:** every page: the app (`/app`), the landing pages (`/`, `/pro`, `/methodology`, `/privacy`, `/terms`) and the loading screen. What the landing pages do differently is in **Landing pages** below.
+**Theme:** dark only. **Applies to:** every page: the app (`/app`), the landing pages (`/`, `/about`, `/pro`, `/methodology`, `/privacy`, `/terms`) and the loading screen. What the landing pages do differently is in **Landing pages** below.
 
 v2 replaces v1 entirely. The v1 rules "zero radius everywhere", "no gradients" and "no shadows" are retired. Where any older doc, comment or `CLAUDE.md` line disagrees with this file, this file wins.
 
@@ -109,7 +109,7 @@ All colours are authored in OKLCH. Hex in comments is the nearest sRGB value, fo
 
 Fonts are self-hosted, latin subset, `font-display: swap` everywhere, all declared in `src/fonts.css` (with the Greek and extended Plex Sans that `/methodology`'s formulas need). Weights: Newsreader 200/300 (+ italic 200), IBM Plex Sans 300/400/500, IBM Plex Mono 400/500, Azeret Mono 200/300/400/500. `--font-num` always with `font-feature-settings: "tnum", "zero"`. Each family is followed by a system fallback matched to its size (`size-adjust`, `ascent-override`, `descent-override`), so text doesn't jump when the font arrives. `index.html` preloads the three files a site page's first screen needs, and skips them on `/app`.
 
-**Headings on the site pages** (`/`, `/pro`, `/methodology`, `/privacy`, `/terms`): 'Newsreader Site', the variable Newsreader with its optical size axis (`font-optical-sizing: auto`), always weight 500 and upright, never italic. The wordmark stays at 300. The app keeps the 200/300 Newsreader above; the dashboard preview on `/` does too, because it shows the app.
+**Headings on the site pages** (`/`, `/about`, `/pro`, `/methodology`, `/privacy`, `/terms`): 'Newsreader Site', the variable Newsreader with its optical size axis (`font-optical-sizing: auto`), always weight 500 and upright, never italic. The wordmark stays at 300. The app keeps the 200/300 Newsreader above; the dashboard preview on `/` does too, because it shows the app.
 
 **Where to change them.** The tokens and shared components are in `portfolio-risk-ui/src/index.css`, for every page. `portfolio-risk-ui/design/tokens.json` holds the landing pages' type scale, spacing and smoke, and the PDF reports' light print palette. Fixed on purpose: the four Google logo colours in the sign-in dialog.
 
@@ -270,7 +270,7 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 - Correlation (Dashboard card, Compare, both PDFs, CSV): the average correlation between each pair of holdings, from −1 to 1, two decimals in `--font-num`. The sub-line is one word: "Low" below 0.30, "Moderate" from 0.30 to 0.60, "High" above 0.60, judged on the two decimals shown (`src/lib/correlation.js`). High is `--caution`. In Compare, lower is better. A single holding has no pair and gets `—`. The API also sends a 0 to 100 score; it is shown nowhere. Never call a result "well diversified": the figure ignores sector and factor exposure.
 - Correlation matrix: cells interpolate in oklch from `--surface-3` at 0 to `oklch(0.62 0.11 55)` at +1 (moving together reads warmer), and toward `oklch(0.74 0.09 245)` (the `--series-2` hue) at −1 (`src/lib/corrColor.js`). Text switches between `--text-1` and `--bg`, whichever is stronger. Where neither reaches 4.5:1, the cell's lightness is nudged out of that band. A test covers every value from −1 to 1 in steps of 0.01. The scale bar above the matrix uses the same ramp.
 - Sector exposure: horizontal bars in bone, largest first, opacity `0.4 + 0.6 × weight / largest` (unclassified 0.3). A holding with no sector data shows `— No sector data` in place of a bar; no data at all is the empty state.
-- Stress tests: one metric card per scenario (name as label, worst peak-to-trough loss in `--loss`, dollar loss as the sub-line), then a details table (window, peak and trough dates, worst day, recovery). A holding without prices for the whole window is named under its scenario (`src/lib/stress.js`); if none has them, the card shows `—` and says so in a horizontal scroll.
+- Stress tests: one metric card per scenario (name as label, worst peak-to-trough loss in `--loss`, dollar loss as the sub-line), then a details table (window, peak and trough dates, worst day, recovery). A holding without prices for the whole window is named under its scenario (`src/lib/stress.js`); if none has them, the card shows `—` and says so in a horizontal scroll. It is the first card on Risk Analysis, results first and "Why stress testing matters" last, so a ticker link opens on the losses without scrolling. While the analysis loads, the same card shows its scenario names over skeletons.
 
 ---
 
@@ -304,7 +304,7 @@ Never: hover scale, bounce, pulse, looping shimmer or ambient motion in the app.
 
 ## Landing pages
 
-`/`, `/pro`, `/methodology`, `/privacy` and `/terms`. They scroll with the window; the app does not.
+`/`, `/about`, `/pro`, `/methodology`, `/privacy` and `/terms`. They scroll with the window; the app does not.
 
 **Shared with the app** (the same class or component, never a copy):
 - Every token: colour, fonts, radii, spacing, motion. There is one stylesheet, `src/index.css`; `src/site.css` only adds landing layout and must not redefine a token.
@@ -312,22 +312,29 @@ Never: hover scale, bounce, pulse, looping shimmer or ambient motion in the app.
 - The colour rules. Section labels are `--text-3`, step numbers `--text-3` in `--font-num`, body copy `--text-2`. Mint only on links and buttons.
 - Contrast: 4.5:1 for all text, measured on the rendered page. Text over the moving smoke uses bone at 86% on a soft dark backing (`.home-hero-copy::before`), and the menu toggle has a dark backing of its own.
 
-**Nav bar.** The same on all five pages (`components/landing/Nav.jsx` on `/` and `/methodology`, `LandingHeader` on `/pro`, `/privacy` and `/terms`). The app's header is separate and doesn't take these sizes.
+**Nav bar.** The same on all six pages (`components/landing/Nav.jsx` on `/`, `/about` and `/methodology`, `LandingHeader` on `/pro`, `/privacy` and `/terms`). The app's header is separate and doesn't take these sizes.
 - Height `--layout-navHeight`: 76px, border included; 64px at 600px and below (`navHeightPhone`).
 - Logo `size={36}`: a 36×25 mark and 26px wordmark.
 - Links 15px (`.page-link`), 18px to 39px apart (`clamp(18px, 2.3vw, 39px)`). On `/` they sit on the page's centre line: the row is a grid of two equal outer columns around them, so a wider logo or button doesn't push them off centre. At 768px and below they move into the menu, and the row is just logo and buttons.
-- `/` has a plain text link, "Open the app", so "See my risk" is the page's only filled button. The other pages have `.btn-outline.btn-md`, labelled "Launch app".
-- On `/` and `/methodology` the logo and button line up with the content's edges. On `/pro`, `/privacy` and `/terms` the header is 1140px wide over narrower content, and below 600px it drops its cross-link, which goes to `/` like the logo does.
+- `/` and `/about` have a plain text link, "Open the app", so "See my risk" is the page's only filled button. The other pages have `.btn-outline.btn-md`, labelled "Launch app".
+- On `/`, `/about` and `/methodology` the logo and button line up with the content's edges. On `/pro`, `/privacy` and `/terms` the header is 1140px wide over narrower content, and below 600px it drops its cross-link, which goes to `/` like the logo does.
 - A section reached through a link (`#what`, `/#how`, `/methodology#sharpe-ratio`) puts its first line `--layout-anchorGap` (40px) below the bar: `.site-section` sets `scroll-margin-top` from its own padding (`--pad-y`), and `ScrollManager` honours it for links that come through the router.
+
+**Footer.** One component on all six pages (`components/landing/Footer.jsx`, words in `src/content/landing.ts`): logo and version, the disclaimer, four columns of links, then the copyright and "Built for people who read the footnotes." It lines up with its page's own header. Links in `--text-2`, column headings `.label`, the last line in `--text-4`. The section links are full paths (`/#what`), so they work from any page. At 600px and below the columns go two by two.
+
+**`/about`.** The founder's photo and words: the heading across the page, the photo (360px) beside the text, then "See my risk", which opens `/` at the top with the ticker input focused (`/#start`). Its title and share text are in `about.meta`: the build writes them into `about.html`, which `vercel.json` serves at `/about`, because link previews don't run the app.
 
 **Stays editorial:**
 - The layout and section order of `/`. The words are in `src/content/landing.ts`, the sections in `pages/Landing.jsx` and `components/landing/`, 1180px of content. Every section has its own layout, divided by space, lines and scale. No rows of same-size boxes: cards appear only inside the dashboard preview.
-- The hero of `/` fills one screen (`100svh`, up to 1080px): "You know the upside. / What about the rest?", one bold line (Plex Sans 500, `--text-1`), the form, the 2008 chart and its caption. The copy takes what it needs and the chart gets the rest, so nothing in it has a fixed height. The headline scales with the screen's width and height, each sentence on one line. At 1000px and wider with 900px of height or less, the bold line and the form share a row. The space under the form is always kept for the ticker message, so it never moves the chart. Zoomed in, or on a sideways phone, the hero grows and the page scrolls.
+- The first screen of `/` holds only the nav bar, "You know the upside. / What about the rest?", one bold line (Plex Sans 500, `--text-1`), the ticker input, the button and "Free, no account", stacked on the left and centred top to bottom (`min-height: min(100svh, 1400px)`). The headline scales with the screen's width and height, each sentence on one line. On phones the input and the button are full width, one under the other. The space under the form is always kept for the ticker message, so it moves nothing.
+- The 2008 chart starts exactly where the first screen ends, edge to edge. It is at most 600px high (440px on phones), and never so high that the chart, its labels and its caption don't fit together below the nav bar. Only screens under about 460px high, such as a sideways phone, have to scroll within it.
 - The type scale: Newsreader 500 up to 120px, body copy 17 to 20px at weight 300. `design/tokens.json` turns into `.type-*` classes.
 - The smoke behind the hero. It is the origin of the signature gradient and appears only there; the other landing pages use `--atmosphere`. The simulated year and the closing section have one still glow each.
 - No scroll or chart animations. The chart components take a `progress` from 0 to 1, for later.
 
-**Charts on `/`.** Static SVG for the shapes, stretched, with HTML labels on top so type keeps its size. No label may touch a line at any width. Red means a loss and is always paired with a sign or words. In "Is there a better mix?" the best mix is a bone square and yours a `--caution` square, as in the app. The 2008 line's peak lines up with the headline's left edge from 1024px up (`--peak`); the days before it fill the space to the left. Its labels sit outside the plot, above and below (`--above`, `--below`), so the plot can take any height; on short screens and phones the low reads "$4,260 Nov 2008" on one line. The daily-returns axis ends with the main group, and its last bar counts any day beyond. Charts below the first screen load when they are near (`Lazy.jsx`), in a box that already has their height.
+**Charts on `/`.** Static SVG for the shapes, stretched, with HTML labels on top so type keeps its size. No label may touch a line at any width. Red means a loss and is always paired with a sign or words. In "Is there a better mix?" the best mix is a bone square and yours a `--caution` square, as in the app. The 2008 line's peak lines up with the headline's left edge from 1024px up (`--peak`); the days before it fill the space to the left. Its labels sit outside the plot, above and below (`--above`, `--below`), so the plot can take any height. On short screens and phones the low reads "$4,260 Nov 2008" on one line. The daily-returns axis ends with the main group, and its last bar counts any day beyond. Charts below the first screen load when they are near (`Lazy.jsx`), in a box that already has their height.
+
+**Questions.** Eleven, the first one open. From 769px the heading stays in view (sticky, `--layout-anchorGap` below the nav bar) while the list scrolls. Every answer is checked against the code and `/privacy`.
 
 **The dashboard tour.** `DashboardPreview.jsx` is built from the app's own components (`HeroPanel`, `MetricCard`, `RiskGauge`) and helpers (`lib/dashboard.js`), with static charts (`Plot.jsx`), so a change in the app shows here too. It is always laid out 1240px wide and scaled with a transform. `Tour.jsx` measures the `data-part` elements to place the ring and dots. Below 620px it zooms in on the active part. The preview is `inert` with a text description, and its one-line notes come from `components/landing/sampleMetrics.js`.
 

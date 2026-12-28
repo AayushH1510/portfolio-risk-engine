@@ -1,6 +1,7 @@
 {
   "rewrites": [
     { "source": "/overview/:path*", "destination": "/overview/index.html" },
+    { "source": "/about", "destination": "/about.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

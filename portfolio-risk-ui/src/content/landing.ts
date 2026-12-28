@@ -1,6 +1,6 @@
 /**
- * landing.ts: the words on the landing page, and the brand and footer that
- * /methodology shares. Components in components/landing/ do the layout.
+ * landing.ts: the words on the landing page and /about, and the footer of every
+ * site page. Components in components/landing/ do the layout.
  *
  * Every figure written here comes from the recorded run (content/sampleData.js,
  * content/home/*.json) or from the code. landing.test.js checks each one against
@@ -14,10 +14,13 @@ export interface Link {
   href: string;
   /** The app's buttons: 'primary' = mint fill, 'secondary' = outlined, 'quiet' = text only */
   variant?: 'primary' | 'secondary' | 'quiet';
+  newTab?: boolean;
 }
 
 // Vite: only VITE_-prefixed vars reach the client.
 export const APP_URL: string = import.meta.env?.VITE_APP_URL ?? '/app';
+
+const LINKEDIN = 'https://www.linkedin.com/in/aayush-hariharan/';
 
 export const brand = { name: 'Varense', version: APP_VERSION };
 
@@ -30,14 +33,31 @@ export const nav: Link[] = [
 ];
 export const navAction: Link = { label: 'Open the app', href: APP_URL };
 
-export const footer: { text: string; links: Link[] } = {
-  text: `© ${new Date().getFullYear()} Varense. Educational tool, not financial advice. Past performance does not guarantee future results.`,
-  links: [
-    { label: 'Methodology', href: '/methodology' },
-    { label: 'For professionals', href: '/pro' },
-    { label: 'Privacy', href: '/privacy' },
-    { label: 'Terms', href: '/terms' },
-  ],
+// The section links are full paths: the footer is on every site page.
+export const footer = {
+  disclaimer: 'Varense is an educational tool. It is not financial advice, and past performance does not guarantee future results.',
+  columns: [
+    { heading: 'Product', links: [
+      { label: 'What it does', href: '/#what' },
+      { label: 'Look inside', href: '/#inside' },
+      { label: 'Open the app', href: APP_URL },
+    ] },
+    { heading: 'Method', links: [
+      { label: 'Methodology', href: '/methodology' },
+      { label: 'Questions', href: '/#questions' },
+      { label: 'For professionals', href: '/pro' },
+    ] },
+    { heading: 'About', links: [
+      { label: 'Why I built this', href: '/about' },
+      { label: 'LinkedIn', href: LINKEDIN, newTab: true },
+    ] },
+    { heading: 'Legal', links: [
+      { label: 'Privacy', href: '/privacy' },
+      { label: 'Terms', href: '/terms' },
+    ] },
+  ] as Array<{ heading: string; links: Link[] }>,
+  copyright: `© ${new Date().getFullYear()} Varense`,
+  tagline: 'Built for people who read the footnotes.',
 };
 
 export const hero = {
@@ -148,7 +168,20 @@ export const method = {
   link: { label: 'Read the full methodology', href: '/methodology' },
 };
 
-export const why = {
+/** The homepage's title and description, as in index.html. Pages without their own share them. */
+export const siteMeta = {
+  title: 'Varense: see what a crash would do to your stocks',
+  description: 'See what a crash would do to your stocks, before one happens. Plus how bad one day can get, and what next year could look like. Free in beta.',
+};
+
+/** /about */
+export const about = {
+  meta: {
+    url: 'https://varense.vercel.app/about',
+    title: 'Why I built Varense',
+    share: 'Why I built Varense',
+    description: 'Everyone worked out what they could make. I wanted to know what they could lose. The story behind Varense, by Aayush Hariharan.',
+  },
   heading: 'Everyone worked out what they could make. I wanted to know what they could lose.',
   body: [
     'I kept seeing people get into investing and do the exciting maths first: what it could be worth in five years. Hardly anyone looked at the other side. So I built something that does.',
@@ -156,16 +189,24 @@ export const why = {
   ],
   name: 'Aayush Hariharan',
   role: 'Built Varense.',
-  link: { label: 'Say hello on LinkedIn', href: 'https://www.linkedin.com/in/aayush-hariharan/' },
+  link: { label: 'Say hello on LinkedIn', href: LINKEDIN },
 };
 
 export const questions = {
   heading: 'Fair questions',
   items: [
     { question: 'Will it tell me what to buy?', answer: 'No. It shows the risk in what you already own or are thinking about. It’s an educational tool, not financial advice.' },
+    { question: 'Can it predict the next crash?', answer: 'No, nobody can. It shows what past crashes would have done to your stocks, and a range of what next year could look like.' },
+    { question: 'How accurate is it?', answer: 'The crash results use real past prices. The next-year simulations are estimates based on how your stocks have moved, so they can miss something that has never happened before.' },
+    { question: 'What if my stock didn’t exist in 2008?', answer: 'It’s left out of that crash and the rest of your portfolio fills its place. We tell you which stock was left out.' },
+    { question: 'Which stocks can I use?', answer: 'Up to five US-listed stocks or ETFs at a time.' },
+    { question: 'I’m holding for the long term. Do I still need this?', answer: 'Long-term investors still have to sit through the crashes. Knowing how far your mix could fall helps you pick one you can hold on to.' },
+    { question: 'I’m new to investing. Will I understand it?', answer: 'Yes. Results are in dollars and plain words, and the main measures each have a short explanation.' },
     { question: 'Do I have to connect my brokerage?', answer: 'Never. You type in up to five US-listed stocks or funds, and that’s all it needs.' },
+    { question: 'What happens to the stocks I type in?', answer: 'We don’t link them to you. If you sign in and save a portfolio, we store it with your account so you can open it again, and you can delete it any time.' },
+    { question: 'Where do the numbers come from?', answer: 'Past prices come from Twelve Data, and live quotes and company figures from Finnhub.', link: { label: 'The full method is on the methodology page.', href: '/methodology' } as Link },
     { question: 'Is it really free?', answer: 'Yes, everything is free during the beta. Paid plans will come later, and nothing you run now will be billed.' },
-  ],
+  ] as Array<{ question: string; answer: string; link?: Link }>,
 };
 
 export const closing = { heading: 'The next crash won’t send a calendar invite.' };

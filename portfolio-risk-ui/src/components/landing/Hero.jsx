@@ -57,7 +57,7 @@ export default function Hero({ value, onChange, onSubmit, error, inputRef }) {
     <header id="top" className="site-hero">
       <div className="site-smoke" aria-hidden="true"><canvas ref={canvasRef} /></div>
 
-      <div className="site-wrap home-hero-copy">
+      <div id="start" className="site-wrap home-hero-copy">
         <h1 className="type-displayXL">{hero.headline.map((line, i) => <span key={line}>{i > 0 && ' '}{line}</span>)}</h1>
         <p className="home-lead">{hero.lead}</p>
         <form className="home-form" onSubmit={onSubmit} noValidate>

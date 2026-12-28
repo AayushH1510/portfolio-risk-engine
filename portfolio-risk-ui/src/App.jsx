@@ -282,20 +282,18 @@ export default function App() {
   const linkStep = useRef(link?.tickers ? 'run' : null)
   useLayoutEffect(() => {
     if (linkStep.current !== 'run') return
-    linkStep.current = 'scroll'
+    linkStep.current = 'focus'
     handleRunAnalysis(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // The stress test is the first thing on the tab, so the page stays at its top.
   useEffect(() => {
-    if (!hasRun || linkStep.current !== 'scroll') return
+    if (!hasRun || linkStep.current !== 'focus') return
     linkStep.current = null
-    const card = document.querySelector('.stress-card')
-    if (!card) return   // they moved to another tab while it ran
-    card.tabIndex = -1
-    // Its own scroller only: scrollIntoView() would move the clipped app frame too.
-    const scroller = card.closest('.tab-page')
-    scroller.scrollTop += card.getBoundingClientRect().top - scroller.getBoundingClientRect().top
-    card.focus({ preventScroll: true })
+    const heading = document.querySelector('.stress-card h2')
+    if (!heading) return   // they moved to another tab while it ran
+    heading.tabIndex = -1
+    heading.focus({ preventScroll: true })
   }, [hasRun])
 
   const handleLoadPortfolio = (p) => {
