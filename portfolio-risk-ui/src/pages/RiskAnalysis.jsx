@@ -3,7 +3,7 @@ import {
   Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
 import ReturnHistogram from '../components/ReturnHistogram'
-import StressTest from '../components/StressTest'
+import StressTest, { StressTestSkeleton } from '../components/StressTest'
 import MetricTooltip from '../components/MetricTooltip'
 import InsightBox from '../components/InsightBox'
 import TickerLink from '../components/TickerLink'
@@ -174,6 +174,8 @@ export default function RiskAnalysis({ data, run, tickers, weights, portfolioVal
 
   return (
     <div className="tab-page tab-scroll-root">
+      <StressTest tickers={tickers} weights={weights} portfolioValue={value} onStressTestLoaded={onStressTestLoaded} />
+
       <InsightBox
         label="Why risk-adjusted metrics matter"
         text="Two portfolios can have the same return but very different risk. These show whether you are being paid fairly for the risk you take, not just how much you made."
@@ -260,8 +262,6 @@ export default function RiskAnalysis({ data, run, tickers, weights, portfolioVal
           confidence={vc?.confidence ?? 0.95}
         />
       </section>
-
-      <StressTest tickers={tickers} weights={weights} portfolioValue={value} onStressTestLoaded={onStressTestLoaded} />
     </div>
   )
 }
@@ -280,6 +280,7 @@ export function RiskAnalysisSkeleton() {
   const chart = <div className="chart-box chart-box--sm">{block('100%', '100%')}</div>
   return (
     <div className="tab-page tab-scroll-root" role="status" aria-label="Running the analysis">
+      <StressTestSkeleton />
       <div className="insight">{block('40%', 14)}</div>
       {card(4)}
       {card(2)}

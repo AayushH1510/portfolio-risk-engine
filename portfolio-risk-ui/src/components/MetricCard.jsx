@@ -26,12 +26,13 @@ export default function MetricCard({ label, value, sub, tone = 'neutral', mono =
   )
 }
 
-// Same box as a loaded card, so nothing moves when the data arrives.
-export function MetricCardSkeleton({ small = false }) {
+// Same box as a loaded card, so nothing moves when the data arrives. A label that is
+// known already, and could wrap, is shown.
+export function MetricCardSkeleton({ small = false, label }) {
   return (
     <div className="metric" aria-hidden="true">
       <div className="metric-inner">
-        <div className="label"><span className="skeleton" style={{ width: '55%', height: '1.4em' }} /></div>
+        <div className="label label-line">{label ?? <span className="skeleton" style={{ width: '55%', height: '1.4em' }} />}</div>
         <div className={`metric-value${small ? ' sm' : ''}`}><span className="skeleton" style={{ width: '70%', height: '1.2em' }} /></div>
         <div className="metric-sub"><span className="skeleton" style={{ width: '85%', height: '1.2em' }} /></div>
       </div>
