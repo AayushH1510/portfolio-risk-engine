@@ -51,7 +51,7 @@ export const hero = {
     start: ['$10,000', 'Dec 2007'],
     low: ['$4,260', 'Eleven months later, Nov 2008'],
     back: ['Back to even,', 'Apr 2010'],
-    caption: '$10,000 in Apple, Microsoft and Google, held all the way through and rebalanced daily to the same split.',
+    caption: '$10,000 in Apple, Microsoft and Google, kept at the same split all the way through.',
     description: 'A $10,000 portfolio of Apple, Microsoft and Google falls to $4,260 in November 2008 and returns to $10,000 in April 2010.',
   },
 };
@@ -136,7 +136,7 @@ export const ask = {
     heading: 'How much can one bad day cost?',
     body: 'Know the number before the day arrives, and it’s easier to sit still.',
     figure: ['−$204', 'or worse, 1\u00a0day in\u00a020'],
-    description: 'How often each size of daily gain or loss happened, with the worst five percent of days, losses of $204 or more, in red.',
+    description: 'How often each size of daily gain or loss happened, with the worst five percent of days, losses of $204 or more, in red. The last bar also counts the one day with a gain too large for the axis.',
   },
   closing: 'You can also put two portfolios side by side, look into the companies you own, and save it all as a PDF.',
 };

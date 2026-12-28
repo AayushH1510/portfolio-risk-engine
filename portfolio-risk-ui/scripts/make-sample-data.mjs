@@ -5,7 +5,7 @@
 //
 // analyse.json  POST /api/analyse      AAPL, MSFT, GOOGL at 34/33/33, $10,000, 3 years, benchmark SPY
 // stress.json   POST /api/stress-test  same holdings and weights
-// prices.csv    date,AAPL,MSFT,GOOGL   daily adjusted closes from 2007-10-01 (data_fetcher.fetch_closing_prices)
+// prices.csv    date,AAPL,MSFT,GOOGL   daily adjusted closes from 2005-10-03 (data_fetcher.fetch_closing_prices)
 //
 // Writes, thinned and rounded to what the page can show:
 //   src/content/sampleData.js      the dashboard preview and the growth charts
@@ -75,15 +75,21 @@ ${Object.entries(out).map(([k, v]) => `  ${k}: ${JSON.stringify(v)},`).join('\n'
 // The stress test's own arithmetic (compute_stress_scenario): the weights are held
 // fixed every day, so the portfolio is rebalanced daily. Scaled to $10,000 at the
 // peak. Its low has to land on the stress test's figure, or this stops.
+// Day 0 is the first of the stress test's window. The days before it are negative:
+// wide screens show them, to put the peak at the headline's left edge.
+const BEFORE = 300
 const crash = stress[0]
-const rows = readFileSync(pricesPath, 'utf8').trim().split(/\r?\n/).slice(1).map(l => l.split(','))
+const prices = readFileSync(pricesPath, 'utf8').trim().split(/\r?\n/).slice(1).map(l => l.split(','))
   .map(([date, ...p]) => ({ date: date.slice(0, 10), p: p.map(Number) }))
-  .filter(r => r.date >= '2007-10-01' && r.date <= '2010-06-30')
+  .filter(r => r.date <= '2010-06-30')
+const first = prices.findIndex(r => r.date === '2007-10-01')
+const rows = prices.slice(first - BEFORE)
 let wealth = 1
 const line = rows.map((r, i) => {
   if (i) wealth *= 1 + WEIGHTS.reduce((s, w, k) => s + w * (r.p[k] / rows[i - 1].p[k] - 1), 0)
   return { date: r.date, v: wealth }
 })
+const earlier = line.splice(0, BEFORE)
 const at = date => line.findIndex(r => r.date === date)
 const crashPeak = at(crash.peak_date), low = at(crash.trough_date)
 const back = low + crash.recovery_days
@@ -91,9 +97,11 @@ const dollars = i => Math.round((line[i].v / line[crashPeak].v) * START)
 if (Math.abs(dollars(low) / START - 1 - crash.max_drawdown) > 0.0002 || dollars(back) < START || dollars(back - 1) >= START) {
   throw new Error('The 2008 line does not match the stress test')
 }
+if (earlier.some(r => r.v >= line[crashPeak].v)) throw new Error('The line has an earlier, higher peak')
 const days = thin(line.length, 3, [crashPeak, low, back])
+const before = thin(BEFORE, 3).slice(0, -1).map(i => [i - BEFORE, Math.round((earlier[i].v / line[crashPeak].v) * START)])
 write('home/crashes.json', JSON.stringify({
-  line: { last: line.length - 1, peak: crashPeak, low, back, backDate: line[back].date, points: days.map(i => [i, dollars(i)]) },
+  line: { last: line.length - 1, peak: crashPeak, low, back, backDate: line[back].date, points: [...before, ...days.map(i => [i, dollars(i)])] },
   losses: stress.map(s => s.max_drawdown),
 }))
 
@@ -129,14 +137,15 @@ write('home/fan.json', JSON.stringify(fan))
 // One dot per cell of a fine grid, in five steps of return per unit of risk:
 // dots[step] is x, y, x, y, ... in cells, y downwards.
 const ef = analyse.efficient_frontier
-const COLS = 200, ROWS = 150, STEPS = 5
+const COLS = 1000, ROWS = 750, STEPS = 5
 const [minVol, maxVol] = range(ef.vols, 0.05), [minRet, maxRet] = range(ef.returns, 0.06)
 const [lo, hi] = range(ef.sharpes, 0)
 const cells = new Map()
 ef.vols.forEach((v, i) => {
   const x = Math.round(((v - minVol) / (maxVol - minVol)) * COLS)
   const y = Math.round((1 - (ef.returns[i] - minRet) / (maxRet - minRet)) * ROWS)
-  if (!(cells.get(y * 1000 + x)?.s >= ef.sharpes[i])) cells.set(y * 1000 + x, { x, y, s: ef.sharpes[i] })
+  const cell = y * (COLS + 1) + x
+  if (!(cells.get(cell)?.s >= ef.sharpes[i])) cells.set(cell, { x, y, s: ef.sharpes[i] })
 })
 const dots = Array.from({ length: STEPS }, () => [])
 for (const { x, y, s } of cells.values()) dots[Math.min(STEPS - 1, Math.floor(((s - lo) / (hi - lo)) * STEPS))].push(x, y)
@@ -144,12 +153,19 @@ const place = (vol, ret) => ({ x: round((vol - minVol) / (maxVol - minVol), 4), 
 
 const returns = analyse.portfolio_returns
 const histogram = binValues(returns, { lo: Math.min(...returns), hi: Math.max(...returns), count: 38, anchor: analyse.var_cvar.var_pct })
+// The axis ends with the main group: at the first long run of empty bars after the
+// tallest. Days beyond it are counted in the last bar.
+const GAP = 5
+const counts = histogram.bins.map(b => b.count)
+const end = counts.findIndex((_, i) => i > counts.indexOf(Math.max(...counts)) && counts.slice(i, i + GAP).every(n => n === 0) && i + GAP <= counts.length)
+const beyond = end < 0 ? 0 : counts.splice(end).reduce((a, b) => a + b, 0)
+counts[counts.length - 1] += beyond
 write('home/ask.json', JSON.stringify({
   frontier: {
     n: ef.vols.length, grid: [COLS, ROWS], dots,
     best: place(ef.max_sharpe_vol, ef.max_sharpe_return), bestWeights: ef.max_sharpe_weights,
     yours: place(data.annualised_volatility, data.annualised_return),
   },
-  // Bars up to `losing` lie entirely beyond VaR 95%.
-  histogram: { losing: histogram.bins.filter(b => b.end <= analyse.var_cvar.var_pct + 1e-9).length, counts: histogram.bins.map(b => b.count) },
+  // Bars up to `losing` lie entirely beyond VaR 95%. `beyond`: days added to the last bar.
+  histogram: { losing: histogram.bins.filter(b => b.end <= analyse.var_cvar.var_pct + 1e-9).length, counts, beyond },
 }))

@@ -114,8 +114,12 @@
 .home-error { min-height: 24px; margin-top: 10px; font-size: 15px; line-height: 24px; color: var(--text-1); }
 .home-crash { margin-top: 30px; }
 .home-crash-chart { position: relative; height: 470px; line-height: 1.5; font-size: 14px; font-weight: 300; color: rgb(246 241 234 / 0.86); }
-.home-crash-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.home-crash-chart > div > div { position: absolute; }
+/* --peak: where the peak sits. From 1024px that is the headline's left edge, and the
+   line before it fills whatever is to the left. */
+.home-crash-chart { --peak: 8.67%; overflow-x: clip; }
+.home-crash-plot { position: absolute; inset: 0 0 0 var(--peak); }
+.home-crash-plot > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.home-crash-plot > div > div { position: absolute; }
 .home-crash-start, .home-crash-back { background: rgb(12 9 8 / 0.36); box-shadow: 0 0 14px 8px rgb(12 9 8 / 0.36); }
 .home-crash-start { top: 4px; }
 .home-crash-start .num { margin-right: 6px; font-size: 22px; font-weight: 400; letter-spacing: -0.05em; color: var(--text-1); }
@@ -262,6 +266,9 @@
 .home-closing { margin-top: 110px; padding: 130px 24px 140px; text-align: center; background: radial-gradient(in oklch ellipse 50% 90% at 50% 110%, oklch(0.52 0.095 58 / 0.7), transparent 72%); }
 .home-closing h2 { max-width: 820px; margin: 0 auto 38px; }
 
+@media (min-width: 1024px) {
+  .home-crash-chart { --peak: max(var(--layout-gutter), 50% - var(--layout-maxWidth) / 2); }
+}
 @media (max-width: 1023px) {
   .home-tour { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .home-tour-side { max-width: 560px; }

@@ -60,6 +60,15 @@ test('sections 3, 6, 7 and 8 match the recorded run', () => {
   has(copy.method.lead, `$${Math.round(-data.var_cvar.var_dollar)}`, fmtPct(-data.var_cvar.var_pct, { digits: 2 }))
 })
 
+test('the daily bars count every day, the far ones in the last bar', () => {
+  const { counts, losing, beyond } = ask.histogram
+  assert.equal(counts.reduce((a, b) => a + b), data.period.n_days - 1)
+  assert.equal(beyond, 1)
+  has(copy.ask.day.description, 'The last bar also counts the one day')
+  // Whole bars beyond VaR 95%: 5% of days, less the ones in the bar it falls in.
+  assert.equal(counts.slice(0, losing).reduce((a, b) => a + b), 38)
+})
+
 test('the better mix matches the frontier', () => {
   const { n, best, bestWeights, yours } = ask.frontier
   has(copy.ask.mix.body, n.toLocaleString('en-US'), 'dropping Microsoft')
