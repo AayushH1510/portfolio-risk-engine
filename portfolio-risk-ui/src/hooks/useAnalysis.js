@@ -31,11 +31,12 @@ const INITIAL = FIXTURE ?? {
   rollingWindow: 30,
 }
 
-// `linkTickers` (from /app?tickers=) replace the default holdings, split evenly.
+// `linkTickers` (from /app?tickers=) replace the default holdings, split evenly, over
+// three years, as on the landing page.
 export function useAnalysis(linkTickers) {
   const [tickers, setTickers]           = useState(linkTickers ?? INITIAL.tickers)
   const [weights, setWeights]           = useState(() => (linkTickers ? evenPercents(linkTickers.length) : INITIAL.weights))
-  const [period, setPeriod]             = useState(INITIAL.period)
+  const [period, setPeriod]             = useState(linkTickers ? '3Y' : INITIAL.period)
   const [portfolioValue, setPortfolioValue] = useState(INITIAL.portfolioValue)
   const [benchmark, setBenchmark]           = useState(INITIAL.benchmark)
   const [rollingWindow, setRollingWindow]   = useState(INITIAL.rollingWindow)

@@ -220,7 +220,7 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
 ### State / data flow
 - `useAnalysis` owns all analysis state (tickers, weights, period, data, loading)
 - Weights are fractions and the only source for both the % and $ views in the sidebar
-- `/app?tickers=AAPL,MSFT` (the landing page's "See my risk") fills in those holdings with equal weights, runs the
+- `/app?tickers=AAPL,MSFT` (the landing page's "See my risk") fills in those holdings with equal weights over 3Y, runs the
   analysis once and opens on the stress test. The first-visit tour is skipped. A bad list shows a plain message, never
   the text from the link. Plain `/app` is unchanged
 - `App.jsx` opens the drawer with `openDrawer(ticker, weight)` and passes it `history`, the last
