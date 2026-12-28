@@ -9,15 +9,15 @@ import { linePath } from './lines'
 
 // ── The 2008 line ───────────────────────────────────────────────────────────
 const { points, last, peak, low, back } = crash.line
-const HEIGHT = 470
-const START_Y = 60
-const LOW_Y = 355
+// The plot runs from $10,000 (y 0) to the low (y 100) and is stretched to whatever height
+// the first screen has left. The labels sit outside it, above and below, so they keep
+// their size (--above and --below in site.css).
 const lowValue = points.find(p => p[0] === low)[1]
 // The peak is at 0 and the last day at 1000. Earlier days are negative: how many of
 // them show depends on --peak, the peak's place across the page (site.css).
 const x = day => ((day - peak) / (last - peak)) * 1000
 const first = points[0][0]
-const y = v => START_Y + ((points.find(p => p[0] === peak)[1] - v) / (10000 - lowValue)) * (LOW_Y - START_Y)
+const y = v => ((10000 - v) / (10000 - lowValue)) * 100
 const between = (a, b) => points.filter(([day]) => day >= a && day <= b).map(([day, v]) => [x(day), y(v)])
 const BEFORE = between(first, peak), FALL = between(peak, low), CLIMB = between(low, last)
 const UNDER = `${linePath(between(peak, back))}Z`
@@ -30,8 +30,8 @@ export function CrashChart({ progress = 1 }) {
   const part = (from, to) => Math.min(1, Math.max(0, (first + progress * (last - first) - from) / (to - from)))
   return (
     <div className="home-crash-chart"><div className="home-crash-plot">
-      <svg viewBox={`0 0 1000 ${HEIGHT}`} preserveAspectRatio="none" role="img" aria-label={description} fill="none">
-        <path d={`M${x(first)} ${START_Y}H1000`} stroke="rgb(246 241 234 / 0.2)" strokeDasharray="4 5" vectorEffect="non-scaling-stroke" />
+      <svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label={description} fill="none">
+        <path d={`M${x(first)} 0H1000`} stroke="rgb(246 241 234 / 0.2)" strokeDasharray="4 5" vectorEffect="non-scaling-stroke" />
         <path d={UNDER} fill="rgb(224 85 90 / 0.10)" opacity={part(low, back)} />
         <path d={linePath(BEFORE, part(first, peak))} stroke="var(--text-1)" strokeWidth="2" {...stroke} />
         <path d={linePath(CLIMB, part(low, last))} stroke="var(--text-1)" strokeWidth="2" {...stroke} />
@@ -39,9 +39,9 @@ export function CrashChart({ progress = 1 }) {
       </svg>
       <div aria-hidden="true">
         <div className="home-crash-start" style={{ left: across(peak) }}><span className="num"><Figure>{start[0]}</Figure></span> <span>{start[1]}</span></div>
-        <div className="home-crash-low" style={{ left: across(low), top: `${(LOW_Y / HEIGHT) * 100}%` }}>
+        <div className="home-crash-low" style={{ left: across(low) }}>
           <div className="num"><Figure>{bottom[0]}</Figure></div>
-          <div>{bottom[1]}</div>
+          <div><span className="home-tall">{bottom[1]} </span>{bottom[2]}</div>
         </div>
         <div className="home-crash-back" style={{ right: `${100 - x(back) / 10}%` }}><span>{even[0]}</span> <span>{even[1]}</span></div>
       </div>

@@ -35,6 +35,17 @@ test('the hero matches the 2008 line', () => {
   assert.ok(parseTickers(copy.hero.tickers).tickers.length === 3)
 })
 
+test('the page title, description and share text repeat the hero', () => {
+  const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
+  const { headline, lead } = copy.hero
+  const meta = name => html.match(new RegExp(`(?:name|property)="${name}" content="([^"]*)"`))[1]
+  for (const name of ['og:title', 'twitter:title']) assert.equal(meta(name), headline.join(' '))
+  for (const name of ['description', 'og:description', 'twitter:description']) assert.ok(meta(name).startsWith(lead), name)
+  has(meta('og:image:alt'), headline.join(' '), lead)
+  has(html.match(/<title>(.*)<\/title>/)[1], 'what a crash would do to your stocks')
+  assert.ok(!html.includes('downside'))
+})
+
 test('sections 3, 6, 7 and 8 match the recorded run', () => {
   const signed = (v, digits = 1) => fmtPct(v, { digits, signed: true })
   const [you, spy] = [growth.at(-1).portfolio, growth.at(-1).benchmark]
