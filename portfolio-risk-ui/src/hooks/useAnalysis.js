@@ -3,6 +3,7 @@ import axios from 'axios'
 import { format, subMonths, subYears } from 'date-fns'
 import { errorMessage } from '../lib/errorMessage'
 import { isRateLimitError } from '../lib/rateLimit'
+import { withSharedPeriod } from '../lib/sharedPeriod'
 import { evenPercents, linkPercents } from '../lib/weights'
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:8000'
@@ -103,7 +104,7 @@ export function useAnalysis(linkTickers) {
 
     try {
       const res = await axios.post(`${API}/api/analyse-summary`, payload)
-      setData(res.data)
+      setData(withSharedPeriod(res.data, { tickers, startDate }))
       setHasRun(true)
       setRun({ tickers, weights, portfolioValue, rollingWindow, period: customDates ? null : period })
       onSuccess?.()

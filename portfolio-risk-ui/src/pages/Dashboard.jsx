@@ -161,6 +161,7 @@ export default function Dashboard({ data, run, onTickerClick, sectorData, sector
         {[fmtDate(period.start), fmtDate(period.end), `${fmtInt(period.n_days)} trading days`, `${period.n_years}yr`].map((p, i) => (
           <span key={i} className="pill num">{p}</span>
         ))}
+        {period.short && <p className="period-note">{period.short.note}</p>}
       </div>
 
       <HeroPanel dd={dd} run={run} period={period} benchmark={benchmarkLabel} />

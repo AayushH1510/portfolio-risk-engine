@@ -3,6 +3,7 @@ import axios from 'axios'
 import { format, subMonths, subYears } from 'date-fns'
 import { errorMessage } from '../lib/errorMessage'
 import { isRateLimitError } from '../lib/rateLimit'
+import { withSharedPeriod } from '../lib/sharedPeriod'
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
@@ -69,7 +70,7 @@ export function useComparison() {
         show_benchmark:  !!benchmark,
         ...(benchmark && { benchmark }),
       })
-      setData(res.data)
+      setData(withSharedPeriod(res.data, { tickers, startDate }))
       setRun({ tickers, weights: normWeights, period, portfolioValue })
       setHasRun(true)
     } catch (err) {

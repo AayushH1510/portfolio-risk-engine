@@ -823,6 +823,7 @@ html .money-input > input:focus-visible { outline: none; }
 .dashboard, .tab-page { height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
 .dashboard > *, .tab-page > * { flex: none; }
 .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.period-note { flex-basis: 100%; margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-2); }
 .rise { animation: fadeUp var(--dur-slow) var(--ease) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
 
 .hero { padding: 6px; border: 1px solid var(--line-1); border-radius: var(--r-hero); background: rgb(246 241 234 / 0.03); }

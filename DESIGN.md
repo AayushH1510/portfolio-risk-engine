@@ -217,7 +217,7 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 
 **Tooltip and popover.** `--surface-4`, radius 12, `--line-strong`, padding 10px 12px, max-width 280px, fade only.
 
-**Pills** (period summary). `--r-pill`, `rgb(246 241 234 / 0.04)`, `--line-2`, num-sm 11px `--text-3`.
+**Pills** (period summary). `--r-pill`, `rgb(246 241 234 / 0.04)`, `--line-2`, num-sm 11px `--text-3`. When the holdings share less history than was asked for, a one-line note sits under them (`.period-note`, 13px `--text-2`). The dates, day count, hero wording, Compare and both PDFs use the shared days (`src/lib/sharedPeriod.js`).
 
 **Footer.** Top hairline `--line-1`, caption in `--text-4`, links inherit colour.
 

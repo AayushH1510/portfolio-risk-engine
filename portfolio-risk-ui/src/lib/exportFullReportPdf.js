@@ -143,6 +143,7 @@ function buildCoverSection({ data, tickers, weights, portfolioValue, date }) {
             <div class="fr-cover-fact-val">${benchmarkLabel}</div>
           </div>` : ''}
         </div>
+        ${data.period.short ? `<div class="fr-cover-date">${data.period.short.note}</div>` : ''}
       </div>
     </section>
   `
