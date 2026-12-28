@@ -93,6 +93,11 @@ def _make_key(prefix: str, args: tuple, kwargs: dict) -> str:
     return f"varense:{prefix}:{args_hash}"
 
 
+def _name(key: str) -> str:
+    """The key as it is logged: without its last part, which is a ticker or a hash of some."""
+    return key.rpartition(":")[0] or key
+
+
 def cache_get(key: str):
     # INFO, not DEBUG — the whole point of this logging (see cache.py's
     # module docstring / the request this addresses) is that a dead Redis
@@ -102,17 +107,17 @@ def cache_get(key: str):
     # logs actually display by default, not behind a DEBUG flag nobody
     # will think to flip mid-incident.
     if _client is None:
-        logger.info("cache miss (no connection): %s", key)
+        logger.info("cache miss (no connection): %s", _name(key))
         return None
     try:
         raw = _client.get(key)
         if raw is None:
-            logger.info("cache miss: %s", key)
+            logger.info("cache miss: %s", _name(key))
             return None
-        logger.info("cache hit: %s", key)
+        logger.info("cache hit: %s", _name(key))
         return pickle.loads(raw)
     except Exception as e:
-        logger.warning("Redis get failed for %s: %s", key, _err(e))
+        logger.warning("Redis get failed for %s: %s", _name(key), _err(e))
         return None
 
 
@@ -122,7 +127,7 @@ def cache_set(key: str, value, ttl: int) -> None:
     try:
         _client.setex(key, ttl, pickle.dumps(value))
     except Exception as e:
-        logger.warning("Redis set failed for %s: %s", key, _err(e))
+        logger.warning("Redis set failed for %s: %s", _name(key), _err(e))
 
 
 def cache_incr(key: str, ttl: int, by: int = 1) -> int | None:

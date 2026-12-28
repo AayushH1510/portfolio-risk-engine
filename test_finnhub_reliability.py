@@ -701,6 +701,65 @@ class CacheLoggingTests(unittest.TestCase):
             self.assertFalse(cache.is_available())
 
 
+# ─────────────────────────────────────────────────────────────────────────
+# Tickers and API keys stay out of the server log
+# ─────────────────────────────────────────────────────────────────────────
+
+class LogPrivacyTests(unittest.TestCase):
+    def assertClean(self, text):
+        for secret in ("AAPL", "MSFT", "test-key", "td-key"):
+            self.assertNotIn(secret, text)
+
+    def test_access_log_has_no_tickers(self):
+        # uvicorn's own message format and arguments.
+        def line(path):
+            r = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d',
+                                  ("1.2.3.4:5", "GET", path, "1.1", 200), None)
+            self.assertTrue(logging.getLogger("uvicorn.access").filter(r))
+            return r.getMessage()
+        self.assertEqual(line("/api/fundamentals?tickers=AAPL,MSFT"), '1.2.3.4:5 - "GET /api/fundamentals HTTP/1.1" 200')
+        self.assertEqual(line("/stock-detail/AAPL"), '1.2.3.4:5 - "GET /stock-detail HTTP/1.1" 200')
+        self.assertEqual(line("/api/health"), '1.2.3.4:5 - "GET /api/health HTTP/1.1" 200')
+
+    def test_failed_finnhub_calls_log_no_url(self):
+        # What requests really says: the whole URL.
+        real = requests.ConnectionError("Max retries exceeded with url: /api/v1/quote?symbol=AAPL&token=test-key")
+        with patch.object(cache, "_client", None), patch("stock_detail_route.requests.get", side_effect=real), \
+             self.assertLogs(level="INFO") as log:
+            client = TestClient(api.app)
+            client.get("/api/fundamentals?tickers=AAPL")
+            client.get("/stock-detail/AAPL")
+        # The formatter adds the traceback, so check that as well.
+        fmt = logging.Formatter()
+        ours = [fmt.format(r) for r in log.records if r.name in ("api", "stock_detail_route", "cache")]
+        self.assertTrue(any("ConnectionError" in m for m in ours))
+        self.assertClean("\n".join(ours))
+
+    def test_failed_twelve_data_calls_log_no_url(self):
+        import twelvedata_utils as td
+        real = requests.ConnectionError("Max retries exceeded with url: /time_series?symbol=AAPL&apikey=td-key")
+        with patch.object(td, "TWELVEDATA_API_KEY", "td-key"), patch.object(td.time, "sleep"), \
+             patch.object(td.requests, "get", side_effect=real), self.assertLogs("twelvedata_utils") as log, \
+             self.assertRaises(td.TwelveDataRateLimitError):
+            td.time_series_batch(["AAPL"], "2024-01-01", "2024-02-01")
+        self.assertClean(" ".join(log.output))
+
+    def test_a_price_fetch_prints_nothing(self):
+        import contextlib, io
+        import data_fetcher
+        batch = {"AAPL": {"status": "ok", "values": [{"datetime": "2024-01-02", "close": "1"}]}}
+        out = io.StringIO()
+        with patch.object(cache, "_client", None), patch.object(data_fetcher, "time_series_batch", return_value=batch), \
+             contextlib.redirect_stdout(out):
+            data_fetcher.fetch_closing_prices(["AAPL"], "2024-01-01", "2024-01-03")
+        self.assertEqual(out.getvalue(), "")
+
+    def test_cache_log_has_no_ticker(self):
+        with patch.object(cache, "_client", FakeRedis()), self.assertLogs("cache", level="INFO") as log:
+            cache.cache_get("varense:fundamentals:v3:AAPL")
+        self.assertClean(" ".join(log.output))
+
+
 if __name__ == "__main__":
     logging.basicConfig(level=logging.DEBUG)
     unittest.main(verbosity=2)

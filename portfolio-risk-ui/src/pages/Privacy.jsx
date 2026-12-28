@@ -2,7 +2,7 @@ import { TrustPage, TrustSection } from '../components/LandingLayout'
 
 export default function Privacy() {
   return (
-    <TrustPage title="Privacy Policy" updated="December 22, 2026">
+    <TrustPage title="Privacy Policy" updated="December 29, 2026">
       <TrustSection heading="What we collect">
         <p>
           If you sign in, we collect your <strong>email address</strong> through Supabase Authentication -
@@ -24,7 +24,7 @@ export default function Privacy() {
           We use <strong>Vercel Web Analytics</strong> to see how many people visit the site and which
           pages they land on. It's anonymous and cookieless - it doesn't use tracking cookies, doesn't
           build a profile of you across visits, and isn't linked to your account or email even if you're
-          signed in.
+          signed in. The stocks in a link to the app are removed before a visit is recorded.
         </p>
         <p>
           We do not collect any payment information, because Varense does not currently process payments.
@@ -41,7 +41,8 @@ export default function Privacy() {
         </p>
         <p>
           Both are public market information, not personal data about you, and neither is linked to your
-          account beyond the tickers you choose to analyse.
+          account. They receive the tickers you analyse from our server, without your name, email or
+          account.
         </p>
       </TrustSection>
 

@@ -110,23 +110,29 @@ def _throttle_finnhub():
 
 def _finnhub_get(path: str, params: dict) -> dict:
     _throttle_finnhub()
-    resp = requests.get(
-        f"{FINNHUB_BASE}/{path}",
-        params={**params, "token": FINNHUB_API_KEY},
-        # 5s, not the original 10s — stock_detail below makes up to three
-        # of these sequentially, so 10s meant up to 30s before the whole
-        # request failed. Finnhub responding at all in under 5s is the
-        # common case; when it isn't, failing faster matters more than
-        # squeezing out a slow success, especially now that a timeout on
-        # one call no longer takes the other two down with it (see
-        # stock_detail's partial-data handling).
-        timeout=5,
-    )
-    if resp.status_code == 429:
-        raise FinnhubRateLimitError()
-    if resp.status_code == 401:
-        raise FinnhubAuthError()
-    resp.raise_for_status()
+    try:
+        resp = requests.get(
+            f"{FINNHUB_BASE}/{path}",
+            params={**params, "token": FINNHUB_API_KEY},
+            # 5s, not the original 10s — stock_detail below makes up to three
+            # of these sequentially, so 10s meant up to 30s before the whole
+            # request failed. Finnhub responding at all in under 5s is the
+            # common case; when it isn't, failing faster matters more than
+            # squeezing out a slow success, especially now that a timeout on
+            # one call no longer takes the other two down with it (see
+            # stock_detail's partial-data handling).
+            timeout=5,
+        )
+        if resp.status_code == 429:
+            raise FinnhubRateLimitError()
+        if resp.status_code == 401:
+            raise FinnhubAuthError()
+        resp.raise_for_status()
+    except requests.RequestException as e:
+        # The same class without its own message, which holds the whole URL, API key
+        # and ticker included, and would end up in the logs.
+        status = getattr(e.response, "status_code", None)
+        raise type(e)(f"Finnhub {path}: {type(e).__name__}{f' {status}' if status else ''}") from None
     return resp.json()
 
 
@@ -212,17 +218,17 @@ def _raise_for_total_failure(errors: list, ticker: str):
     """
     for e in errors:
         if isinstance(e, FinnhubAuthError):
-            logger.error("Finnhub rejected the API key (401) fetching /stock-detail/%s — "
-                          "check FINNHUB_API_KEY in the environment", ticker)
+            logger.error("Finnhub rejected the API key (401) fetching /stock-detail — "
+                          "check FINNHUB_API_KEY in the environment")
             raise HTTPException(status_code=503, detail=GENERIC_ERROR_DETAIL)
     for e in errors:
         if isinstance(e, FinnhubRateLimitError):
             raise HTTPException(status_code=503, detail=RATE_LIMIT_DETAIL)
     for e in errors:
         if isinstance(e, requests.RequestException):
-            logger.error("Finnhub request failed in /stock-detail/%s: %s", ticker, e, exc_info=e)
+            logger.error("Finnhub request failed in /stock-detail: %s", e, exc_info=e)
             raise HTTPException(status_code=500, detail=GENERIC_ERROR_DETAIL)
-    logger.error("Unhandled error(s) in /stock-detail/%s: %s", ticker, errors, exc_info=errors[0])
+    logger.error("Unhandled error(s) in /stock-detail: %s", errors, exc_info=errors[0])
     raise HTTPException(status_code=500, detail=GENERIC_ERROR_DETAIL)
 
 

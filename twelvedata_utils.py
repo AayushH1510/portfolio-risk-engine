@@ -221,8 +221,9 @@ def time_series_batch(symbols: list[str], start_date: str, end_date: str, interv
             # through the same branch as an actual 429 below, and — if it
             # still fails after that retry — reaches the caller through the
             # same well-tested, non-blaming 503 path instead of a bare 500.
-            logger.warning("Twelve Data request failed (%s): %s", type(e).__name__, e)
-            raise TwelveDataRateLimitError(symbols) from e
+            # The class name only: the message holds the whole URL, API key and tickers included.
+            logger.warning("Twelve Data request failed (%s)", type(e).__name__)
+            raise TwelveDataRateLimitError(symbols) from None
         _track_call(len(symbols))
         if resp.status_code == 401:
             raise TwelveDataAuthError()

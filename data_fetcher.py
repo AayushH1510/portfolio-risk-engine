@@ -121,9 +121,6 @@ def fetch_closing_prices(
     # so "aapl " and "AAPL" both work
     tickers = [t.strip().upper() for t in tickers]
 
-    print(f"Fetching data for: {tickers}")
-    print(f"Period: {start_date} -> {end_date}")
-
     batch = time_series_batch(tickers, start_date=start_date, end_date=end_date)
     prices, not_found, ambiguous = _prices_from_batch(batch, tickers)
 
