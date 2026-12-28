@@ -1241,8 +1241,3 @@ html .compare-actions .btn-primary { flex: 0 1 220px; width: auto; }
 .page-prose strong { font-weight: 500; color: var(--text-1); }
 .page-prose p a { color: var(--accent); overflow-wrap: anywhere; }
 .page-prose p a:hover { color: var(--accent-hover); }
-.page-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; margin-top: auto; padding: 24px; border-top: 1px solid var(--line-1); font-size: 12px; text-align: center; color: var(--text-4); }
-.page-footer-links { display: flex; gap: 18px; }
-.page-footer a { position: relative; transition: color var(--dur-fast) var(--ease); }
-.page-footer a::before { content: ''; position: absolute; inset: -11px -6px; }
-.page-footer a:hover { color: var(--text-2); }

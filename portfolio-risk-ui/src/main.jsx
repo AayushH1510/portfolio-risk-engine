@@ -12,6 +12,7 @@ import './site.css'
 import Landing from './pages/Landing.jsx'
 import Logo from './components/Logo.jsx'
 import { SpinnerIcon } from './components/Icons.jsx'
+import { withoutQuery } from './lib/analytics.js'
 
 // The app shell (tab components, Recharts, the Supabase client, everything
 // under App.jsx) is the vast majority of the production bundle — a plain
@@ -25,12 +26,13 @@ const App = lazy(() => import('./App.jsx'))
 // route) stays a static import — it's the page this split exists to get to
 // first paint fastest, so it must never itself wait on a Suspense fallback.
 // Everything else reachable from the nav/footer but not rendered on "/" —
-// the alternate landing page, methodology, privacy, terms — doesn't need to
+// the alternate landing page, about, methodology, privacy, terms — doesn't need to
 // be in that same first download either. LandingPro in particular pulls in
 // an entirely separate component tree (components/LandingLayout.jsx) that
 // "/" never touches, so this is a clean split with no shared code moved
-// twice. All four share the same Suspense boundary /app already uses below
+// twice. All five share the same Suspense boundary /app already uses below
 // (one boundary wraps the whole <Routes>), so no new fallback is needed.
+const About = lazy(() => import('./pages/About.jsx'))
 const LandingPro = lazy(() => import('./pages/LandingPro.jsx'))
 const Methodology = lazy(() => import('./pages/Methodology.jsx'))
 const Privacy = lazy(() => import('./pages/Privacy.jsx'))
@@ -62,6 +64,7 @@ createRoot(document.getElementById('root')).render(
           <Route path="/" element={<Landing />} />
           <Route path="/pro" element={<LandingPro />} />
           <Route path="/methodology" element={<Methodology />} />
+          <Route path="/about" element={<About />} />
           <Route path="/app" element={<App />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />
@@ -73,6 +76,6 @@ createRoot(document.getElementById('root')).render(
         URL changes only (BrowserRouter navigations); switching tabs inside
         /app is React state, not a route change, so it won't register as a
         page view — that's expected, not a gap, per the request. */}
-    <Analytics />
+    <Analytics beforeSend={withoutQuery} />
   </StrictMode>,
 )

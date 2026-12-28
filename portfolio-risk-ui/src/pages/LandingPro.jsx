@@ -1,6 +1,7 @@
 import {
-  LandingPage, LandingHeader, LandingHero, LandingFeatureGrid, LandingHowItWorks, LandingFooter,
+  LandingPage, LandingHeader, LandingHero, LandingFeatureGrid, LandingHowItWorks,
 } from '../components/LandingLayout'
+import Footer from '../components/landing/Footer'
 
 const FEATURES = [
   {
@@ -45,7 +46,7 @@ export default function LandingPro() {
       />
       <LandingFeatureGrid features={FEATURES} />
       <LandingHowItWorks steps={STEPS} />
-      <LandingFooter />
+      <Footer />
     </LandingPage>
   )
 }

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import Footer from './landing/Footer'
 import Logo from './Logo'
 import { useWindowScroll } from '../hooks/useWindowScroll'
 
@@ -58,18 +59,6 @@ export function LandingHowItWorks({ steps }) {
   )
 }
 
-export function LandingFooter() {
-  return (
-    <footer className="page-footer">
-      <span>Varense - educational tool only. Not financial advice. Past performance does not guarantee future results.</span>
-      <span className="page-footer-links">
-        <Link to="/privacy">Privacy</Link>
-        <Link to="/terms">Terms</Link>
-      </span>
-    </footer>
-  )
-}
-
 // ─── Privacy and Terms ─────────────────────────────────────────────────────
 
 export function TrustPage({ title, updated, children }) {
@@ -81,7 +70,7 @@ export function TrustPage({ title, updated, children }) {
         <div className="page-updated">Last updated {updated}</div>
         {children}
       </main>
-      <LandingFooter />
+      <Footer />
     </LandingPage>
   )
 }
