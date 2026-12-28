@@ -14,7 +14,7 @@ export function heavyPending(name, { heavyLoading, heavyError, heavyRateLimited,
     : `${name} is not available for this run.`
   const short = heavyLoading ? 'Full analysis loading' : 'Not available for this run'
   const body = heavyError && !heavyLoading
-    ? (heavyRateLimited ? <BusyNotice onRetry={onRetryHeavy} /> : <ChartEmpty>{heavyError}</ChartEmpty>)
+    ? (heavyRateLimited ? <BusyNotice busy={heavyRateLimited} onRetry={onRetryHeavy} /> : <ChartEmpty>{heavyError}</ChartEmpty>)
     : <ChartEmpty>{text}</ChartEmpty>
   return { text, short, body }
 }

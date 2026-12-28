@@ -105,6 +105,9 @@ export const fmtDate  = iso => dateText(iso, { day: 'numeric', month: 'short', y
 export const fmtDay   = iso => dateText(iso, { day: 'numeric', month: 'short' })
 export const fmtMonth = iso => dateText(iso, { month: 'short', year: '2-digit' })
 
+// "04:00", in the reader's own time zone.
+export const fmtTime = time => new Date(time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+
 // Splits a formatted value from its unit so the unit can be set dimmer:
 // "81/100" → ["81", "/100"], "−16.2%" → ["−16.2", "%"].
 export function splitUnit(text) {

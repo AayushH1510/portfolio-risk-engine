@@ -3,7 +3,7 @@ import Figure from './Figure'
 import {
   ComposedChart, Line, ReferenceLine, XAxis, YAxis, Tooltip, ResponsiveContainer,
 } from 'recharts'
-import { isRateLimited } from '../lib/rateLimit'
+import { busyInfo } from '../lib/rateLimit'
 import BusyNotice from './BusyNotice'
 import { ChartTooltip, SquareMarker } from './ChartParts'
 import { CloseIcon } from './Icons'
@@ -63,7 +63,7 @@ export default function StockDrawer({ ticker, weight, history, onClose }) {
   const [stock, setStock]         = useState(null)
   const [loading, setLoading]     = useState(true)
   const [error, setError]         = useState(null)
-  const [rateLimited, setRateLimited] = useState(false)
+  const [rateLimited, setRateLimited] = useState(null)
   const [visible, setVisible]     = useState(false)
   // Bumped by the retry button below to force the fetch effect to re-run
   // for the same ticker — its value never means anything beyond "changed
@@ -94,7 +94,7 @@ export default function StockDrawer({ ticker, weight, history, onClose }) {
     let cancelled = false
     setLoading(true)
     setError(null)
-    setRateLimited(false)
+    setRateLimited(null)
     setStock(null)
 
     const controller = new AbortController()
@@ -104,12 +104,7 @@ export default function StockDrawer({ ticker, weight, history, onClose }) {
       .then(async r => {
         const d = await r.json()
         if (!r.ok) {
-          if (isRateLimited(r.status, d.detail)) {
-            const busy = new Error(d.detail)
-            busy.rateLimited = true
-            throw busy
-          }
-          throw new Error(d.detail || 'Could not load data')
+          throw Object.assign(new Error(d.detail || 'Could not load data'), { busy: busyInfo(r.status, d) })
         }
         if (cancelled) return
         setStock(d)
@@ -120,7 +115,7 @@ export default function StockDrawer({ ticker, weight, history, onClose }) {
         const message = e.name === 'AbortError'
           ? 'Taking too long to respond. Please try again.'
           : (e.message || 'Could not load data')
-        setRateLimited(e.rateLimited === true)
+        setRateLimited(e.busy ?? null)
         setError(message)
         setLoading(false)
       })
@@ -172,7 +167,7 @@ export default function StockDrawer({ ticker, weight, history, onClose }) {
         <div className="drawer-scroll" aria-busy={loading}>
           {loading && <span role="status" className="visually-hidden">Loading {ticker}</span>}
 
-          {error && rateLimited && <BusyNotice onRetry={() => setRetryCount(c => c + 1)} />}
+          {error && rateLimited && <BusyNotice busy={rateLimited} onRetry={() => setRetryCount(c => c + 1)} />}
 
           {error && !rateLimited && (
             <div role="alert" className="sidebar-section">

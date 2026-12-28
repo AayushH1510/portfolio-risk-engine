@@ -445,7 +445,7 @@ export default function App() {
 
         <main className="app-main">
           {error && (rateLimited
-            ? <BusyNotice onRetry={retryRun} />
+            ? <BusyNotice busy={rateLimited} onRetry={retryRun} />
             : <div className="notice" role="alert">{error}</div>)}
 
           {link?.error && !hasRun && !loading && (

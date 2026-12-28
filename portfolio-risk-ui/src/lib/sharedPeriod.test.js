@@ -39,6 +39,19 @@ test('a short-history stock gives the real dates, day count and wording', () => 
   assert.equal(samePeriod({ period }, response(dates)), false)
 })
 
+test('the holding that cuts the period short is named', () => {
+  const dates = weekdays('2025-10-22', '2026-12-24')
+  const full = { first: '2007-02-20', last: '2026-12-24' }
+  const note = (price_dates, d = dates) => withSharedPeriod({ ...response(d), price_dates }, three).period.short.note
+  const arm = { first: '2025-10-21', last: '2026-12-24' }
+  assert.equal(note({ AAPL: full, ARM: arm, NVDA: { ...full, first: '2025-01-06' } }), 'Based on 14 months, from 22 Oct 2025, because ARM has no earlier prices.')
+  const stopped = weekdays('2023-12-29', '2025-06-30')
+  assert.match(note({ AAPL: full, ARM: full, NVDA: { ...full, last: '2025-06-30' } }, stopped), /because NVDA has no later prices\.$/)
+  assert.match(note({ AAPL: full, ARM: arm, NVDA: { ...full, last: '2026-06-30' } }, weekdays('2025-10-22', '2026-06-30')), /because ARM has no earlier prices and NVDA has no later ones\.$/)
+  // Dates that don't explain the period: nobody is blamed.
+  assert.match(note({ AAPL: full, ARM: full, NVDA: full }), /because not every holding has prices for the full period\.$/)
+})
+
 test('one holding on its own is named, even when the whole response starts late', () => {
   const data = { ...response(weekdays('2025-10-22', '2026-12-24')), period: { start: '2025-10-21', end: '2026-12-24' } }
   const { period } = withSharedPeriod(data, { tickers: ['ARM'], startDate: '2023-12-28' })
