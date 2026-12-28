@@ -741,15 +741,17 @@ class LogPrivacyTests(unittest.TestCase):
         with patch.object(td, "TWELVEDATA_API_KEY", "td-key"), patch.object(td.time, "sleep"), \
              patch.object(td.requests, "get", side_effect=real), self.assertLogs("twelvedata_utils") as log, \
              self.assertRaises(td.TwelveDataRateLimitError):
-            td.time_series_batch(["AAPL"], "2024-01-01", "2024-02-01")
+            td.time_series_batch(["AAPL"])
         self.assertClean(" ".join(log.output))
 
     def test_a_price_fetch_prints_nothing(self):
         import contextlib, io
         import data_fetcher
+        import price_store
         batch = {"AAPL": {"status": "ok", "values": [{"datetime": "2024-01-02", "close": "1"}]}}
         out = io.StringIO()
-        with patch.object(cache, "_client", None), patch.object(data_fetcher, "time_series_batch", return_value=batch), \
+        with patch.object(cache, "_client", None), patch.object(price_store, "time_series_batch", return_value=batch), \
+             patch.dict(price_store._memory, clear=True), \
              contextlib.redirect_stdout(out):
             data_fetcher.fetch_closing_prices(["AAPL"], "2024-01-01", "2024-01-03")
         self.assertEqual(out.getvalue(), "")

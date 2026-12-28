@@ -8,6 +8,7 @@ Run: venv/Scripts/python.exe -m unittest test_stats_engine -v
 """
 
 import unittest
+from datetime import date
 from unittest.mock import patch
 
 import numpy as np
@@ -212,8 +213,10 @@ class StressEndpointTests(unittest.TestCase):
         scenarios, _ = self.run_endpoint(self.prices(), ["A"])
         self.assertEqual(scenarios[0]["recovery_days"], len(pd.bdate_range("2009-03-09", "2014-06-02")) - 1)
 
-    def test_request_stays_under_the_providers_row_limit(self):
-        self.assertLess(len(pd.bdate_range("2007-10-01", api.STRESS_LAST_DAY)) * 252 / 261, 5000)
+    def test_prices_are_asked_for_up_to_today(self):
+        # A recovery is searched to the last price there is (rows past 5,000: test_prices.py).
+        _, fetch = self.run_endpoint(self.prices(), ["A"])
+        self.assertEqual(fetch.call_args.kwargs["end_date"], date.today().isoformat())
 
     def test_holding_listed_partway_gets_no_figure_of_its_own(self):
         scenarios, _ = self.run_endpoint(self.prices(), ["V"])

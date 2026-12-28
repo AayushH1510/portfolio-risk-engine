@@ -137,7 +137,7 @@ def cache_incr(key: str, ttl: int, by: int = 1) -> int | None:
     creates the key (detected as "the new value equals what we just added",
     i.e. it started from 0) so repeated calls don't keep pushing the
     expiry back — this is a fixed-window daily counter (see
-    twelvedata_utils.py's call-volume tracking), not a rolling one.
+    twelvedata_credits.py), not a rolling one.
 
     Separate from `cached`/`cache_get`/`cache_set` above: those cache a
     function's pickled return value, this just counts. No-ops (returns
@@ -153,6 +153,37 @@ def cache_incr(key: str, ttl: int, by: int = 1) -> int | None:
         return count
     except Exception:
         return None
+
+
+def cache_set_count(key: str, value: int, ttl: int) -> None:
+    """Set a cache_incr counter to a known value."""
+    if _client is None:
+        return
+    try:
+        _client.setex(key, ttl, value)
+    except Exception as e:
+        logger.warning("Redis set failed for %s: %s", _name(key), _err(e))
+
+
+def cache_add(key: str, ttl: int) -> bool:
+    """Create a key, as a lock. False only if another holder has it: without Redis there is
+    nobody to share a lock with, so it counts as taken by the caller."""
+    if _client is None:
+        return True
+    try:
+        return bool(_client.set(key, 1, nx=True, ex=ttl))
+    except Exception as e:
+        logger.warning("Redis lock failed for %s: %s", _name(key), _err(e))
+        return True
+
+
+def cache_delete(key: str) -> None:
+    if _client is None:
+        return
+    try:
+        _client.delete(key)
+    except Exception as e:
+        logger.warning("Redis delete failed for %s: %s", _name(key), _err(e))
 
 
 def cached(ttl: int, prefix: str | None = None, should_cache=None):
