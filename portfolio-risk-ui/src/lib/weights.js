@@ -13,6 +13,10 @@ export function evenPercents(n) {
   return Array.from({ length: n }, (_, i) => (i === n - 1 ? 100 - each * (n - 1) : each) / 100)
 }
 
+// The split a landing page link opens with: 34/33/33, as in the page's own example,
+// so the figures there and in the app agree.
+export const linkPercents = n => evenPercents(n).reverse()
+
 // True for an even split that was rounded to whole percents (33/33/34).
 export const isEvenSplit = weights => Math.max(...weights) - Math.min(...weights) < 0.0101
 

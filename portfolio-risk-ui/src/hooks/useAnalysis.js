@@ -3,7 +3,7 @@ import axios from 'axios'
 import { format, subMonths, subYears } from 'date-fns'
 import { errorMessage } from '../lib/errorMessage'
 import { isRateLimitError } from '../lib/rateLimit'
-import { evenPercents } from '../lib/weights'
+import { evenPercents, linkPercents } from '../lib/weights'
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
@@ -35,7 +35,7 @@ const INITIAL = FIXTURE ?? {
 // three years, as on the landing page.
 export function useAnalysis(linkTickers) {
   const [tickers, setTickers]           = useState(linkTickers ?? INITIAL.tickers)
-  const [weights, setWeights]           = useState(() => (linkTickers ? evenPercents(linkTickers.length) : INITIAL.weights))
+  const [weights, setWeights]           = useState(() => (linkTickers ? linkPercents(linkTickers.length) : INITIAL.weights))
   const [period, setPeriod]             = useState(linkTickers ? '3Y' : INITIAL.period)
   const [portfolioValue, setPortfolioValue] = useState(INITIAL.portfolioValue)
   const [benchmark, setBenchmark]           = useState(INITIAL.benchmark)

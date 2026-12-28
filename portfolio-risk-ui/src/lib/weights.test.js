@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { evenPercents, equalWeights, isEvenSplit, wholeDollars, wholePercents } from './weights.js'
+import { evenPercents, equalWeights, isEvenSplit, linkPercents, wholeDollars, wholePercents } from './weights.js'
 
 const sum = list => list.reduce((a, b) => a + b, 0)
 
@@ -35,4 +35,11 @@ test('evenPercents splits into whole percents that add up', () => {
   assert.deepEqual(evenPercents(3), [0.33, 0.33, 0.34])
   assert.deepEqual(evenPercents(1), [1])
   for (const n of [1, 2, 3, 4, 5]) assert.ok(Math.abs(evenPercents(n).reduce((a, b) => a + b) - 1) < 1e-9)
+})
+
+test('a link gives the leftover percent to the first holding, editing tickers to the last', () => {
+  assert.deepEqual(linkPercents(3), [0.34, 0.33, 0.33])
+  assert.deepEqual(linkPercents(1), [1])
+  assert.deepEqual(linkPercents(5), [0.2, 0.2, 0.2, 0.2, 0.2])
+  assert.deepEqual(evenPercents(3), [0.33, 0.33, 0.34])
 })
