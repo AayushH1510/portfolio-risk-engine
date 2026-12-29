@@ -13,7 +13,6 @@ export interface Link {
   label: string;
   href: string;
   /** The app's buttons: 'primary' = mint fill, 'secondary' = outlined, 'quiet' = text only */
-  variant?: 'primary' | 'secondary' | 'quiet';
   newTab?: boolean;
 }
 

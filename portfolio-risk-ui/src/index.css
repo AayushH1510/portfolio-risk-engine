@@ -195,7 +195,6 @@ html input[type="range"] {
   color: var(--text-3);
 }
 /* Section labels on the landing pages, where the text around them is larger. */
-.label-lg { font-size: 11px; }
 .label-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .heading {
   min-width: 0;
@@ -1211,7 +1210,7 @@ html .compare-actions .btn-primary { flex: 0 1 220px; width: auto; }
 /* Headings on every site page, / and /methodology included: the variable Newsreader
    at weight 500. The wordmark stays at 300. The app keeps the :root value. */
 .site, .page { --font-display: 'Newsreader Site', 'Newsreader Site Fallback', Georgia, serif; font-optical-sizing: auto; }
-.page .heading, .site.method .heading { font-weight: 500; }
+.page .heading { font-weight: 500; }
 .page { min-height: 100dvh; display: flex; flex-direction: column; font-size: 15px; }
 .page-loading { height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 16px; background: var(--atmosphere), var(--bg); color: var(--text-1); font-family: var(--font-body); font-size: 13px; }
 .page-loading > span { display: inline-flex; align-items: center; gap: 8px; color: var(--text-3); }

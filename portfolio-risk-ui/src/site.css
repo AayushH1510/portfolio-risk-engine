@@ -6,20 +6,9 @@
 .site { position: relative; overflow-x: clip; font-size: 15px; font-weight: 300; color: var(--text-1); }
 .site--solid { background: var(--bg); }
 .site-wrap { width: 100%; max-width: var(--layout-maxWidth); margin: 0 auto; }
-/* --pad-y is also the scroll offset: a section reached through a link (#what, /#how)
-   puts its first line anchorGap below the nav bar, whatever its own padding. */
-.site-section { --pad-y: var(--layout-sectionPadY); padding: var(--pad-y) var(--layout-gutter); scroll-margin-top: calc(var(--layout-navHeight) + var(--layout-anchorGap) - var(--pad-y)); }
-.site-section--band { --pad-y: var(--layout-sectionPadYBand); border-top: 1px solid var(--line-1); background: var(--surface-1); }
-.site-section--tight { --pad-y: 80px; border-top: 1px solid var(--line-1); }
-.site-section h1, .site-section h2 { text-wrap: balance; }
-.site-body { color: var(--text-2); text-wrap: pretty; }
-.site-body strong { font-weight: 400; color: var(--text-1); }
-.site-rule { padding-top: 16px; border-top: 1px solid var(--line-2); }
-
-/* A numbered label on the left, content on the right. Below 768px it stacks:
-   the label column's 150px floor would leave the content about 100px. */
-.site-frame { display: grid; grid-template-columns: var(--layout-labelColumn) minmax(0, 1fr); gap: var(--layout-sectionGap); align-items: start; }
-.site-frame > :last-child { min-width: 0; }
+/* The homepage's sections (/#what). --pad-y is also the scroll offset: a section reached
+   through a link puts its first line anchorGap below the nav bar, whatever its own padding. */
+.site-section { --pad-y: 128px; padding: var(--pad-y) var(--layout-gutter) 0; scroll-margin-top: calc(var(--layout-navHeight) + var(--layout-anchorGap) - var(--pad-y)); }
 
 /* ── Nav ────────────────────────────────────────────────────────────────── */
 /* A glass bar across the top, so the smoke shows through it. The glass is a
@@ -55,11 +44,6 @@
 .site-menu a:hover { background: rgb(246 241 234 / 0.06); }
 .site-menu-scrim { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / 0.55); }
 
-/* Shared by / and /methodology */
-.site-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
-.site-center { max-width: 800px; margin: 0 auto; text-align: center; }
-.site-center .type-lead { margin: 24px auto 32px; }
-.site-center .site-actions { justify-content: center; }
 .site-footer { padding: 60px var(--layout-gutter) 46px; border-top: 1px solid var(--line-1); font-size: 14px; font-weight: 400; color: var(--text-3); }
 .site-footer-main { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 48px; }
 .site-footer-about { max-width: 330px; font-size: 13px; line-height: 1.7; }
@@ -80,7 +64,6 @@
   :root { --layout-navHeight: var(--layout-navHeightPhone); }
 }
 @media (max-width: 768px) {
-  .site-frame { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   /* Wide photos and buttons pass right under the logo here. */
   .site-nav { --nav-tint: 0.72; }
   .site-nav-links { display: none; }
@@ -88,17 +71,12 @@
   .site-nav-row { grid-template-columns: auto auto; justify-content: space-between; }
   .site-nav-row > :last-child { grid-column: auto; }
   .site-nav-toggle { display: grid; }
-  .site-section { --pad-y: 96px; }
-  .site-section--tight { --pad-y: 64px; }
 }
 
 /* ── / ──────────────────────────────────────────────────────────────────── */
-/* 1180px wide, narrower than /methodology. /pro, /privacy and /terms share its nav and footer. */
-.home, .page { --layout-maxWidth: 1180px; --layout-gutter: 24px; }
 .home { color: var(--text-2); }
 .home :is(h1, h2, h3) { color: var(--text-1); text-wrap: balance; }
 .home p { text-wrap: pretty; }
-.home .site-section { --pad-y: 128px; padding-bottom: 0; }
 .home #what, .home #next { --pad-y: 150px; }
 .home-body { font-size: 18px; line-height: 1.6; }
 .home-split { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 32px 64px; }
@@ -384,22 +362,62 @@
 @media (max-width: 768px) { .about-body { grid-template-columns: minmax(0, 1fr); } }
 
 /* ── /methodology ───────────────────────────────────────────────────────── */
-/* Long identifiers in the text have to be able to break on a phone. */
-.method { overflow-wrap: anywhere; }
-.method code { padding: 1px 5px; border-radius: 5px; background: rgb(246 241 234 / 0.06); font-family: var(--font-num); font-size: 0.84em; font-weight: 400; color: var(--text-1); }
-.method pre { min-width: 0; padding: 16px 18px; border: 1px solid var(--line-1); border-radius: 14px; background: var(--surface-2); font-family: var(--font-num); font-size: 13px; font-weight: 400; line-height: 1.75; white-space: pre-wrap; color: var(--text-1); }
-.method pre[data-kind="code"] { background: var(--surface-3); color: var(--text-2); }
-.method .site-body { max-width: 760px; }
-.method-block { display: grid; gap: 12px; min-width: 0; }
-.method-metric { display: grid; gap: 28px; }
-.method-where { padding-left: 20px; border-left: 1px solid var(--line-strong); }
+/* The index on the left, the measures on the right. No boxes and no rules between them:
+   the space and the headings do that. */
+.method { font-size: 17px; line-height: 1.65; color: var(--text-2); }
+.method :is(h1, h2, h3) { color: var(--text-1); text-wrap: balance; }
+.method p { text-wrap: pretty; }
+.method-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px 40px; padding: clamp(48px, 9svh, 88px) var(--layout-gutter) clamp(44px, 8svh, 72px); }
+.method-head, .method-cols { box-sizing: content-box; width: auto; }
+.method-head h1 > span { display: block; }
+.method-head p { max-width: 390px; }
+.method-cols { display: grid; grid-template-columns: 210px minmax(0, 680px); gap: 100px; align-items: start; padding: 0 var(--layout-gutter) 60px; }
+/* The margin and padding cancel out: they leave room for the focus ring. */
+.method-index { position: sticky; top: calc(var(--layout-navHeight) + var(--layout-anchorGap)); max-height: calc(100svh - var(--layout-navHeight) - var(--layout-anchorGap) - 12px); overflow-y: auto; scrollbar-width: none; margin: -4px; padding: 4px; font-size: 15px; line-height: 1.3; }
+.method-index ul { list-style: none; }
+.method-index > div + div { margin-top: clamp(6px, 1.5svh, 18px); }
+.method-index .method-group { display: block; padding: 3px 0; font-family: var(--font-display); font-size: 16px; font-weight: 500; color: var(--text-1); }
+.method-index li a { display: block; padding: clamp(1px, 0.4svh, 5px) 0; color: var(--text-3); transition: color var(--dur-fast) var(--ease); }
+.method-index a:hover { color: var(--accent); }
+.method-index li a[aria-current] { font-weight: 400; color: var(--text-1); }
+.method-index li a[aria-current]::before { content: ''; display: inline-block; width: 14px; height: 1px; margin-right: 9px; vertical-align: middle; background: var(--accent); }
+.method-group-block + .method-group-block { margin-top: 110px; }
+.method-group-block > h2 { margin-bottom: 40px; }
+.method-group-block, .method-entry { scroll-margin-top: calc(var(--layout-navHeight) + var(--layout-anchorGap)); }
+.method-entry + .method-entry { margin-top: 64px; }
+.method-entry > h3 { margin-bottom: 8px; }
+.method-entry > p + p, .method-detail > * + * { margin-top: 14px; }
+.method-example { color: var(--text-1); }
+.method .num { font-weight: 400; letter-spacing: -0.04em; }
+.method-choice > span { font-weight: 400; color: var(--caution); }
+/* The padding keeps tall fractions inside the box that scrolls. */
+.method-formula { margin: 16px 0; padding: 8px 0; overflow-x: auto; scrollbar-width: thin; white-space: nowrap; color: var(--text-1); }
+.method-formula math { font-size: 25px; }
+.method-formula :is(mtext, mn) { font-family: var(--font-display); }
+.method-more { margin-top: 10px; }
+.method-more > summary { display: inline-flex; align-items: center; min-height: 44px; border-radius: 4px; font-size: 15px; color: var(--accent); list-style: none; cursor: pointer; }
+.method-more > summary::-webkit-details-marker { display: none; }
+.method-more > summary::after { content: '+' / ''; margin-left: 8px; font-family: var(--font-num); }
+.method-more[open] > summary::after { content: '−' / ''; }
+.method-more > summary:hover { color: var(--accent-hover); }
+.method-detail { padding: 4px 0 6px; font-size: 16px; }
+.method-detail pre { overflow-x: auto; padding: 14px 16px; border-radius: var(--r-control); background: rgb(246 241 234 / 0.05); font-family: var(--font-num); font-size: 13px; font-weight: 400; line-height: 1.7; color: var(--text-1); }
+.method-settings { margin-top: 18px; }
+.method-settings > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 24px; padding: 9px 0; }
+.method-settings dd { color: var(--text-1); }
+.method-end { margin-top: 90px; font-size: 15px; color: var(--text-3); }
 .method-back { color: var(--text-1); }
-/* Wrapped rows, not auto-fit columns, so a short last row fills its line
-   (six constants, five choices). */
-.method-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
-.method-grid > .card { flex: 1 1 100%; }
-.method-grid .num { margin: 8px 0 10px; font-size: 22px; font-weight: 300; letter-spacing: -0.06em; }
-.method-grid .heading { margin-bottom: 14px; font-size: 22px; overflow-wrap: break-word; }
-@media (min-width: 600px) { .method-grid[data-kind="constants"] > .card { flex-basis: calc(50% - 6px); } }
-@media (min-width: 900px) { .method-grid > .card, .method-grid[data-kind="constants"] > .card { flex-basis: calc((100% - 24px) / 3); } }
+@media (max-width: 1023px) { .method-cols { grid-template-columns: 190px minmax(0, 1fr); gap: 48px; } .method-formula math { font-size: 24px; } }
+@media (max-width: 768px) {
+  .method-cols { grid-template-columns: minmax(0, 1fr); gap: 64px; }
+  .method-index { position: static; max-height: none; columns: 2; column-gap: 24px; }
+  .method-index > div { break-inside: avoid; margin-bottom: 20px; }
+  .method-index > div + div { margin-top: 0; }
+  .method-index li a { padding: 8px 0; }
+  /* Everything is off screen from here once you scroll, so there is nothing to mark. */
+  .method-index li a[aria-current] { font-weight: inherit; color: var(--text-3); }
+  .method-index li a[aria-current]::before { content: none; }
+  .method-group-block + .method-group-block { margin-top: 84px; }
+  .method-formula math { font-size: min(19px, 4.2vw); }
+}
 @media (max-width: 600px) { .method-back { display: none; } }

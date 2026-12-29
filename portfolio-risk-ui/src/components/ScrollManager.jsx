@@ -20,6 +20,7 @@ import { useLocation, useNavigationType } from 'react-router-dom'
 
 const STORAGE_KEY = 'varense:scroll-positions'
 const RESTORE_BUDGET_MS = 3000
+const LOAD_BUDGET_MS = 15000
 const RESTORE_SETTLE_MS = 500
 const INPUT_EVENTS = ['wheel', 'touchstart', 'keydown', 'mousedown', 'pointerdown']
 
@@ -106,6 +107,8 @@ export default function ScrollManager() {
     const fromRouter = window.history.state !== null
     const saved = (!isInitialLoad || restoreFirst) ? loadPositions()[entryKey(location)] : undefined
     const hash = location.hash
+    // A linked section that isn't there yet: its page's code is still downloading.
+    const loading = () => hash && !(fromRouter && saved !== undefined) && !document.getElementById(decodeURIComponent(hash.slice(1)))
     const getTop = () => {
       if (navType === 'POP' && fromRouter && saved !== undefined) return saved
       if (hash) {
@@ -121,6 +124,7 @@ export default function ScrollManager() {
     // after the target is reached and clamp scroll to 0, so the position must
     // hold for RESTORE_SETTLE_MS. Any input since the restore began stops it.
     const startedAt = performance.now()
+    let deadline = startedAt + RESTORE_BUDGET_MS
     let settledAt = null
     let cancelled = false
     const apply = () => {
@@ -129,10 +133,12 @@ export default function ScrollManager() {
       const target = getTop()
       window.scrollTo({ top: target, behavior: 'instant' })
       const now = performance.now()
-      if (Math.abs(window.scrollY - target) <= 1) settledAt = settledAt ?? now
+      const waiting = loading() && now - startedAt < LOAD_BUDGET_MS
+      if (waiting) deadline = now + RESTORE_BUDGET_MS
+      if (!waiting && Math.abs(window.scrollY - target) <= 1) settledAt = settledAt ?? now
       else settledAt = null
       const held = settledAt !== null && now - settledAt >= RESTORE_SETTLE_MS
-      if (held || now - startedAt > RESTORE_BUDGET_MS) return
+      if (held || now > deadline) return
       requestAnimationFrame(apply)
     }
     requestAnimationFrame(apply)

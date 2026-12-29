@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import * as copy from './landing.ts'
+import { meta as methodology } from './methodology.ts'
 import { SAMPLE } from './sampleData.js'
 import { fmtMoneyFull, fmtPct, fmtRatio } from '../lib/format.js'
 import { withMeta } from '../lib/pageMeta.js'
@@ -49,9 +50,10 @@ test('the page title, description and share text repeat the hero', () => {
   assert.ok(!html.includes('downside'))
 })
 
-test('the /about file has its own title, description and share text', () => {
-  const html = withMeta(readFileSync(new URL('../../index.html', import.meta.url), 'utf8'), copy.about.meta)
-  const { title, description, share, url } = copy.about.meta
+for (const [page, own] of Object.entries({ about: copy.about.meta, methodology })) test(`the /${page} file has its own title, description and share text`, () => {
+  const html = withMeta(readFileSync(new URL('../../index.html', import.meta.url), 'utf8'), own)
+  const { title, description, share, url } = own
+  assert.ok(url.endsWith(`/${page}`))
   has(html, `<title>${title}</title>`, `name="description" content="${description}"`, `property="og:url" content="${url}"`)
   for (const kind of ['property="og', 'name="twitter']) has(html, `${kind}:title" content="${share}"`, `${kind}:description" content="${description}"`)
   assert.ok(!html.includes(copy.hero.lead.join(' ') + ' Plus'))
