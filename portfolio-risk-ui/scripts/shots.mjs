@@ -491,6 +491,9 @@ async function capture(page, outDir, slug, viewportLabel, results, extra = {}) {
   // it off (confirmed: two runs of identical code differed by up to 9% at
   // 1440 on some app tabs, entirely from this, before this wait existed).
   await page.evaluate(() => document.fonts.ready).catch(() => {})
+  // The homepage's 2008 line draws itself for 4s. Reduced motion skips that; this also
+  // covers a run without it.
+  await page.waitForFunction(() => !document.querySelector('.hero-chart.is-drawing'))
   const {
     scrollWidth, clientWidth, maxRight, widestSelector,
     top5Uncontained, top5VerticalOnlyContained, verticalOnlyContainedCount, containedOverflowCount,
