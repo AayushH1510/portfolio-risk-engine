@@ -62,14 +62,14 @@ export const footer = {
 
 export const hero = {
   headline: ['You know the upside.', 'What about the rest?'],
-  lead: 'See what a crash would do to your stocks, before one happens.',
+  lead: ['See what a crash would do to your stocks,', 'before one happens.'],
   inputLabel: 'Your stocks',
   tickers: 'AAPL, MSFT, GOOGL',
   action: 'See my risk',
   note: 'Free, no account',
   chart: {
     start: ['$10,000', 'Dec 2007'],
-    low: ['$4,260', 'Eleven months later,', 'Nov 2008'],
+    low: ['$4,260', 'Nov 2008'],
     back: ['Back to even,', 'Apr 2010'],
     caption: '$10,000 in Apple, Microsoft and Google, kept at the same split all the way through.',
     description: 'A $10,000 portfolio of Apple, Microsoft and Google falls to $4,260 in November 2008 and returns to $10,000 in April 2010.',

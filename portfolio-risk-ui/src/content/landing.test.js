@@ -38,7 +38,8 @@ test('the hero matches the 2008 line', () => {
 
 test('the page title, description and share text repeat the hero', () => {
   const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
-  const { headline, lead } = copy.hero
+  const { headline } = copy.hero
+  const lead = copy.hero.lead.join(' ')
   const meta = name => html.match(new RegExp(`(?:name|property)="${name}" content="([^"]*)"`))[1]
   for (const name of ['og:title', 'twitter:title']) assert.equal(meta(name), headline.join(' '))
   for (const name of ['description', 'og:description', 'twitter:description']) assert.ok(meta(name).startsWith(lead), name)
@@ -53,7 +54,7 @@ test('the /about file has its own title, description and share text', () => {
   const { title, description, share, url } = copy.about.meta
   has(html, `<title>${title}</title>`, `name="description" content="${description}"`, `property="og:url" content="${url}"`)
   for (const kind of ['property="og', 'name="twitter']) has(html, `${kind}:title" content="${share}"`, `${kind}:description" content="${description}"`)
-  assert.ok(!html.includes(copy.hero.lead + ' Plus'))
+  assert.ok(!html.includes(copy.hero.lead.join(' ') + ' Plus'))
 })
 
 test('the footer works from every page, and only promises what the page has', () => {

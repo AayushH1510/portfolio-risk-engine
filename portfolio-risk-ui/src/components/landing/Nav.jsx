@@ -20,27 +20,58 @@ function MobileMenu({ open, onClose, nav }) {
   )
 }
 
+// How far down the page you are. It sets the bar's width directly, with no re-render.
+function ScrollProgress() {
+  const ref = useRef(null)
+  useEffect(() => {
+    const update = () => {
+      const room = document.documentElement.scrollHeight - window.innerHeight
+      ref.current.style.transform = `scaleX(${room > 0 ? Math.min(1, window.scrollY / room) : 0})`
+    }
+    update()
+    // The page grows as its charts load, so watch its height as well.
+    const grows = new ResizeObserver(update)
+    grows.observe(document.body)
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    return () => { grows.disconnect(); window.removeEventListener('scroll', update); window.removeEventListener('resize', update) }
+  }, [])
+  return <div className="site-progress" aria-hidden="true"><span ref={ref} /></div>
+}
+
+// The nav link of the section on screen.
+function useCurrentSection(nav, on) {
+  const [current, setCurrent] = useState(null)
+  useEffect(() => {
+    if (!on) return
+    const update = () => {
+      const line = window.innerHeight * 0.4
+      const passed = nav.filter(l => document.querySelector(l.href)?.getBoundingClientRect().top <= line)
+      setCurrent(passed.at(-1)?.href ?? null)
+    }
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    return () => window.removeEventListener('scroll', update)
+  }, [nav, on])
+  return current
+}
+
 // On another page the section links have to lead back to /: pass home="/".
 export default function Nav({ nav, navAction, home = '' }) {
   const links = nav.map(link => ({ ...link, href: home + link.href }))
-  const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+  const current = useCurrentSection(nav, !home)
 
   return (
-    <nav className="site-nav" data-over={home ? 'page' : 'hero'} data-scrolled={scrolled || undefined} aria-label="Main">
+    <nav className="site-nav" data-over={home ? 'page' : 'hero'} aria-label="Main">
+      <ScrollProgress />
       <div className="site-wrap site-nav-row">
         {home
           ? <Link to={home} className="site-brand"><Logo variant="horizontal" size={36} /></Link>
           : <a href="#top" className="site-brand"><Logo variant="horizontal" size={36} /></a>}
         <div className="site-nav-links">
-          {links.map(link => <LandingLink key={link.href} link={link} className="page-link" />)}
+          {links.map(link => <LandingLink key={link.href} link={link} className="page-link" aria-current={link.href === current ? 'true' : undefined} />)}
         </div>
         <div className="site-nav-end">
           <LandingLink link={navAction} className="page-link site-nav-app" />
@@ -64,15 +95,16 @@ export default function Nav({ nav, navAction, home = '' }) {
 // The nav of a page that isn't the landing page (/methodology).
 export function PageNav({ title, back, action }) {
   return (
-    <nav className="site-nav" data-over="page" data-scrolled="" aria-label="Main">
+    <nav className="site-nav" data-over="page" aria-label="Main">
+      <ScrollProgress />
       <div className="site-wrap site-nav-row">
         <Link to="/" className="site-brand">
           <Logo variant="horizontal" size={36} />
           <span className="label method-back">{title}</span>
         </Link>
-        <div className="page-nav" style={{ flexWrap: 'nowrap' }}>
+        <div className="site-nav-end">
           <LandingLink link={back} className="page-link method-back" />
-          <LandingLink link={action} className="btn-outline btn-md" />
+          <LandingLink link={action} className="page-link site-nav-app" />
         </div>
       </div>
     </nav>

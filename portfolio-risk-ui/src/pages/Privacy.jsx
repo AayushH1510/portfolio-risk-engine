@@ -6,7 +6,7 @@ export default function Privacy() {
       <TrustSection heading="What we collect">
         <p>
           If you sign in, we collect your <strong>email address</strong> through Supabase Authentication -
-          we never see or store your password directly. If you sign in with Google, Google also passes on the
+          we never see or store your password directly. If you sign in with Google, Google also passes on the{' '}
           <strong>name and profile picture</strong> on your Google account, which are stored with your sign-in;
           Varense does not use them.
         </p>

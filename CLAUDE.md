@@ -76,7 +76,7 @@ Portfolio Risk Analysis Engine/
         │   ├── CountUp.jsx, HeroContours.jsx, Icons.jsx, Logo.jsx
         │   ├── ExportMenu.jsx      # PDF and CSV exports
         │   ├── OnboardingTour.jsx  # First-visit tour: highlight ring and popover
-        │   ├── LandingLayout.jsx   # Header and sections of /pro, /privacy and /terms
+        │   ├── LandingLayout.jsx   # Page shell of /pro, /privacy and /terms, and the sections of /pro
         │   ├── AuthModal.jsx, SavedPortfolios.jsx, StressTest.jsx, ...
         │   ├── HeroPanel.jsx      # Also used in the landing page's dashboard preview
         │   ├── StressResults.jsx

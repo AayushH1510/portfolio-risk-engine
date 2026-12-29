@@ -13,7 +13,7 @@ The reference mockup is `design/reference/dashboard-v2.dc.html`. It shows the lo
 ## Core rules
 
 1. **Colour is signal.** Mint is for interaction only (buttons, links, focus, active state). Loss red is for losses only. Caution amber marks "watch this". Positive figures are bone, not green.
-2. **Depth comes from lighter surfaces, not shadows.** Each layer up is a step lighter. No drop shadows on cards. (One exception: the frosted panel on the hero, which uses `backdrop-filter`, not a shadow.)
+2. **Depth comes from lighter surfaces, not shadows.** Each layer up is a step lighter. No drop shadows on cards. (Two exceptions: the frosted panel on the hero, which uses `backdrop-filter`, not a shadow, and the site pages' floating nav bar, which has both because content scrolls under it.)
 3. **Borders are alpha, never solid hex.** They blend over the smoke background and over each other.
 4. **Nested corners are concentric.** Inner radius = outer radius − padding. Never put a 16px-radius box 4px inside a 16px-radius box.
 5. **One signature gradient.** The amber smoke gradient appears in exactly two places: the hero panel and the active-tab underline. Never on cards, buttons, charts or text.
@@ -203,7 +203,7 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 
 **Chips and carousels** (benchmark picker, any horizontal list). Pills `--r-pill`, 34–40px tall. Selected: bone fill, `--bg` text. Unselected: `--surface-3`, `--line-2`. The scrolling row uses `mask: linear-gradient(90deg, transparent, black 15% 85%, transparent)`, with enough inline padding that the selected chip at either end sits outside the fade.
 
-**Buttons.** Primary: `--accent` fill, `--accent-ink` text, label font 13px/500, radius 16 in the sidebar (or 12 inside a 16px track), at least 48px tall. Outline: transparent, `--accent-line` border, `--accent` text. Dashed add-button: `1px dashed var(--accent-line)`, `--accent-wash`. Text: `.btn-text`, `--accent`. Hover brightens; no movement, no scale. `.btn-lg` is the landing size of the primary and outline buttons: 52px tall, 14px text, as wide as its label. `.btn-md` is the landing nav's: 44px tall, 14px text.
+**Buttons.** Primary: `--accent` fill, `--accent-ink` text, label font 13px/500, radius 16 in the sidebar (or 12 inside a 16px track), at least 48px tall. Outline: transparent, `--accent-line` border, `--accent` text. Dashed add-button: `1px dashed var(--accent-line)`, `--accent-wash`. Text: `.btn-text`, `--accent`. Hover brightens; no movement, no scale. `.btn-lg` is the landing size of the primary and outline buttons: 52px tall, 14px text, as wide as its label. `.btn-md` is the dashboard tour's on `/`: 44px tall, 14px text.
 
 **Icon swap.** Two icons stacked in one box. The outgoing icon goes to `opacity: 0; filter: blur(4px); transform: scale(0.6)` over `--dur` with `--ease`; the incoming one reverses that. Reduced motion: opacity only. Used for Run analysis (play → check), copy/copied and similar.
 
@@ -309,15 +309,17 @@ Never: hover scale, bounce, pulse, looping shimmer or ambient motion in the app.
 **Shared with the app** (the same class or component, never a copy):
 - Every token: colour, fonts, radii, spacing, motion. There is one stylesheet, `src/index.css`; `src/site.css` only adds landing layout and must not redefine a token.
 - Buttons (`.btn-primary`, `.btn-outline`, `.btn-text`, with `.btn-lg` and `.btn-md`), `Logo`, `.label` (`.label-lg`, 11px, for section labels), `.card`, `.pill`, `.heading`, inputs, focus ring.
-- The colour rules. Section labels are `--text-3`, step numbers `--text-3` in `--font-num`, body copy `--text-2`. Mint only on links and buttons.
-- Contrast: 4.5:1 for all text, measured on the rendered page. Text over the moving smoke uses bone at 86% on a soft dark backing (`.home-hero-copy::before`), and the menu toggle has a dark backing of its own.
+- The colour rules. Section labels are `--text-3`, step numbers `--text-3` in `--font-num`, body copy `--text-2`. Mint only on links and buttons, with one exception: the scroll progress line above the nav bar.
+- Contrast: 4.5:1 for all text, measured on the rendered page. Text over the moving smoke uses bone at 86% on a soft dark backing (`.home-hero-copy::before`). The one exception is the phone headline where the 2008 line crosses it: 3:1, the large-text limit.
 
-**Nav bar.** The same on all six pages (`components/landing/Nav.jsx` on `/`, `/about` and `/methodology`, `LandingHeader` on `/pro`, `/privacy` and `/terms`). The app's header is separate and doesn't take these sizes.
-- Height `--layout-navHeight`: 76px, border included; 64px at 600px and below (`navHeightPhone`).
-- Logo `size={36}`: a 36×25 mark and 26px wordmark.
-- Links 15px (`.page-link`), 18px to 39px apart (`clamp(18px, 2.3vw, 39px)`). On `/` they sit on the page's centre line: the row is a grid of two equal outer columns around them, so a wider logo or button doesn't push them off centre. At 768px and below they move into the menu, and the row is just logo and buttons.
-- `/` and `/about` have a plain text link, "Open the app", so "See my risk" is the page's only filled button. The other pages have `.btn-outline.btn-md`, labelled "Launch app".
-- On `/`, `/about` and `/methodology` the logo and button line up with the content's edges. On `/pro`, `/privacy` and `/terms` the header is 1140px wide over narrower content, and below 600px it drops its cross-link, which goes to `/` like the logo does.
+**Nav bar.** One floating glass bar on all six pages (`components/landing/Nav.jsx`: `Nav`, and `PageNav` on `/methodology`, which has a way back instead of section links). The app's header is separate and doesn't take these sizes.
+- The bar floats 12px below the top of the screen and is as wide as the page's content: radius 18px, 6px padding, so 12px for what is inside. The glass is `.site-nav-row::before`: a blur over a dark tint, `--nav-tint`. The tint is 0.42, and 0.72 at 768px and below, where photos and buttons pass right under the logo. It keeps the links at 4.5:1 over anything that scrolls under it.
+- `--layout-navHeight` is the 12px gap, the bar and 6px below it: 76px, or 64px at 600px and below (`navHeightPhone`).
+- Logo `size={36}`: a 36×25 mark and 26px wordmark. Below 360px only the mark is left.
+- Links 15px in bone. On `/` they sit on the page's centre line: the row is a grid of two equal outer columns around them, so a wider logo or button doesn't push them off centre. The section on screen has a light background (`aria-current`). At 768px and below they move into the menu, and the row is just logo and buttons.
+- "Open the app" is a solid bone button on every page, so "See my risk" is the only mint button on `/` and `/about`.
+- Scroll progress: a 3px mint line along the very top of the screen, on all six pages. It is decorative (`aria-hidden`) and follows the scroll directly, with no easing.
+- The bar's edges line up with the content on `/`, `/about` and `/methodology`. `/pro`, `/privacy` and `/terms` have the same 1180px bar and footer over narrower content.
 - A section reached through a link (`#what`, `/#how`, `/methodology#sharpe-ratio`) puts its first line `--layout-anchorGap` (40px) below the bar: `.site-section` sets `scroll-margin-top` from its own padding (`--pad-y`), and `ScrollManager` honours it for links that come through the router.
 
 **Footer.** One component on all six pages (`components/landing/Footer.jsx`, words in `src/content/landing.ts`): logo and version, the disclaimer, four columns of links, then the copyright and "Built for people who read the footnotes." It lines up with its page's own header. Links in `--text-2`, column headings `.label`, the last line in `--text-4`. The section links are full paths (`/#what`), so they work from any page. At 600px and below the columns go two by two.
@@ -326,13 +328,13 @@ Never: hover scale, bounce, pulse, looping shimmer or ambient motion in the app.
 
 **Stays editorial:**
 - The layout and section order of `/`. The words are in `src/content/landing.ts`, the sections in `pages/Landing.jsx` and `components/landing/`, 1180px of content. Every section has its own layout, divided by space, lines and scale. No rows of same-size boxes: cards appear only inside the dashboard preview.
-- The first screen of `/` holds only the nav bar, "You know the upside. / What about the rest?", one bold line (Plex Sans 500, `--text-1`), the ticker input, the button and "Free, no account", stacked on the left and centred top to bottom (`min-height: min(100svh, 1400px)`). The headline scales with the screen's width and height, each sentence on one line. On phones the input and the button are full width, one under the other. The space under the form is always kept for the ticker message, so it moves nothing.
-- The 2008 chart starts exactly where the first screen ends, edge to edge. It is at most 600px high (440px on phones), and never so high that the chart, its labels and its caption don't fit together below the nav bar. Only screens under about 460px high, such as a sideways phone, have to scroll within it.
-- The type scale: Newsreader 500 up to 120px, body copy 17 to 20px at weight 300. `design/tokens.json` turns into `.type-*` classes.
+- The first screen of `/` holds only the nav bar, "You know the upside. / What about the rest?", a two-line lead (Newsreader 400, the second line `--caution`), the ticker input, the button, "Free, no account" and the 2008 line's caption, in one screen (`min(100svh, 1100px)`). The headline scales with the screen's width and height, each sentence on one line. On phones the input and the button are full width, one under the other. The space under the form is always kept for the ticker message, so it moves nothing.
+- The 2008 line runs edge to edge behind the headline (`.hero-line`). It is placed in the headline's own `em`, so it meets the words at the same places on every screen. A mask keeps it at about a third of its strength behind the words, and it is at full strength only once it has dropped clear of them. On phones the headline fills the width, so the whole line stays at 42%. Its labels never go under the nav bar or onto the form; below 380px the two upper ones take two lines each.
+- The type scale: Newsreader 500 up to 96px, body copy 17 to 20px at weight 300. `design/tokens.json` turns into `.type-*` classes.
 - The smoke behind the hero. It is the origin of the signature gradient and appears only there; the other landing pages use `--atmosphere`. The simulated year and the closing section have one still glow each.
 - No scroll or chart animations. The chart components take a `progress` from 0 to 1, for later.
 
-**Charts on `/`.** Static SVG for the shapes, stretched, with HTML labels on top so type keeps its size. No label may touch a line at any width. Red means a loss and is always paired with a sign or words. In "Is there a better mix?" the best mix is a bone square and yours a `--caution` square, as in the app. The 2008 line's peak lines up with the headline's left edge from 1024px up (`--peak`); the days before it fill the space to the left. Its labels sit outside the plot, above and below (`--above`, `--below`), so the plot can take any height. On short screens and phones the low reads "$4,260 Nov 2008" on one line. The daily-returns axis ends with the main group, and its last bar counts any day beyond. Charts below the first screen load when they are near (`Lazy.jsx`), in a box that already has their height.
+**Charts on `/`.** Static SVG for the shapes, stretched, with HTML labels on top so type keeps its size. No label may touch a line at any width. Red means a loss and is always paired with a sign or words. In "Is there a better mix?" the best mix is a bone square and yours a `--caution` square, as in the app. The daily-returns axis ends with the main group, and its last bar counts any day beyond. Charts below the first screen load when they are near (`Lazy.jsx`), in a box that already has their height.
 
 **Questions.** Eleven, the first one open. From 769px the heading stays in view (sticky, `--layout-anchorGap` below the nav bar) while the list scrolls. Every answer is checked against the code and `/privacy`.
 
