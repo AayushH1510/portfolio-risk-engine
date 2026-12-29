@@ -20,13 +20,15 @@ function MobileMenu({ open, onClose, nav }) {
   )
 }
 
-// How far down the page you are. It sets the bar's width directly, with no re-render.
+// How far down the page you are. It sets the line's width directly, with no re-render, and
+// tells the bar when the page has moved (see --nav-tint).
 function ScrollProgress() {
   const ref = useRef(null)
   useEffect(() => {
     const update = () => {
       const room = document.documentElement.scrollHeight - window.innerHeight
       ref.current.style.transform = `scaleX(${room > 0 ? Math.min(1, window.scrollY / room) : 0})`
+      ref.current.closest('.site-nav').toggleAttribute('data-scrolled', window.scrollY > 40)
     }
     update()
     // The page grows as its charts load, so watch its height as well.

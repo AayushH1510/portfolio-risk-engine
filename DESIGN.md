@@ -13,7 +13,7 @@ The reference mockup is `design/reference/dashboard-v2.dc.html`. It shows the lo
 ## Core rules
 
 1. **Colour is signal.** Mint is for interaction only (buttons, links, focus, active state). Loss red is for losses only. Caution amber marks "watch this". Positive figures are bone, not green.
-2. **Depth comes from lighter surfaces, not shadows.** Each layer up is a step lighter. No drop shadows on cards. (Two exceptions: the frosted panel on the hero, which uses `backdrop-filter`, not a shadow, and the site pages' floating nav bar, which has both because content scrolls under it.)
+2. **Depth comes from lighter surfaces, not shadows.** Each layer up is a step lighter. No drop shadows on cards. (Two exceptions: the frosted panel on the hero, which uses `backdrop-filter`, not a shadow, and the site pages' nav bar, which uses it because content scrolls under it.)
 3. **Borders are alpha, never solid hex.** They blend over the smoke background and over each other.
 4. **Nested corners are concentric.** Inner radius = outer radius − padding. Never put a 16px-radius box 4px inside a 16px-radius box.
 5. **One signature gradient.** The amber smoke gradient appears in exactly two places: the hero panel and the active-tab underline. Never on cards, buttons, charts or text.
@@ -312,14 +312,14 @@ Never: hover scale, bounce, pulse, looping shimmer or ambient motion in the app.
 - The colour rules. Section labels are `--text-3`, step numbers `--text-3` in `--font-num`, body copy `--text-2`. Mint only on links and buttons, with one exception: the scroll progress line above the nav bar.
 - Contrast: 4.5:1 for all text, measured on the rendered page. Text over the moving smoke uses bone at 86% on a soft dark backing (`.home-hero-copy::before`). That includes the phone headline where the 2008 line crosses its letters.
 
-**Nav bar.** One floating glass bar on all six pages (`components/landing/Nav.jsx`: `Nav`, and `PageNav` on `/methodology`, which has a way back instead of section links). The app's header is separate and doesn't take these sizes.
-- The bar floats 12px below the top of the screen and is as wide as the page's content: radius 18px, 6px padding, so 12px for what is inside. The glass is `.site-nav-row::before`: a blur over a dark tint, `--nav-tint`. The tint is 0.42, and 0.72 at 768px and below, where photos and buttons pass right under the logo. It keeps the links at 4.5:1 over anything that scrolls under it.
-- `--layout-navHeight` is the 12px gap, the bar and 6px below it: 76px, or 64px at 600px and below (`navHeightPhone`).
+**Nav bar.** One glass bar across the full width of the screen on all six pages (`components/landing/Nav.jsx`: `Nav`, and `PageNav` on `/methodology`, which has a way back instead of section links). The app's header is separate and doesn't take these sizes.
+- The bar runs edge to edge along the top, with square corners, a 1px line under it and no shadow. The glass is `.site-nav::before`: a blur over a dark tint, `--nav-tint`. The tint is 0.42 at the top of the page and fades to 0.60 once it has scrolled 40px, because the mint buttons pass right under the links. At 768px and below it is always 0.72, because photos and buttons pass under the logo. It keeps the links at 4.5:1 over anything that scrolls under it.
+- `--layout-navHeight` is the bar's height: 76px, or 64px at 600px and below (`navHeightPhone`). The button, the menu toggle and the link backgrounds have a 12px radius.
 - Logo `size={36}`: a 36×25 mark and 26px wordmark. Below 360px only the mark is left.
 - Links 15px in bone. On `/` they sit on the page's centre line: the row is a grid of two equal outer columns around them, so a wider logo or button doesn't push them off centre. The section on screen has a light background (`aria-current`). At 768px and below they move into the menu, and the row is just logo and buttons.
 - "Open the app" is a solid bone button on every page, so "See my risk" is the only mint button on `/` and `/about`.
 - Scroll progress: a 3px mint line along the very top of the screen, on all six pages. It is decorative (`aria-hidden`) and follows the scroll directly, with no easing.
-- The bar's edges line up with the content on `/`, `/about` and `/methodology`. `/pro`, `/privacy` and `/terms` have the same 1180px bar and footer over narrower content.
+- The logo and the button line up with the content's edges on `/`, `/about` and `/methodology`. `/pro`, `/privacy` and `/terms` have the same bar and footer, 1180px of content, over narrower text.
 - A section reached through a link (`#what`, `/#how`, `/methodology#sharpe-ratio`) puts its first line `--layout-anchorGap` (40px) below the bar: `.site-section` sets `scroll-margin-top` from its own padding (`--pad-y`), and `ScrollManager` honours it for links that come through the router.
 
 **Footer.** One component on all six pages (`components/landing/Footer.jsx`, words in `src/content/landing.ts`): logo and version, the disclaimer, four columns of links, then the copyright and "Built for people who read the footnotes." It lines up with its page's own header. Links in `--text-2`, column headings `.label`, the last line in `--text-4`. The section links are full paths (`/#what`), so they work from any page. At 600px and below the columns go two by two.
