@@ -16,7 +16,7 @@ import pandas as pd
 
 import api
 from api import _serialize_monte_carlo
-from stats_engine import compute_diversification_score, compute_monte_carlo, compute_stress_scenario
+from stats_engine import compute_diversification_score, compute_monte_carlo, compute_sortino_ratio, compute_stress_scenario
 
 
 def synthetic_returns(n_days=250, n_assets=3, seed=7, mean=0.0005, vol=0.012):
@@ -27,6 +27,30 @@ def synthetic_returns(n_days=250, n_assets=3, seed=7, mean=0.0005, vol=0.012):
     )
     weights = [1 / n_assets] * n_assets
     return assets.dot(weights), assets, weights
+
+
+class SortinoTests(unittest.TestCase):
+    """Shortfalls below the target, squared and averaged over every day."""
+
+    def test_matches_the_textbook_formula(self):
+        r = pd.Series([0.02, -0.01, 0.0, 0.015, -0.03, 0.001])
+        rf = 0.045
+        daily = rf / 252
+        downside = (sum(min(x - daily, 0) ** 2 for x in r) / len(r) * 252) ** 0.5
+        annual = (1 + r).prod() ** (252 / len(r)) - 1
+        self.assertAlmostEqual(compute_sortino_ratio(r, rf), (annual - rf) / downside, places=9)
+
+    def test_good_days_count_as_days(self):
+        # The same bad days among more good ones is less downside risk.
+        bad = [-0.01, -0.02]
+        few, many = pd.Series(bad + [0.01] * 4), pd.Series(bad + [0.01] * 40)
+        self.assertGreater(compute_sortino_ratio(many, 0.0), compute_sortino_ratio(few, 0.0))
+
+    def test_one_bad_day_still_counts(self):
+        self.assertTrue(np.isfinite(compute_sortino_ratio(pd.Series([0.01, 0.01, -0.02, 0.01]))))
+
+    def test_no_shortfall_gives_zero(self):
+        self.assertEqual(compute_sortino_ratio(pd.Series([0.01, 0.02, 0.01])), 0.0)
 
 
 class CorrelationLabelTests(unittest.TestCase):

@@ -43,8 +43,8 @@ METRIC_TOOLTIPS = {
         "Above 1.0 is good. Above 2.0 is excellent."
     ),
     "sortino_ratio": (
-        "Like the Sharpe ratio, but fairer — it only penalises the bad days (losses), "
-        "not the good ones (gains). Higher is better. Usually higher than Sharpe."
+        "Like the Sharpe ratio, but fairer — it only penalises the days that fell short of "
+        "the risk-free rate, not the good ones. Higher is better. Usually higher than Sharpe."
     ),
     "var": (
         "Value at Risk: on a typical bad day (bottom 5% of days historically), "
@@ -176,13 +176,18 @@ def compute_sortino_ratio(
     portfolio_returns: pd.Series,
     risk_free_rate: float = RISK_FREE_RATE,
 ) -> float:
-    """Sortino = (return − risk_free) / downside_std. Only penalises bad days."""
-    ann_return       = compute_annualised_return(portfolio_returns)
-    negative_returns = portfolio_returns[portfolio_returns < 0]
-    if len(negative_returns) == 0:
+    """
+    Sortino = (return − risk_free) / downside deviation.
+
+    Downside deviation is the root mean square of each day's shortfall below the
+    risk-free rate, over every day: days that beat it count as zero, not as missing.
+    The target is the same above and below the line.
+    """
+    shortfall = np.minimum(portfolio_returns - risk_free_rate / TRADING_DAYS, 0)
+    downside  = np.sqrt((shortfall ** 2).mean() * TRADING_DAYS)
+    if downside == 0:
         return 0.0
-    downside_std = negative_returns.std() * np.sqrt(TRADING_DAYS)
-    return (ann_return - risk_free_rate) / downside_std
+    return (compute_annualised_return(portfolio_returns) - risk_free_rate) / downside
 
 
 # ─── Step 7: Maximum drawdown ─────────────────────────────────────────────────
