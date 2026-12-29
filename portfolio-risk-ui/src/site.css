@@ -114,7 +114,7 @@
 /* Sized in the headline's own em, so the line meets the words at the same places on
    every screen. */
 .hero-line { position: absolute; z-index: 1; top: -0.5em; left: 0; right: 0; height: 4.95em; pointer-events: none; }
-.hero-line > svg { position: absolute; top: -5%; left: 0; width: 100%; height: 105%; overflow: visible; mask: linear-gradient(to right, transparent, rgb(0 0 0 / 0.3) 14%, rgb(0 0 0 / 0.36) 51%, #000 60%, #000 94%, transparent); }
+.hero-line > svg { position: absolute; top: -5%; left: 0; width: 100%; height: 105%; overflow: visible; mask: linear-gradient(to right, transparent, rgb(0 0 0 / 0.24) 14%, rgb(0 0 0 / 0.24) 26%, rgb(0 0 0 / 0.36) 51%, #000 60%, #000 94%, transparent); }
 .hero-line > div { position: absolute; inset: 0; font: 400 15px/1.4 var(--font-body); letter-spacing: 0; color: rgb(246 241 234 / 0.86); }
 .hero-line > div > div { position: absolute; white-space: nowrap; }
 .hero-peak, .hero-back { bottom: calc(100% + 10px); }
