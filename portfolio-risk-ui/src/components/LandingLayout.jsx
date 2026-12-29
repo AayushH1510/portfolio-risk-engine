@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
+import { nav, navAction } from '../content/landing'
 import Footer from './landing/Footer'
-import Logo from './Logo'
+import Nav from './landing/Nav'
 import { useWindowScroll } from '../hooks/useWindowScroll'
 
 // Shared layout for /pro, /privacy and /terms: the app's design system
@@ -8,18 +9,12 @@ import { useWindowScroll } from '../hooks/useWindowScroll'
 // "Pages" block in index.css.
 export function LandingPage({ children }) {
   useWindowScroll()
-  return <div className="page">{children}</div>
-}
-
-export function LandingHeader({ crossLinkLabel, crossLinkTo }) {
   return (
-    <header className="page-header">
-      <Link to="/" className="page-brand"><Logo variant="horizontal" size={36} /></Link>
-      <div className="page-nav">
-        <Link to={crossLinkTo} className="page-link">{crossLinkLabel}</Link>
-        <Link to="/app" className="btn-outline btn-md">Launch app</Link>
-      </div>
-    </header>
+    <div className="page">
+      <Nav nav={nav} navAction={navAction} home="/" />
+      {children}
+      <Footer />
+    </div>
   )
 }
 
@@ -64,13 +59,11 @@ export function LandingHowItWorks({ steps }) {
 export function TrustPage({ title, updated, children }) {
   return (
     <LandingPage>
-      <LandingHeader crossLinkLabel="← Back to Varense" crossLinkTo="/" />
       <main className="page-prose">
         <h1>{title}</h1>
         <div className="page-updated">Last updated {updated}</div>
         {children}
       </main>
-      <Footer />
     </LandingPage>
   )
 }

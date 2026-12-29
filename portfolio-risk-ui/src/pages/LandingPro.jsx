@@ -1,7 +1,6 @@
 import {
-  LandingPage, LandingHeader, LandingHero, LandingFeatureGrid, LandingHowItWorks,
+  LandingPage, LandingHero, LandingFeatureGrid, LandingHowItWorks,
 } from '../components/LandingLayout'
-import Footer from '../components/landing/Footer'
 
 const FEATURES = [
   {
@@ -39,14 +38,12 @@ const STEPS = [
 export default function LandingPro() {
   return (
     <LandingPage>
-      <LandingHeader crossLinkLabel="For individual investors →" crossLinkTo="/" />
       <LandingHero
         headline="Institutional-grade portfolio risk analytics, without the Bloomberg terminal price tag"
         subhead="Cholesky-correlated Monte Carlo, dual-confidence VaR/CVaR, a CAGR-consistent simulated efficient frontier, and real historical stress scenarios, for a portfolio of up to five tickers."
       />
       <LandingFeatureGrid features={FEATURES} />
       <LandingHowItWorks steps={STEPS} />
-      <Footer />
     </LandingPage>
   )
 }

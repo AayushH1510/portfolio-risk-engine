@@ -9,43 +9,39 @@ import { linePath } from './lines'
 
 // ── The 2008 line ───────────────────────────────────────────────────────────
 const { points, last, peak, low, back } = crash.line
-// The plot runs from $10,000 (y 0) to the low (y 100) and is stretched to whatever height
-// the first screen has left. The labels sit outside it, above and below, so they keep
-// their size (--above and --below in site.css).
+// The plot runs from $10,000 (y 0) to the low (y 100), stretched to .hero-line's box in
+// site.css. The 5 above y 0 is for the days that end higher than $10,000.
 const lowValue = points.find(p => p[0] === low)[1]
-// The peak is at 0 and the last day at 1000. Earlier days are negative: how many of
-// them show depends on --peak, the peak's place across the page (site.css).
+// The peak is at 0 and the last day at 1000. Earlier days are negative.
 const x = day => ((day - peak) / (last - peak)) * 1000
 const first = points[0][0]
 const y = v => ((10000 - v) / (10000 - lowValue)) * 100
 const between = (a, b) => points.filter(([day]) => day >= a && day <= b).map(([day, v]) => [x(day), y(v)])
 const BEFORE = between(first, peak), FALL = between(peak, low), CLIMB = between(low, last)
 const UNDER = `${linePath(between(peak, back))}Z`
-const across = day => `${x(day) / 10}%`
+const VIEW_X = x(first)
+const across = day => `${((x(day) - VIEW_X) / (1000 - VIEW_X)) * 100}%`
 
+// The line runs behind the headline, faint until it is past the words (the mask in site.css).
 export function CrashChart({ progress = 1 }) {
   const { start, low: bottom, back: even, description } = hero.chart
-  const stroke = { strokeLinejoin: 'round', vectorEffect: 'non-scaling-stroke' }
+  const stroke = { strokeLinejoin: 'round', strokeLinecap: 'round', vectorEffect: 'non-scaling-stroke' }
   // How far each part has got when the whole line, from its first day, is `progress` across.
   const part = (from, to) => Math.min(1, Math.max(0, (first + progress * (last - first) - from) / (to - from)))
   return (
-    <div className="home-crash-chart"><div className="home-crash-plot">
-      <svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label={description} fill="none">
-        <path d={`M${x(first)} 0H1000`} stroke="rgb(246 241 234 / 0.2)" strokeDasharray="4 5" vectorEffect="non-scaling-stroke" />
-        <path d={UNDER} fill="rgb(224 85 90 / 0.10)" opacity={part(low, back)} />
-        <path d={linePath(BEFORE, part(first, peak))} stroke="var(--text-1)" strokeWidth="2" {...stroke} />
-        <path d={linePath(CLIMB, part(low, last))} stroke="var(--text-1)" strokeWidth="2" {...stroke} />
+    <div className="hero-line">
+      <svg viewBox={`${VIEW_X} -5 ${1000 - VIEW_X} 105`} preserveAspectRatio="none" role="img" aria-label={description} fill="none">
+        <path d={UNDER} fill="rgb(224 85 90 / 0.09)" opacity={part(low, back)} />
+        <path d={linePath(BEFORE, part(first, peak))} stroke="rgb(246 241 234 / 0.8)" strokeWidth="2" {...stroke} />
+        <path d={linePath(CLIMB, part(low, last))} stroke="rgb(246 241 234 / 0.8)" strokeWidth="2" {...stroke} />
         <path d={linePath(FALL, part(peak, low))} stroke="var(--loss)" strokeWidth="2.5" {...stroke} />
       </svg>
       <div aria-hidden="true">
-        <div className="home-crash-start" style={{ left: across(peak) }}><span className="num"><Figure>{start[0]}</Figure></span> <span>{start[1]}</span></div>
-        <div className="home-crash-low" style={{ left: across(low) }}>
-          <div className="num"><Figure>{bottom[0]}</Figure></div>
-          <div><span className="home-tall">{bottom[1]} </span>{bottom[2]}</div>
-        </div>
-        <div className="home-crash-back" style={{ right: `${100 - x(back) / 10}%` }}><span>{even[0]}</span> <span>{even[1]}</span></div>
+        <div className="hero-peak" style={{ left: across(peak) }}><span className="num"><Figure>{start[0]}</Figure></span> <span>{start[1]}</span></div>
+        <div className="hero-low" style={{ left: across(low) }}><span className="num"><Figure>{bottom[0]}</Figure></span> {bottom[1]}</div>
+        <div className="hero-back" style={{ right: `${100 - parseFloat(across(back))}%` }}><span>{even[0]}</span> <span>{even[1]}</span></div>
       </div>
-    </div></div>
+    </div>
   )
 }
 
@@ -57,9 +53,12 @@ export default function Hero({ value, onChange, onSubmit, error, inputRef }) {
     <header id="top" className="site-hero">
       <div className="site-smoke" aria-hidden="true"><canvas ref={canvasRef} /></div>
 
-      <div id="start" className="site-wrap home-hero-copy">
-        <h1 className="type-displayXL">{hero.headline.map((line, i) => <span key={line}>{i > 0 && ' '}{line}</span>)}</h1>
-        <p className="home-lead">{hero.lead}</p>
+      <div id="start" className="home-hero-copy">
+        <div className="hero-stage type-displayXL">
+          <h1>{hero.headline.map((line, i) => <span key={line}>{i > 0 && ' '}{line}</span>)}</h1>
+          <CrashChart />
+        </div>
+        <p className="home-lead">{hero.lead[0]} <span>{hero.lead[1]}</span></p>
         <form className="home-form" onSubmit={onSubmit} noValidate>
           <label htmlFor="home-tickers" className="visually-hidden">{hero.inputLabel}</label>
           <input
@@ -80,12 +79,8 @@ export default function Hero({ value, onChange, onSubmit, error, inputRef }) {
           <span>{hero.note}</span>
         </form>
         <p id="home-tickers-error" className="home-error" role="alert">{error}</p>
+        <p className="hero-caption">{hero.chart.caption}</p>
       </div>
-
-      <figure className="home-crash">
-        <CrashChart />
-        <figcaption className="site-wrap">{hero.chart.caption}</figcaption>
-      </figure>
     </header>
   )
 }
