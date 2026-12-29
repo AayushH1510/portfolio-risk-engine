@@ -326,8 +326,9 @@
   /* Room for the longest message on two lines, the second in the padding below. */
   .home-error { min-height: 36px; margin: 4px 0 -12px; font-size: 14px; line-height: 18px; }
   .hero-line { top: -0.4em; height: 4.2em; }
-  /* The headline is as wide as the screen, so the line is never past it. */
-  .hero-line > svg { mask: none; opacity: 0.42; }
+  /* The headline is as wide as the screen, so the line is never past it. 0.26 is the most
+     that keeps the letters at 4.5:1 where the line crosses them. */
+  .hero-line > svg { mask: none; opacity: 0.26; }
   .hero-line > div { font-size: 13px; }
   .hero-peak .num { font-size: 15px; }
   .hero-low { top: calc(100% - 8px); margin-left: 12px; }
