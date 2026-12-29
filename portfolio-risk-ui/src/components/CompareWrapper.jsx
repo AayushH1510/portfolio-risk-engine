@@ -117,6 +117,7 @@ function ConfigCard({ cardRef, compB, portfolios, tickersA, onRun }) {
 export default function CompareWrapper({ dataA, runA, compB, portfolios = [], heavyLoading = false, heavyError, heavyRateLimited, onRetryHeavy }) {
   const { data: dataB, run: runB, loading, error, rateLimited, editing, setEditing, runComparison } = compB
   const onRun = () => runComparison(dataA?.benchmark)
+  const onRetry = auto => runComparison(dataA?.benchmark, auto)
 
   // Opening and closing the set-up removes the button that was pressed, so the
   // focus moves to what took its place.
@@ -138,7 +139,7 @@ export default function CompareWrapper({ dataA, runA, compB, portfolios = [], he
 
       {/* Outside the set-up card, so a failed second run still says so. */}
       {error && (rateLimited
-        ? <BusyNotice onRetry={onRun} />
+        ? <BusyNotice busy={rateLimited} onRetry={onRetry} />
         : <div className="notice" role="alert">{error}</div>)}
 
       {editing ? <ConfigCard cardRef={setupRef} compB={compB} portfolios={portfolios} tickersA={runA?.tickers} onRun={onRun} /> : (

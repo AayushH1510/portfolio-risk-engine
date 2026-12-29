@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import axios from 'axios'
 import { format, subMonths, subYears } from 'date-fns'
 import { errorMessage } from '../lib/errorMessage'
-import { isRateLimitError } from '../lib/rateLimit'
+import { busyFromError } from '../lib/rateLimit'
 import { withSharedPeriod } from '../lib/sharedPeriod'
 import { evenPercents, linkPercents } from '../lib/weights'
 
@@ -61,14 +61,14 @@ export function useAnalysis(linkTickers) {
   const [heavyLoading, setHeavyLoading] = useState(false)
   const [heavyError, setHeavyError]     = useState(null)
 
-  // True when the error above is the market-data rate limit (see lib/rateLimit.js),
-  // so the UI can show a busy state with a retry instead of the raw message.
-  const [rateLimited, setRateLimited]           = useState(false)
-  const [heavyRateLimited, setHeavyRateLimited] = useState(false)
+  // Set when the error above is a data limit (busyInfo in lib/rateLimit.js), so the UI
+  // shows the busy notice instead of the raw message.
+  const [rateLimited, setRateLimited]           = useState(null)
+  const [heavyRateLimited, setHeavyRateLimited] = useState(null)
 
-  // The last run's arguments and request body, so "Try again" re-sends exactly
-  // the same request without re-reading (or resetting) any input.
-  const lastRunArgs = useRef({ customDates: null, onSuccess: undefined })
+  // The last run's inputs, so trying again sends exactly the same request, whatever has
+  // been edited in the sidebar since.
+  const lastRun = useRef(null)
   const lastPayload = useRef(null)
 
   // The full response repeats the summary's figures and adds the simulations.
@@ -79,34 +79,23 @@ export function useAnalysis(linkTickers) {
     if (payload === lastPayload.current) setData(summary => ({ ...full, ...summary }))
   }
 
-  const runAnalysis = useCallback(async (customDates = null, onSuccess) => {
+  // Sends one run: the inputs it belongs to, its body and what to do when it's back.
+  // `auto`: the busy notice sent it, not a click.
+  const send = useCallback(async (request, auto = false) => {
+    const { inputs, payload, onSuccess } = request
     setLoading(true)
     setError(null)
-    setRateLimited(false)
+    setRateLimited(null)
     setHeavyError(null)
-    setHeavyRateLimited(false)
-    lastRunArgs.current = { customDates, onSuccess }
-
-    const startDate = customDates ? customDates.start : fmt(periodMap[period]())
-    const endDate   = customDates ? customDates.end   : fmt(new Date())
-
-    const payload = {
-      tickers,
-      weights,
-      start_date:      startDate,
-      end_date:        endDate,
-      portfolio_value: portfolioValue,
-      show_benchmark:  benchmark !== null,
-      benchmark:       benchmark || 'SPY',
-      rolling_window:  rollingWindow,
-    }
+    setHeavyRateLimited(null)
+    lastRun.current = request
     lastPayload.current = payload
 
     try {
       const res = await axios.post(`${API}/api/analyse-summary`, payload)
-      setData(withSharedPeriod(res.data, { tickers, startDate }))
+      setData(withSharedPeriod(res.data, { tickers: payload.tickers, startDate: payload.start_date }))
       setHasRun(true)
-      setRun({ tickers, weights, portfolioValue, rollingWindow, period: customDates ? null : period })
+      setRun(inputs)
       onSuccess?.()
 
       // Not awaited — the summary render above already happened. Fires
@@ -117,7 +106,7 @@ export function useAnalysis(linkTickers) {
       axios.post(`${API}/api/analyse-full`, payload)
         .then(fullRes => addHeavyTier(payload, fullRes.data))
         .catch(err => {
-          setHeavyRateLimited(isRateLimitError(err))
+          setHeavyRateLimited(busyFromError(err))
           setHeavyError(errorMessage(err, 'Something went wrong loading the full simulation. Please try again in a moment.'))
         })
         .finally(() => setHeavyLoading(false))
@@ -130,12 +119,27 @@ export function useAnalysis(linkTickers) {
       // read a detail from at all — a real network failure, a timeout, or
       // the request never reaching the server — so it must not imply the
       // user did anything wrong; the tickers may be completely fine.
-      setRateLimited(isRateLimitError(err))
+      setRateLimited(busyFromError(err, auto))
       setError(errorMessage(err, 'Something went wrong loading data. Please try again in a moment.'))
     } finally {
       setLoading(false)
     }
-  }, [tickers, weights, period, portfolioValue, benchmark, rollingWindow])
+  }, [])
+
+  const runAnalysis = useCallback((customDates = null, onSuccess) => send({
+    onSuccess,
+    inputs: { tickers, weights, portfolioValue, rollingWindow, period: customDates ? null : period },
+    payload: {
+      tickers,
+      weights,
+      start_date:      customDates ? customDates.start : fmt(periodMap[period]()),
+      end_date:        customDates ? customDates.end   : fmt(new Date()),
+      portfolio_value: portfolioValue,
+      show_benchmark:  benchmark !== null,
+      benchmark:       benchmark || 'SPY',
+      rolling_window:  rollingWindow,
+    },
+  }), [send, tickers, weights, period, portfolioValue, benchmark, rollingWindow])
 
   // Opening on a fixture runs it straight away.
   useEffect(() => {
@@ -144,23 +148,20 @@ export function useAnalysis(linkTickers) {
   }, [])
 
   // Re-runs the last Run Analysis exactly as it was called.
-  const retryRun = useCallback(() => {
-    const { customDates, onSuccess } = lastRunArgs.current
-    return runAnalysis(customDates, onSuccess)
-  }, [runAnalysis])
+  const retryRun = useCallback(auto => lastRun.current && send(lastRun.current, auto), [send])
 
   // Re-sends only the heavy-tier request (/api/analyse-full) with the last
   // run's body. The fast summary already on screen is left as it is.
-  const retryHeavy = useCallback(() => {
+  const retryHeavy = useCallback(auto => {
     const payload = lastPayload.current
     if (!payload) return
     setHeavyLoading(true)
     setHeavyError(null)
-    setHeavyRateLimited(false)
+    setHeavyRateLimited(null)
     axios.post(`${API}/api/analyse-full`, payload)
       .then(fullRes => addHeavyTier(payload, fullRes.data))
       .catch(err => {
-        setHeavyRateLimited(isRateLimitError(err))
+        setHeavyRateLimited(busyFromError(err, auto))
         setHeavyError(errorMessage(err, 'Something went wrong loading the full simulation. Please try again in a moment.'))
       })
       .finally(() => setHeavyLoading(false))

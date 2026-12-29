@@ -39,12 +39,16 @@ Portfolio Risk Analysis Engine/
 ├── DESIGN.md               # Design system v2 — source of truth for the UI
 ├── api.py                  # FastAPI — HTTP endpoints
 ├── stats_engine.py         # All maths — pure Python/NumPy/Pandas, no HTTP
-├── data_fetcher.py         # Historical prices (Twelve Data, via twelvedata_utils.py)
+├── data_fetcher.py         # Price tables for a period, cut from price_store.py
+├── price_store.py          # One shared price history per ticker, fetched once per trading day
+├── twelvedata_utils.py     # Twelve Data requests, retry and error types
+├── twelvedata_credits.py   # Counts credits per minute and per day before they are spent
 ├── stock_detail_route.py   # /stock-detail/{ticker} (Finnhub, separate router)
 ├── cache.py                # Redis caching, fail-open
 ├── log_privacy.py          # Keeps tickers out of the access log
 ├── test_finnhub_reliability.py   # Backend tests: python -m unittest test_finnhub_reliability
 ├── test_stats_engine.py          # Maths tests: python -m unittest test_stats_engine
+├── test_prices.py                # Shared prices, credits and limits, all mocked: python -m unittest test_prices
 └── portfolio-risk-ui/      # React + Vite frontend
     └── src/
         ├── App.jsx         # App root — shell, tabs, auth, drawer state, global fetch
@@ -137,6 +141,7 @@ Portfolio Risk Analysis Engine/
 
 **`/api/analyse` response includes:**
 - `period`, `annualised_return`, `annualised_volatility`
+- `price_dates` — `{ TICKER: { first, last } }`, whatever the period. For a stock with a very long record `first` is the oldest price held
 - `sharpe_ratio`, `sortino_ratio`
 - `var_cvar` (95%), `var_cvar_99` (99%)
 - `max_drawdown`, `beta_alpha`
@@ -221,6 +226,15 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
   score). Growth is also `null` above 200%. `rev_growth_dropped` says why
 - PDF reports use the shared formatter but keep their own light print palette.
 
+### Twelve Data credits
+- A run costs one credit per new ticker plus the benchmark, whatever the period, and nothing when the tickers were already fetched since the last
+  close. Every endpoint reads prices through `load_prices` or `fetch_closing_prices`; never call Twelve Data from anywhere else
+- Prices are cut to `start_date <= day < end_date`: Twelve Data leaves the end date out. A day counts once it is final, at 17:00 New York time
+- When the credits are gone the API answers 503 with `limit` ("minute", "day" or "provider") and `retry_after`, plus a `Retry-After` header.
+  `busyInfo` (`lib/rateLimit.js`) reads it, and `BusyNotice` counts down and tries again once
+- One request returns 5,000 rows. Once that stops reaching 2007 (about August 2027), the stress test fetches the older part too, for one more credit per
+  ticker, and keeps it for 30 days
+
 ### Privacy
 - Tickers must not reach a log or analytics: `/privacy` and the homepage questions say we don't link them to anyone.
   Don't print or log a ticker, a request URL or a raw `requests` exception (its message holds the URL and the API key)
@@ -262,12 +276,11 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
 - Correlation (average over each pair of holdings, −1 to 1) on the Dashboard's second metrics row, in Compare, both PDFs and the CSV
 - VaR/CVaR at 95% and 99% on Risk Analysis tab
 - 5-ticker support across all views
-- Redis caching (Upstash) — `cache.py` wraps `fetch_closing_prices` and
-  `fetch_with_benchmark` (`data_fetcher.py`) at a 24hr TTL, and
+- Redis caching (Upstash) — `price_store.py` keeps one history per ticker until the next close, and `cache.py`
+  serves
   `_fetch_ticker_fundamentals` (`api.py`, backs `/api/fundamentals`) at a 24hr
-  TTL (60s for transient failures). `/api/stress-test` uses the cached price fetch too. Fail-open by design: if `REDIS_URL` is unset or Redis is unreachable,
-  every cache op silently no-ops and the app runs exactly as it would with no
-  cache.
+  TTL (60s for transient failures). Fail-open by design: if `REDIS_URL` is unset or Redis is unreachable,
+  every cache op silently no-ops; prices and credit counts then stay in the server's memory.
 
 ---
 
@@ -301,7 +314,7 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
 - **Supabase URL:** `https://wzjtyosijxacgytfmjtu.supabase.co`
 - **Data:** two sources, split by purpose —
   - **Finnhub** (`stock_detail_route.py`, `FINNHUB_API_KEY`): real-time quotes and company fundamentals, powering the stock detail drawer and the Valuation tab.
-  - **Twelve Data** (`data_fetcher.py` via `twelvedata_utils.py`, `TWELVEDATA_API_KEY`): historical price series, powering portfolio analysis, backtesting, and Monte Carlo simulation. Replaced yfinance in Sept 2026 — Yahoo's rate-limiting on Render's IP was silently misreporting valid tickers as "not found." Free tier: 800 calls/day, 8/minute, shared across every user — `twelvedata_utils.py` logs call volume as it approaches the daily cap. No free-tier access to the raw S&P 500 index (`^GSPC`/`SPX` are paywalled there), so the benchmark is `SPY` (S&P 500 ETF) instead of the literal index — see `fetch_with_benchmark`'s docstring.
+  - **Twelve Data** (`data_fetcher.py` via `twelvedata_utils.py`, `TWELVEDATA_API_KEY`): historical price series, powering portfolio analysis, backtesting, and Monte Carlo simulation. Replaced yfinance in Sept 2026 — Yahoo's rate-limiting on Render's IP was silently misreporting valid tickers as "not found." Free tier: 800 calls/day, 8/minute, shared across every user — `twelvedata_credits.py` counts them and logs as the daily cap approaches. No free-tier access to the raw S&P 500 index (`^GSPC`/`SPX` are paywalled there), so the benchmark is `SPY` (S&P 500 ETF) instead of the literal index — see `fetch_with_benchmark`'s docstring.
 - **Streamlit prototype:** `https://portfolio-risk-engine.streamlit.app` (legacy — ignore)
 
 In stats_engine.py compute_diversification_score — verified correct Aug 2026. AAPL/MSFT/GOOGL at an average correlation of ~0.14 (score 86) over trailing 1yr is accurate — the three stocks genuinely decorrelated in this window due to AI capex divergence. Not a bug. The figure is window-dependent by design.

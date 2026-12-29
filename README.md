@@ -70,9 +70,11 @@ Enter up to five tickers, set your weights, pick a time period, and Varense comp
 varense/
 ├── api.py                  # FastAPI - all HTTP endpoints
 ├── stats_engine.py         # Pure maths layer, no HTTP, fully vectorised
-├── data_fetcher.py         # Historical price fetching, Redis-cached
+├── data_fetcher.py         # Price tables cut from the shared histories
 ├── stock_detail_route.py   # Single-ticker quotes and fundamentals (Finnhub)
-├── twelvedata_utils.py     # Shared retry + rate-limit handling
+├── price_store.py          # One shared price history per ticker
+├── twelvedata_utils.py     # Twelve Data requests and retry
+├── twelvedata_credits.py   # Credit counts and limits
 ├── cache.py                # Redis wrapper, degrades silently if unavailable
 └── portfolio-risk-ui/      # React frontend
     └── src/

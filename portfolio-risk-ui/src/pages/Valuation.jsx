@@ -8,7 +8,7 @@ import Segmented from '../components/Segmented'
 import TickerLink from '../components/TickerLink'
 import { NoteSwap } from '../components/HeavyTierPending'
 import { errorMessage } from '../lib/errorMessage'
-import { isRateLimitError } from '../lib/rateLimit'
+import { busyFromError } from '../lib/rateLimit'
 import { EMPTY, fmtMoneyCompact, fmtMoneyFull, fmtMultiple, fmtPct, fmtRatio, isNum } from '../lib/format'
 import { hasFundamentals, rankHoldings, valuationInsight } from '../lib/valuation'
 
@@ -60,7 +60,7 @@ function useFundamentals(tickers, onLoaded) {
         onLoaded?.(rankHoldings(r.data.tickers ?? []))
       })
       .catch(e => {
-        if (!stale) setState({ key, rateLimited: isRateLimitError(e), error: errorMessage(e, 'Something went wrong loading data. Please try again in a moment.') })
+        if (!stale) setState({ key, rateLimited: busyFromError(e), error: errorMessage(e, 'Something went wrong loading data. Please try again in a moment.') })
       })
     return () => { stale = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -152,7 +152,7 @@ export default function Valuation({ tickers, onTickerClick, onValuationLoaded })
       />
 
       {error && (rateLimited
-        ? <BusyNotice onRetry={retry} />
+        ? <BusyNotice busy={rateLimited} onRetry={retry} />
         : <div className="notice valuation-error" role="alert"><span>{error}</span><button type="button" className="btn-outline btn-sm" onClick={retry}>Try again</button></div>)}
 
       <section className="card chart-card" aria-label="Relative valuation" aria-busy={loading}>

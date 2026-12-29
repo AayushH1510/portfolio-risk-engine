@@ -18,10 +18,7 @@ import numpy as np
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
-from data_fetcher import (
-    fetch_with_benchmark, fetch_closing_prices, validate_tickers,
-    MIN_ROWS_TO_CACHE,
-)
+from data_fetcher import load_prices, fetch_closing_prices, validate_tickers, NoPricesInPeriodError, MIN_ROWS
 from stats_engine import compute_all_metrics, compute_stress_scenario, compute_monte_carlo
 from stock_detail_route import router as stock_router, _finnhub_get, market_currency, FinnhubRateLimitError, FinnhubAuthError
 from cache import cache_get, cache_set, is_available as redis_is_available
@@ -47,11 +44,6 @@ STRESS_SCENARIOS = [
     {"name": "COVID Crash",           "start": "2020-02-01", "end": "2020-03-31"},
     {"name": "2022 Rate Shock",       "start": "2022-01-01", "end": "2022-12-31"},
 ]
-
-# Last day of prices fetched for the recovery search. Twelve Data returns at most
-# 5,000 rows per ticker and keeps the newest, so from about August 2027 an open
-# end would start cutting days off the front of the 2008 window.
-STRESS_LAST_DAY = "2027-06-30"
 
 app = FastAPI(title="Portfolio Risk Engine API", version="1.0.0")
 
@@ -479,6 +471,26 @@ def fundamentals(request: Request, tickers: str):
         raise HTTPException(status_code=500, detail=GENERIC_ERROR_DETAIL)
 
 
+def _busy_response(e: TwelveDataRateLimitError) -> JSONResponse:
+    """`limit` tells the app what to say: "minute" (with retry_after, in seconds), "day", or
+    "provider" when Twelve Data itself didn't answer."""
+    if e.limit == "minute":
+        detail = f"Varense has used up its free market data for this minute. Please try again in {e.retry_after} seconds."
+    elif e.limit == "day":
+        detail = "Varense has used up its free market data for today. It is available again after midnight UTC."
+    else:
+        detail = f"Unable to fetch data for: {', '.join(e.failed_tickers)}. The market data provider didn't answer. Please try again in a minute."
+    return JSONResponse(
+        status_code=503,
+        content={"detail": detail, "limit": e.limit or "provider", "retry_after": e.retry_after},
+        headers={"Retry-After": str(e.retry_after)} if e.retry_after else None,
+    )
+
+
+def _no_prices_detail(e: NoPricesInPeriodError) -> str:
+    return f"There are no prices for {', '.join(e.tickers)} in the selected period. Try a later or a longer one."
+
+
 @app.post("/api/stress-test")
 @limiter.limit("20/minute")
 # Plain `def` — see /api/fundamentals's comment above. This one calls
@@ -488,17 +500,10 @@ def stress_test(request: Request, req: StressTestRequest):
         tickers = [t.strip().upper() for t in req.tickers]
         scenarios = []
 
-        # One combined fetch spanning every scenario's crash + recovery
-        # window, instead of one fetch per scenario. Three separate calls
-        # (N tickers each) reliably exceeded Twelve Data's free-tier
-        # 8-credits/minute cap on every single request — a 3-ticker
-        # portfolio alone is 3 x 3 = 9 credits, worse for 4-5 tickers.
-        # Twelve Data has no per-request cost for a wider date range (1
-        # credit/symbol regardless of row count), so fetching the full
-        # 2007-to-today span once, then slicing per scenario below, costs
-        # the same as a single scenario used to and stays under the cap.
+        # Every window and its recovery at once: up to today, because a recovery is
+        # searched to the last price there is. The same shared histories as the analysis.
         earliest_start = min(s["start"] for s in STRESS_SCENARIOS)
-        combined_prices = fetch_closing_prices(tickers, start_date=earliest_start, end_date=min(date.today().isoformat(), STRESS_LAST_DAY))
+        combined_prices = fetch_closing_prices(tickers, start_date=earliest_start, end_date=date.today().isoformat())
 
         for scenario in STRESS_SCENARIOS:
             start = scenario["start"]
@@ -548,13 +553,9 @@ def stress_test(request: Request, req: StressTestRequest):
     except TickerNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except TwelveDataRateLimitError as e:
-        raise HTTPException(
-            status_code=503,
-            detail=(
-                f"Unable to fetch data for: {', '.join(e.failed_tickers)}. "
-                "The market data provider's rate limit may have been reached. Please try again in a minute."
-            ),
-        )
+        return _busy_response(e)
+    except NoPricesInPeriodError as e:
+        raise HTTPException(status_code=400, detail=_no_prices_detail(e))
     except TwelveDataAuthError:
         logger.error("Twelve Data rejected the API key (401) in /api/stress-test — check TWELVEDATA_API_KEY in the environment")
         raise HTTPException(status_code=503, detail=GENERIC_ERROR_DETAIL)
@@ -744,18 +745,15 @@ def _serialize_heavy_tier(m: dict, req: AnalyseRequest) -> dict:
 
 def _fetch_and_check(req: AnalyseRequest):
     """Shared price fetch + minimum-data guard for every /api/analyse* variant."""
-    portfolio_prices, benchmark_prices = fetch_with_benchmark(
-        tickers=req.tickers,
-        start_date=req.start_date,
-        end_date=req.end_date,
-        benchmark=req.benchmark,
-    )
-    if len(portfolio_prices) < MIN_ROWS_TO_CACHE:
+    tickers = [t.strip().upper() for t in req.tickers]
+    benchmark = req.benchmark.strip().upper()
+    prices, price_dates = load_prices([*tickers, benchmark], req.start_date, req.end_date)
+    if len(prices) < MIN_ROWS:
         raise HTTPException(
             status_code=400,
             detail="Insufficient price data for the selected period — try a wider date range.",
         )
-    return portfolio_prices, benchmark_prices
+    return prices[tickers], prices[[benchmark]], {t: price_dates[t] for t in tickers}
 
 
 def _compute_summary_analysis(req: AnalyseRequest) -> dict:
@@ -764,7 +762,7 @@ def _compute_summary_analysis(req: AnalyseRequest) -> dict:
     efficient frontier, Monte Carlo, and backtesting. Backs
     /api/analyse-summary: what the Dashboard needs to render immediately.
     """
-    portfolio_prices, benchmark_prices = _fetch_and_check(req)
+    portfolio_prices, benchmark_prices, price_dates = _fetch_and_check(req)
     m = compute_all_metrics(
         prices=portfolio_prices,
         weights=req.weights,
@@ -773,7 +771,7 @@ def _compute_summary_analysis(req: AnalyseRequest) -> dict:
         rolling_window=req.rolling_window,
         include_heavy=False,
     )
-    return _serialize_fast_tier(m, req, benchmark_prices)
+    return {**_serialize_fast_tier(m, req, benchmark_prices), "price_dates": price_dates}
 
 
 def _compute_full_analysis(req: AnalyseRequest) -> dict:
@@ -784,7 +782,7 @@ def _compute_full_analysis(req: AnalyseRequest) -> dict:
     and /api/analyse-full, fired in the background right after the summary
     resolves.
     """
-    portfolio_prices, benchmark_prices = _fetch_and_check(req)
+    portfolio_prices, benchmark_prices, price_dates = _fetch_and_check(req)
     m = compute_all_metrics(
         prices=portfolio_prices,
         weights=req.weights,
@@ -794,7 +792,7 @@ def _compute_full_analysis(req: AnalyseRequest) -> dict:
         include_heavy=True,
     )
     result = _serialize_fast_tier(m, req, benchmark_prices)
-    result.update(_serialize_heavy_tier(m, req))
+    result.update(_serialize_heavy_tier(m, req), price_dates=price_dates)
     return result
 
 
@@ -808,13 +806,9 @@ def _handle_analyse_errors(fn, *args):
     except TickerNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except TwelveDataRateLimitError as e:
-        raise HTTPException(
-            status_code=503,
-            detail=(
-                f"Unable to fetch data for: {', '.join(e.failed_tickers)}. "
-                "The market data provider's rate limit may have been reached. Please try again in a minute."
-            ),
-        )
+        return _busy_response(e)
+    except NoPricesInPeriodError as e:
+        raise HTTPException(status_code=400, detail=_no_prices_detail(e))
     except TwelveDataAuthError:
         logger.error("Twelve Data rejected the API key (401) in /api/analyse — check TWELVEDATA_API_KEY in the environment")
         raise HTTPException(status_code=503, detail=GENERIC_ERROR_DETAIL)
@@ -826,7 +820,7 @@ def _handle_analyse_errors(fn, *args):
 @app.post("/api/analyse")
 @limiter.limit("20/minute")
 # Plain `def` — see /api/fundamentals's comment above. These three all
-# funnel through _fetch_and_check -> fetch_with_benchmark (data_fetcher.py),
+# funnel through _fetch_and_check -> load_prices (data_fetcher.py),
 # a blocking Twelve Data fetch, plus genuinely CPU-heavy synchronous work
 # (compute_all_metrics' Monte Carlo/frontier simulation) that would also
 # monopolize the event loop even if the network call weren't there.

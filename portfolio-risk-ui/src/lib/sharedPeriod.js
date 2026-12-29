@@ -18,6 +18,24 @@ function lengthText(start, end, tradingDays) {
   return `${Math.round(days / 36.525) / 10} years`
 }
 
+// The holding that cuts the period short: the newest one when it starts late, the one that
+// stopped trading when it ends early. `dates` is price_dates: each holding's first and last price.
+function reason(dates, tickers, { start, end, startsLate, endsEarly }) {
+  const known = tickers.filter(t => dates?.[t]?.first)
+  if (known.length === tickers.length) {
+    const newest = known.reduce((a, b) => (dates[b].first > dates[a].first ? b : a))
+    const ended = known.reduce((a, b) => (dates[b].last < dates[a].last ? b : a))
+    // Only if its own dates explain the period, not a gap somewhere in the middle.
+    const late = startsLate && Math.abs(daysBetween(dates[newest].first, start)) <= FIRST_RETURN_GAP
+    const early = endsEarly && Math.abs(daysBetween(dates[ended].last, end)) <= FIRST_RETURN_GAP
+    if (startsLate === late && endsEarly === early) {
+      if (late && early) return `${newest} has no earlier prices and ${ended} has no later ones`
+      return late ? `${newest} has no earlier prices` : `${ended} has no later prices`
+    }
+  }
+  return `${tickers.length === 1 ? `${tickers[0]} doesn't have` : 'not every holding has'} prices for the full period`
+}
+
 // Returns the response with `period` corrected, plus `period.short` ({ length,
 // endsEarly, note }) when the holdings share less than was asked for. When they
 // cover it all, the response comes back untouched.
@@ -31,14 +49,12 @@ export function withSharedPeriod(data, { tickers, startDate }) {
   if (!startsLate && !endsEarly) return data
 
   const length = lengthText(start, end, dates.length)
-  // The response doesn't say which of several holdings is the short one.
-  const who = tickers.length === 1 ? `${tickers[0]} doesn't have` : 'not every holding has'
   const span = endsEarly ? `${fmtDate(start)} to ${fmtDate(end)}` : `from ${fmtDate(start)}`
   return {
     ...data,
     period: {
       start, end, n_days: dates.length, n_years: Math.round(dates.length / 25.2) / 10,
-      short: { length, endsEarly, note: `Based on ${length}, ${span}, because ${who} prices for the full period.` },
+      short: { length, endsEarly, note: `Based on ${length}, ${span}, because ${reason(data.price_dates, tickers, { start, end, startsLate, endsEarly })}.` },
     },
   }
 }

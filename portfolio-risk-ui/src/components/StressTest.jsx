@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { errorMessage } from '../lib/errorMessage'
-import { isRateLimitError } from '../lib/rateLimit'
+import { busyFromError } from '../lib/rateLimit'
 import { EMPTY } from '../lib/format'
 import BusyNotice from './BusyNotice'
 import InsightBox from './InsightBox'
@@ -40,14 +40,14 @@ export default function StressTest({ tickers, weights, portfolioValue, onStressT
   const [scenarios, setScenarios] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
-  const [rateLimited, setRateLimited] = useState(false)
-  const [attempt, setAttempt] = useState(0)
+  const [rateLimited, setRateLimited] = useState(null)   // busyInfo in lib/rateLimit.js
+  const [attempt, setAttempt] = useState({ auto: false })
 
   useEffect(() => {
     if (!tickers?.length) return
     setLoading(true)
     setError(null)
-    setRateLimited(false)
+    setRateLimited(null)
     axios.post(`${API}/api/stress-test`, { tickers, weights, portfolio_value: portfolioValue })
       .then(res => {
         setScenarios(res.data.scenarios)
@@ -55,7 +55,7 @@ export default function StressTest({ tickers, weights, portfolioValue, onStressT
         onStressTestLoaded?.(res.data.scenarios)
       })
       .catch(e => {
-        setRateLimited(isRateLimitError(e))
+        setRateLimited(busyFromError(e, attempt.auto))
         const msg = errorMessage(e, 'The stress test could not be loaded.')
         setError(msg === GENERIC_BACKEND_ERROR ? 'The stress test could not be loaded. Refresh the page to try again.' : msg)
       })
@@ -68,7 +68,7 @@ export default function StressTest({ tickers, weights, portfolioValue, onStressT
       <div role="status" aria-label="Running the historical scenarios"><Pending /></div>
     )
   } else if (error) {
-    body = rateLimited ? <BusyNotice onRetry={() => setAttempt(a => a + 1)} /> : <div className="state-box">{error}</div>
+    body = rateLimited ? <BusyNotice busy={rateLimited} onRetry={auto => setAttempt({ auto })} /> : <div className="state-box">{error}</div>
   } else if (!scenarios) {
     body = <div className="state-box"><span className="num">{EMPTY}</span>Run the analysis to replay the crises.</div>
   } else if (!scenarios.length) {
