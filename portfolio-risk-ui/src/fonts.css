@@ -2,14 +2,13 @@
    files' own setting). A face is only downloaded when text on the page uses it.
    index.html preloads the ones the landing pages' first screen needs. */
 
-/* The app's four families. IBM Plex Sans has its Greek and extended files too,
-   for the formulas on /methodology. */
+/* The app's four families, latin only. */
 @import "@fontsource/newsreader/latin-200.css";
 @import "@fontsource/newsreader/latin-200-italic.css";
 @import "@fontsource/newsreader/latin-300.css";
-@import "@fontsource/ibm-plex-sans/300.css";
-@import "@fontsource/ibm-plex-sans/400.css";
-@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/latin-300.css";
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-500.css";
 @import "@fontsource/ibm-plex-mono/latin-400.css";
 @import "@fontsource/ibm-plex-mono/latin-500.css";
 @import "@fontsource/azeret-mono/latin-200.css";

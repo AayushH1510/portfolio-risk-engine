@@ -1,245 +1,322 @@
-// Content for /methodology: a technical deep-dive for a quant/finance-
-// literate audience, sourced directly from stats_engine.py, data_fetcher.py,
-// and api.py (not from memory of textbook conventions). Every `standard`
-// field states the CFA-curriculum/standard-literature formula; every
-// `implementation` field is pulled literally from the code, including exact
-// constants, with any divergence from the standard formula stated plainly.
-// Where the code doesn't explain *why* a choice was made, this file doesn't
-// invent a reason.
+/**
+ * methodology.ts: the words and formulas on /methodology.
+ *
+ * Each measure gives, in this order: what it tells you, the formula, the recorded example
+ * (content/sampleData.js, so a new recording updates the page), and `choice` where Varense
+ * does something a textbook might not. `detail`, `code` and `where` open on a click.
+ * Every statement is checked against stats_engine.py, api.py and price_store.py. When one of
+ * those changes a calculation, change its entry here too.
+ *
+ * Formulas are lists of parts: a word or symbol, { frac: [top, bottom] }, { sqrt: [...] } or
+ * { sup: [base, power] }. components/landing/Formula.jsx draws them.
+ */
+import { SAMPLE } from './sampleData.js';
+import crashes from './home/crashes.json' with { type: 'json' };
 
-export const APP_URL = import.meta.env?.VITE_APP_URL ?? '/app'
+export type Part = string | { frac: [Part[], Part[]] } | { sqrt: Part[] } | { sup: [Part[], Part[]] };
 
-export const constants = [
-  { label: 'Trading days / year', value: '252', note: 'Used to annualise every daily-return-based figure in the app.' },
-  { label: 'Risk-free rate', value: '4.5%', note: 'A static constant (stats_engine.py: RISK_FREE_RATE = 0.045). Not fetched from a live Treasury yield - see Sharpe/Sortino/Treynor below.' },
-  { label: 'Rolling window', value: '30d default', note: 'User-adjustable to 20d / 60d / 90d with Risk window in the sidebar. Passed through as rolling_window on every /api/analyse call.' },
-  { label: 'Monte Carlo paths', value: '1,000', note: 'Over a 252-trading-day (1yr) horizon. Re-run three times per analysis - bear / base / bull drift scenarios.' },
-  { label: 'Efficient frontier samples', value: '5,000', note: 'Randomly weighted portfolios simulated per analysis - see the Efficient Frontier section for why this isn’t a QP solve.' },
-  { label: 'VaR / CVaR confidence', value: '95% & 99%', note: 'Both computed on every run, unconditionally - not caller-configurable. An earlier version of AnalyseRequest declared an unused confidence field; removed once this page’s own audit surfaced that nothing read it.' },
-]
-
-export const divergencesCallout = [
-  {
-    title: 'Returns are annualised geometrically (CAGR), everywhere that matters',
-    body: 'compute_annualised_return raises the cumulative return to the power (252 / n_days) rather than multiplying a mean daily return by 252. compute_efficient_frontier uses the mathematically identical formula (via a log-sum-exp reduction, for speed across 5,000 simulated portfolios at once) specifically so the frontier and the single "Your Portfolio" dot are computed the same way - an inconsistent annualisation method between the two would make the dot appear inside or outside the simulated cloud for reasons that have nothing to do with the portfolio’s actual risk/return.',
-  },
-  {
-    title: 'Monte Carlo draws from the real covariance structure, not an independent normal per asset',
-    body: 'compute_monte_carlo Cholesky-decomposes the daily covariance matrix of the requested tickers and multiplies standard-normal draws through the resulting lower-triangular matrix, so simulated daily returns for each asset carry the same correlation the historical data actually showed. If the covariance matrix isn’t positive-definite - numpy.linalg.cholesky raises LinAlgError - the code falls back to drawing the portfolio’s own daily returns from a single univariate normal distribution instead, discarding the correlation structure for that run. The code doesn’t log or surface when this fallback fires; the engine records which method it used ("cholesky" or "fallback_univariate"), but that field is not part of the API response.',
-  },
-  {
-    title: 'VaR and CVaR are computed at both 95% and 99% confidence, unconditionally',
-    body: 'compute_all_metrics calls compute_cvar twice - once at confidence=0.95, once at confidence=0.99 - and both go into every /api/analyse response as var_cvar and var_cvar_99, regardless of what a caller passes for anything else. (An earlier version of AnalyseRequest’s pydantic schema declared a confidence field that nothing in the handler ever read - this page’s own audit surfaced that dead field, and it’s since been removed rather than left to silently do nothing.)',
-  },
-  {
-    title: 'Correlation is a direct function of whichever period you’re looking at',
-    body: 'The average correlation takes the correlation matrix as its only input - it doesn’t compute or cache anything itself over a fixed lookback. That correlation matrix is built from compute_returns(prices) over exactly the start_date/end_date window the analysis was run over. Change the period, and the figure changes, because the correlation structure the assets actually exhibited changes - this isn’t a separate design decision layered on top, it’s the direct, unavoidable consequence of computing correlation from whatever data window you feed it.',
-  },
-  {
-    title: 'The "S&P 500" benchmark is SPY, not the raw index',
-    body: 'The benchmark can be any of the eight in the sidebar. The default, fetch_with_benchmark’s own, is the ticker SPY (the SPDR S&P 500 ETF Trust), not ^GSPC or any other direct index feed. Twelve Data - the historical price provider behind every benchmark-dependent figure (Beta, Alpha, Treynor, Information Ratio, the Backtest tab’s benchmark line) - doesn’t serve the raw index on its free tier at all; the ticker SPX exists in its catalogue but returns an explicit "available starting with the Grow or Venture plan" error rather than data. SPY tracks the index within its own ~0.09%/year expense ratio and ordinary ETF tracking error, split- and dividend-adjusted the same way every other price series in this app is - immaterial for a portfolio-vs-market comparison, but a real substitution of one instrument for another, stated here rather than left implicit in a ticker symbol nobody would think to check.',
-  },
-]
-
-export const dataSourcing = {
-  heading: 'Where the numbers come from',
-  paragraphs: [
-    'Every metric on this page is computed from prices returned by data_fetcher.py’s fetch_closing_prices, which calls Twelve Data’s /time_series endpoint (via twelvedata_utils.py) with `adjust=all`. That means every price series feeding every return, volatility, and correlation figure on this page is split- and dividend-adjusted - not the raw traded close. This matters most for cumulative-return comparisons against a second, unadjusted data source: an adjusted close will differ from an unadjusted one by roughly the dividend yield paid between the two dates being compared, converging to zero difference as you approach the most recent trading day.',
-    'Price data is cached in Redis for 24 hours per unique (tickers, start_date, end_date) request (cache.py, wrapping fetch_closing_prices and fetch_with_benchmark) - fails open, so the app runs identically, just uncached, if Redis is unreachable. A ticker that resolves to fewer than 5 rows of data is deliberately never cached (data_fetcher.py: MIN_ROWS_TO_CACHE), so a transient fetch failure gets retried on the next request rather than being served back as a cached failure for a full day.',
-    'A ticker Twelve Data explicitly confirms doesn’t exist (an HTTP 404 "not found" response for that symbol) is distinguished in code from a rate-limit or quota response (HTTP 429) (twelvedata_utils.py: TickerNotFoundError vs. TwelveDataRateLimitError), so a bad ticker symbol and a genuine rate limit surface as different, accurate error messages rather than both reading as "the provider is rate-limiting this server." Twelve Data’s free tier caps at 800 calls/day and 8/minute, shared across every user of the app - twelvedata_credits.py counts every credit before it is spent, and price_store.py fetches each stock once per trading day for everyone, so a repeat run costs nothing.',
-    'Real-time quotes and company fundamentals (Valuation tab, stock detail drawer) come from a separate source - Finnhub, not Twelve Data. Fundamentals are cached for 24 hours, the drawer’s quote for one minute. Historical price series for every metric on this page come from Twelve Data. The two are never mixed within a single metric.',
-    'You choose the window: one month to five years, the last ten years, or your own dates. A portfolio is capped at five tickers, because market data is metered per symbol and the cost of correlated simulation grows with the square of the number of holdings.',
-    'Varense never asks for brokerage credentials: you type in tickers and weights, and it keeps no record of them unless you save a portfolio. It is an educational tool. It recommends nothing, holds no assets, and past performance does not guarantee future results.',
-    'Two figures in the app are Varense’s own summaries rather than standard measures, so they have no section below: the risk level gauge on the Dashboard and the score on the Valuation tab.',
-  ],
+export interface Measure {
+  id: string;
+  name: string;
+  /** One or two plain sentences: what it tells you. */
+  plain: string;
+  formula?: Part[];
+  /** `figures` in backticks. */
+  example?: string;
+  choice?: string;
+  detail?: string[];
+  code?: string;
+  /** Where it is in the app. */
+  where?: string;
 }
 
-export const metrics = [
+export const APP_URL: string = import.meta.env?.VITE_APP_URL ?? '/app';
+
+const RISK_FREE = 0.045;
+const d = SAMPLE.data;
+const pct = (v: number) => `\`${v < 0 ? '−' : ''}${Math.abs(v * 100).toFixed(1)}%\``;
+const num = (v: number) => `\`${v.toFixed(2)}\``;
+const usd = (v: number) => `\`$${Math.abs(Math.round(v)).toLocaleString('en-US')}\``;
+const total = SAMPLE.growth.at(-1)!.portfolio;
+const excess = d.annualised_return - RISK_FREE;
+const returnDays = d.period.n_days - 1;
+
+/** The page's own title, description and share text. The build writes them into methodology.html. */
+export const meta = {
+  url: 'https://varense.vercel.app/methodology',
+  title: 'How every number in Varense is worked out',
+  share: 'How every number in Varense is worked out',
+  description: 'The formula behind every measure in Varense, in plain words, with one worked example, the code, and the choices we made.',
+};
+
+export const intro = {
+  heading: ['How every number', 'is worked out'],
+  body: 'One example runs through this page: Apple, Microsoft and Google over the three years to December 2026, split almost evenly, starting with $10,000.',
+};
+
+export const groups: Array<{ id: string; title: string; items: Measure[] }> = [
   {
-    id: 'annualised-return',
-    index: '01',
-    label: 'Return',
-    heading: 'Annualised return',
-    standard: 'CAGR = (V_end / V_start)^(periods_per_year / n_periods) − 1',
-    standardNote: 'The geometric, compounding-aware way to express a multi-period return as a single annual rate - standard CFA-curriculum treatment, and the version that answers "what constant annual rate would have produced this same outcome," which a simple arithmetic mean of daily returns does not.',
-    implementation: 'cumulative = (1 + portfolio_returns).prod()\nreturn cumulative ** (252 / n_days) - 1',
-    implementationNote: 'Exactly the standard CAGR formula, with `periods_per_year` hardcoded to `TRADING_DAYS = 252` and `n_periods` the actual number of trading days returned for the requested window. No divergence here - this is the one figure the rest of the codebase is deliberately kept consistent with (see the CAGR callout above). `compute_efficient_frontier` re-derives the identical quantity via `exp(sum(log1p(returns)) * 252/n_obs) - 1`, which is algebraically the same formula computed via log-sums so it vectorises across 5,000 simulated portfolios at once.',
-    whereItAppears: '`Dashboard` (**Annual Return** metric card), `Backtest` (per-strategy annualised return for your portfolio, equal weight, and the benchmark), and as the return axis on `Efficient Frontier`.',
+    id: 'return',
+    title: 'Return for the risk',
+    items: [
+      {
+        id: 'annualised-return',
+        name: 'Annual return',
+        plain: 'The steady yearly growth that would have taken you from the first value to the last.',
+        formula: ['annual return', '=', { sup: [['(', { frac: [['end value'], ['start value']] }, ')'], [{ frac: [['252'], ['days']] }]] }, '−', '1'],
+        example: `the portfolio grew ${pct(total)} in three years, which is ${pct(d.annualised_return)} a year.`,
+        detail: [
+          'This is the compound rate, also called CAGR. There are 252 trading days in a year, and “days” is how many there are in the period you pick.',
+          'It assumes the split is brought back to your weights every day, with no trading costs or taxes. The efficient frontier uses the same method, so your own portfolio lines up with it.',
+        ],
+        code: 'cumulative = (1 + portfolio_returns).prod()\ncumulative ** (252 / n_days) - 1',
+        where: 'Dashboard, Backtest and Compare. It is also the upright axis of the Efficient Frontier.',
+      },
+      {
+        id: 'sharpe-ratio',
+        name: 'Sharpe ratio',
+        plain: 'How much return you got for each unit of ups and downs. Higher is better.',
+        formula: ['Sharpe', '=', { frac: [['annual return', '−', 'risk-free rate'], ['volatility']] }],
+        example: `(${pct(d.annualised_return)} − ${pct(RISK_FREE)}) ÷ ${pct(d.annualised_volatility)} = ${num(d.sharpe_ratio)}`,
+        choice: 'we use the compound yearly return. Many textbooks use the simple average instead, which gives a slightly different figure.',
+        detail: [
+          'The risk-free rate is what you could earn without taking risk. We fix it at 4.5%. It does not follow the live Treasury rate.',
+          'If a portfolio never moves at all, the ratio is shown as 0.',
+        ],
+        code: '(annual_return - 0.045) / (portfolio_returns.std() * sqrt(252))',
+        where: 'Dashboard, Backtest and Compare, and for each mix on the Efficient Frontier.',
+      },
+      {
+        id: 'sortino-ratio',
+        name: 'Sortino ratio',
+        plain: 'Like Sharpe, but it only counts the bad days. Swings upwards are not treated as risk.',
+        formula: ['Sortino', '=', { frac: [['annual return', '−', 'risk-free rate'], ['downside volatility']] }],
+        example: `(${pct(d.annualised_return)} − ${pct(RISK_FREE)}) ÷ ${pct(excess / d.sortino_ratio)} = ${num(d.sortino_ratio)}`,
+        detail: [
+          'Downside volatility looks at how far each day fell short of the risk-free rate. Days that beat it count as zero, but they still count as days. The shortfalls are squared, averaged, square-rooted and scaled to a year.',
+          'As with Sharpe, the return on top is the compound one, and the risk-free rate is 4.5% a year.',
+        ],
+        code: 'shortfall = np.minimum(portfolio_returns - 0.045 / 252, 0)\ndownside = sqrt((shortfall ** 2).mean()) * sqrt(252)\n(annual_return - 0.045) / downside',
+        where: 'Dashboard and Compare.',
+      },
+      {
+        id: 'treynor-ratio',
+        name: 'Treynor ratio',
+        plain: 'The same idea as Sharpe, but it only counts the risk that comes from the market as a whole.',
+        formula: ['Treynor', '=', { frac: [['annual return', '−', 'risk-free rate'], ['beta']] }],
+        example: `(${pct(d.annualised_return)} − ${pct(RISK_FREE)}) ÷ ${num(d.beta_alpha.beta)} = ${num(excess / d.beta_alpha.beta)}`,
+        detail: ['It is most useful when this portfolio is one part of a larger, spread-out one. If beta comes out as zero, it is shown as 0.'],
+        code: '(annual_return - 0.045) / beta',
+        where: 'Risk Analysis, when a benchmark is on.',
+      },
+      {
+        id: 'information-ratio',
+        name: 'Information ratio',
+        plain: 'How steadily you beat the benchmark, not just by how much.',
+        formula: ['ratio', '=', { frac: [['average daily gap'], ['spread of the gap']] }, '×', { sqrt: ['252'] }],
+        detail: [
+          'The gap is your return minus the benchmark’s, day by day. Its spread is the standard deviation.',
+          'This one uses a simple average, not the compound return the three ratios above use. Grinold and Kahn use a simple average too, in Active Portfolio Management, but they take out the effect of beta first. We don’t.',
+        ],
+        code: 'gap = portfolio_returns - benchmark_returns\n(gap.mean() / gap.std()) * sqrt(252)',
+        where: 'Risk Analysis, when a benchmark is on.',
+      },
+    ],
   },
   {
-    id: 'annualised-volatility',
-    index: '02',
-    label: 'Volatility',
-    heading: 'Annualised volatility',
-    standard: 'σ_annual = σ_daily × √(periods_per_year)     or, for a portfolio:     σ_p = √(wᵀ Σ w)',
-    standardNote: 'The square-root-of-time scaling rule (assumes i.i.d. daily returns), or the direct portfolio-variance formula using the covariance matrix Σ and weight vector w - both standard, and mathematically equivalent when Σ is built from the same return series.',
-    implementation: 'cov_matrix = returns.cov() * 252\nvolatility = sqrt(weights.T @ cov_matrix.values @ weights)',
-    implementationNote: 'The top-level `annualised_volatility` figure in every API response uses the covariance-matrix formula (σ_p = √(wᵀΣw)), with the daily covariance matrix annualised by multiplying by 252 before the matrix multiply. Worth being precise about: the Sharpe and Sortino ratios elsewhere in the same response do **not** reuse this figure - they call a separate function, `compute_volatility`, which is simply `portfolio_returns.std() * sqrt(252)`, the direct sample standard deviation of the realised, already-weighted portfolio return series. Both are the textbook-correct way to compute portfolio volatility and should be numerically near-identical; they’re just two different code paths arriving at the same quantity, not a single shared calculation.',
-    whereItAppears: '`Dashboard` (**Volatility** metric card, via the covariance-matrix path) and `Risk Analysis` (**Rolling Volatility** chart, a windowed version of the direct-std path - see Rolling metrics below).',
+    id: 'risk',
+    title: 'How bad it gets',
+    items: [
+      {
+        id: 'annualised-volatility',
+        name: 'Volatility',
+        plain: 'How much the portfolio swings, up or down, scaled to a year.',
+        formula: ['volatility', '=', 'spread of daily returns', '×', { sqrt: ['252'] }],
+        example: `it is ${pct(d.annualised_volatility)} a year, or about ${pct(d.annualised_volatility / Math.sqrt(252))} on an ordinary day.`,
+        detail: [
+          '“Spread” is the standard deviation. The Dashboard works it out from how the stocks move together. The ratios measure the finished portfolio directly. Both give the same answer.',
+          'Multiplying by √252 assumes one day has no effect on the next, which is only roughly true of real markets.',
+        ],
+        code: 'covariance = returns.cov() * 252\nsqrt(weights @ covariance @ weights)',
+        where: 'Dashboard, Backtest and Compare. It is also the flat axis of the Efficient Frontier.',
+      },
+      {
+        id: 'value-at-risk',
+        name: 'Value at Risk (VaR)',
+        plain: 'A bad day, in dollars. At 95%, you lose this much or more on about one day in 20.',
+        example: `one day in 20 lost ${usd(d.var_cvar.var_dollar)} or more on a $10,000 portfolio.`,
+        choice: 'we read it straight from days that really happened. We don’t assume that returns follow a bell curve.',
+        detail: ['Line up every day in the period from worst to best and count 5% of the way in. That day’s loss is the 95% figure. For 99%, count 1% of the way in. When the count lands between two days, we take a point between their losses.'],
+        code: 'np.percentile(portfolio_returns, 5)   # 95%\nnp.percentile(portfolio_returns, 1)   # 99%',
+        where: 'Dashboard and Compare at 95%, Risk Analysis at both.',
+      },
+      {
+        id: 'cvar-expected-shortfall',
+        name: 'CVaR',
+        plain: 'When a day is worse than that, how bad is it on average? Also called expected shortfall.',
+        example: `the worst ${d.var_cvar.n_tail_days} of ${returnDays} days lost ${usd(d.var_cvar.cvar_dollar)} on average.`,
+        detail: ['VaR tells you where the bad days begin, and nothing about how bad they get. CVaR is the average of every day at or beyond that point, so it is never the smaller loss.'],
+        code: 'portfolio_returns[portfolio_returns <= var].mean()',
+        where: 'Dashboard and Compare at 95%, Risk Analysis at both.',
+      },
+      {
+        id: 'max-drawdown',
+        name: 'Max drawdown',
+        plain: 'The largest fall from a high point to the low that followed it.',
+        formula: ['drawdown', '=', { frac: [['today', '−', 'highest so far'], ['highest so far']] }],
+        example: `the portfolio was, at its worst, ${pct(Math.abs(d.max_drawdown))} below its own high.`,
+        detail: ['It uses closing prices, so a deeper fall within a single day doesn’t show. The value you start with doesn’t count as a high: the first that can is the close one trading day later.'],
+        code: 'wealth = (1 + portfolio_returns).cumprod()\nhigh = wealth.cummax()\n((wealth - high) / high).min()',
+        where: 'Dashboard, Backtest and Compare.',
+      },
+      {
+        id: 'stress-testing',
+        name: 'Stress test',
+        plain: 'Your exact split, put through three real crashes with the prices from those days.',
+        example: `the falls were ${pct(-crashes.losses[0])} in 2008, ${pct(-crashes.losses[1])} in the COVID crash and ${pct(-crashes.losses[2])} in 2022.`,
+        choice: 'a stock that wasn’t trading for the whole crash is left out, and the rest are scaled up to fill its place. The app names what was left out.',
+        detail: [
+          'The windows are October 2007 to March 2009, February to March 2020, and January to December 2022. Each figure is the worst fall from a high to a low inside its window.',
+          'Weights are brought back to your split every day, with no trading costs. A fall that began before the window opens is only counted from its first day.',
+          'Recovery is the number of trading days from the low until the portfolio first closes back at its earlier high. “Not yet” means it hasn’t.',
+        ],
+        code: '"2008 Financial Crisis"  2007-10-01 to 2009-03-31\n"COVID Crash"            2020-02-01 to 2020-03-31\n"2022 Rate Shock"        2022-01-01 to 2022-12-31',
+        where: 'Risk Analysis.',
+      },
+      {
+        id: 'rolling-metrics',
+        name: 'Risk over time',
+        plain: 'Volatility and Sharpe worked out again each day from the most recent days, so you can see when the risk was high.',
+        detail: ['It covers the last 30 trading days unless you change the risk window to 20, 60 or 90. The rolling Sharpe uses the simple average of daily returns, less the daily share of the 4.5% risk-free rate.'],
+        code: 'volatility = returns.rolling(30).std() * sqrt(252)\nexcess = returns - 0.045 / 252\nsharpe = excess.rolling(30).mean() / excess.rolling(30).std() * sqrt(252)',
+        where: 'Risk Analysis.',
+      },
+    ],
   },
   {
-    id: 'sharpe-ratio',
-    index: '03',
-    label: 'Sharpe',
-    heading: 'Sharpe ratio',
-    standard: 'Sharpe = (R_p − R_f) / σ_p',
-    standardNote: 'Excess return per unit of total volatility - William Sharpe’s original 1966 formulation, effectively universal across risk literature and the CFA curriculum.',
-    implementation: 'ann_return = compute_annualised_return(portfolio_returns)   # CAGR\nann_vol    = portfolio_returns.std() * sqrt(252)\nreturn (ann_return - 0.045) / ann_vol',
-    implementationNote: 'CAGR return, minus the static 4.5% risk-free constant, over the annualised sample standard deviation of realised daily portfolio returns. Returns `0.0` if volatility is exactly zero rather than dividing by zero. Two things worth flagging precisely, not glossed over: first, the risk-free rate’s source - `RISK_FREE_RATE = 0.045` is a hardcoded module constant, not fetched from any live Treasury yield, with no code comment on why 4.5% specifically. Second, using CAGR for the numerator here is itself a deliberate departure from the most commonly cited textbook annualisation of a periodic-return Sharpe ratio, which uses the **arithmetic** mean of periodic excess returns scaled by √T, not a compounded return - see the Information Ratio section below, where this distinction is checked against the literature and explained in full; that ratio uses the arithmetic form, which is actually the more conventional one of the two.',
-    whereItAppears: '`Dashboard` (**Sharpe Ratio** metric card) and `Backtest` (per-strategy Sharpe for your portfolio, equal weight, and the benchmark).',
+    id: 'together',
+    title: 'How it moves together',
+    items: [
+      {
+        id: 'average-correlation',
+        name: 'Correlation',
+        plain: 'Whether your stocks rise and fall together. 1 means always, 0 means no link, and −1 means they move in opposite directions.',
+        formula: ['correlation', '=', { frac: [['how two stocks move together'], ['spread of one', '×', 'spread of other']] }],
+        example: `the average of the three pairs is ${num(d.diversification_score.avg_pairwise_corr)}, which we call moderate.`,
+        choice: 'the labels are ours. Below 0.30 is low, up to 0.60 is moderate, and anything above that is high.',
+        detail: [
+          'The top of the formula is the covariance of the two stocks’ daily returns, and each spread is a standard deviation. This is Pearson correlation.',
+          'The single figure is the plain average of every pair, whatever the weights. The grid on Risk Analysis shows each pair.',
+          'It only covers the period you pick, and it changes when you change the period. It also says nothing about sectors: three tech companies can look unrelated over a stretch where they happened to drift apart.',
+        ],
+        code: 'matrix = returns.corr()\nmatrix.values[upper_triangle].mean()',
+        where: 'Dashboard, Risk Analysis and Compare.',
+      },
+      {
+        id: 'beta-alpha',
+        name: 'Beta and alpha',
+        plain: 'Beta is how far you tend to move when the market moves 1%. Alpha is the return the market doesn’t explain.',
+        formula: ['your day', '=', 'alpha', '+', 'beta', '×', 'market’s day'],
+        example: `beta is ${num(d.beta_alpha.beta)}, so when the market falls 1%, this portfolio tends to fall about \`${d.beta_alpha.beta.toFixed(2)}%\`. Alpha is ${pct(d.beta_alpha.alpha)} a year.`,
+        choice: '“the market” is SPY, a fund that tracks the S&P 500, because our price data doesn’t include the index itself. You can pick another benchmark.',
+        detail: [
+          'Both come from the straight line that best fits your daily returns against the benchmark’s. Beta is its slope. Alpha is where it starts, multiplied by 252.',
+          'That is close to Jensen’s alpha but not identical, because the 4.5% risk-free rate isn’t taken off each day first.',
+          'SPY charges about 0.09% a year, so it trails the index very slightly.',
+        ],
+        code: 'beta, daily_alpha = np.polyfit(benchmark_returns, portfolio_returns, deg=1)\nalpha = daily_alpha * 252',
+        where: 'Dashboard and Compare, when a benchmark is on.',
+      },
+    ],
   },
   {
-    id: 'sortino-ratio',
-    index: '04',
-    label: 'Sortino',
-    heading: 'Sortino ratio',
-    standard: 'Sortino = (R_p − MAR) / DD,     DD = √( (1/N) Σ min(r_i − MAR, 0)² )',
-    standardNote: 'Like Sharpe, but the denominator - downside deviation (DD) - is a semi-deviation computed over **all** N observations, squaring only the shortfalls below a minimum acceptable return (MAR, often 0 or the risk-free rate) and treating every period above MAR as a zero contribution. This is the standard, CFA-recognised definition.',
-    implementation: 'negative_returns = portfolio_returns[portfolio_returns < 0]\ndownside_std = negative_returns.std() * sqrt(252)\nreturn (ann_return - 0.045) / downside_std',
-    implementationNote: 'This is a real divergence from the textbook downside-deviation formula, worth stating precisely rather than glossing over. Varense filters the return series down to only the days with a strictly negative return, then takes the **plain sample standard deviation of that subset** - pandas’ `.std()`, which divides by (N_negative − 1) and measures each negative return’s distance from the **mean of the negative returns**, not from a fixed MAR of 0. The standard formula instead divides by the **full** sample size N (all trading days, not just the down days) and measures each down-day’s distance from MAR directly, with up days contributing exactly zero rather than being excluded from the count. The two will diverge most when a portfolio has many small negative days clustered near zero (Varense’s version can read higher, since N_negative ≪ N shrinks the effective sample its variance is computed over) - the code doesn’t comment on this choice, so no further rationale is claimed beyond what’s implemented. MAR is implicitly 0 (the `< 0` filter), not the risk-free rate. Separately, the numerator uses CAGR rather than the arithmetic mean more commonly cited for this style of ratio - see the Information Ratio section below for that distinction checked against the literature.',
-    whereItAppears: '`Dashboard` (**Sortino Ratio** metric card).',
+    id: 'ahead',
+    title: 'What could happen',
+    items: [
+      {
+        id: 'monte-carlo',
+        name: 'Monte Carlo',
+        plain: 'A thousand made-up versions of next year, built from how your stocks have moved. It shows a range, not a prediction.',
+        formula: ['tomorrow', '=', 'today', '×', '(', '1', '+', 'a random day', ')'],
+        example: `the middle result was ${usd(d.monte_carlo.p50_final)}. Nine in ten landed between ${usd(d.monte_carlo.p5_final)} and ${usd(d.monte_carlo.p95_final)}.`,
+        choice: 'the random days keep the real links between your stocks, so if two usually fall together, they do here too.',
+        detail: [
+          'Each of the 1,000 runs lasts 252 trading days. The bear and bull versions take away or add 10 percentage points a year to each stock’s own average.',
+          'Two limits matter. Random days are drawn from a bell curve, which makes extreme days rarer than they really are. And the links between stocks are assumed to hold all year, when in a crash they usually tighten. The stress test assumes neither, which is why the app has both.',
+          'The links are kept with a Cholesky decomposition of the covariance matrix. If that can’t be done, the run falls back to the whole portfolio’s average and spread.',
+        ],
+        code: 'L = np.linalg.cholesky(returns.cov())\nday = average_returns + standard_normal() @ L.T\nvalue = value * (1 + day @ weights)',
+        where: 'Monte Carlo and Compare.',
+      },
+      {
+        id: 'efficient-frontier',
+        name: 'Efficient frontier',
+        plain: 'Thousands of other ways to split the same stocks, so you can see whether another mix gave more return for the same risk.',
+        choice: 'we try 5,000 random mixes and show the best we find. The exact answer comes from solving an equation, so ours is very close, not perfect.',
+        detail: [
+          'Besides your own, the two marked mixes are the best Sharpe ratio and the lowest volatility among the 5,000. The line follows the upper edge of the dots.',
+          'Random mixes land near an even split slightly more often than extreme ones. With five stocks at most, there are enough dots to cover the area well.',
+          'It looks backwards. The best mix of the last three years is not a forecast of the best mix for the next three.',
+        ],
+        code: 'weights = np.random.random((5000, n_stocks))\nweights = weights / weights.sum(axis=1, keepdims=True)\n# return, volatility and Sharpe for each, then the best of them',
+        where: 'Efficient Frontier.',
+      },
+      {
+        id: 'backtesting',
+        name: 'Backtest',
+        plain: 'How your split did over the period, next to an even split of the same stocks and the benchmark.',
+        example: `the portfolio made ${pct(d.annualised_return)} a year. SPY made ${pct(d.beta_alpha.benchmark_return)}.`,
+        detail: [
+          'All three cover the same trading days, are brought back to their weights every day, and pay no trading costs.',
+          'It compares three fixed splits over one stretch of the past. It doesn’t test whether a strategy would keep working.',
+        ],
+        code: 'yours = returns.dot(weights)\neven  = returns.dot([1 / n] * n)',
+        where: 'Backtest.',
+      },
+    ],
   },
   {
-    id: 'treynor-ratio',
-    index: '05',
-    label: 'Treynor',
-    heading: 'Treynor ratio',
-    standard: 'Treynor = (R_p − R_f) / β_p',
-    standardNote: 'Excess return per unit of systematic (market) risk, using beta rather than total volatility in the denominator - standard CFA-curriculum definition, intended for a portfolio that’s one holding within a diversified whole.',
-    implementation: 'beta = compute_beta_alpha(portfolio_returns, benchmark_returns)["beta"]\nreturn (annualised_return - 0.045) / beta',
-    implementationNote: 'CAGR return minus the same static 4.5% risk-free constant, divided by beta (see Beta & Alpha below for exactly how beta itself is estimated). Returns `0.0` if beta is exactly zero. Same CAGR-vs-arithmetic-mean numerator point applies here as for Sharpe above - see the Information Ratio section below.',
-    whereItAppears: '`Risk Analysis` tab, only when a benchmark is included in the analysis (Treynor requires beta, which requires the benchmark’s series).',
+    id: 'behind',
+    title: 'Behind the numbers',
+    items: [
+      {
+        id: 'price-data',
+        name: 'Price data',
+        plain: 'Past prices come from Twelve Data. Live quotes and company figures come from Finnhub. No measure mixes the two.',
+        detail: [
+          'Prices are daily closes, adjusted for splits and dividends, so a dividend counts as part of your return.',
+          'Each stock’s history is kept for up to a day and shared by everyone using Varense. The day’s price is added after 5pm in New York, once it is final.',
+          'Company figures are refreshed once a day, and live quotes once a minute. Our free data plan has a limit shared by all visitors, so at busy times the app may ask you to wait a moment.',
+          'If your stocks have different histories, the analysis covers the days they all have. The app says so when that shortens the period.',
+        ],
+      },
+      {
+        id: 'settings',
+        name: 'Fixed settings',
+        plain: 'The numbers built into every analysis.',
+      },
+      {
+        id: 'own-scores',
+        name: 'Our own scores',
+        plain: 'Two figures in the app are Varense’s own, not standard measures: the risk level on the Dashboard and the score on the Valuation tab. Use them as a quick guide.',
+        detail: [
+          'The risk level runs from 0 to 100. Volatility counts for 40%, max drawdown for 35% and VaR for 25%. Each reaches its maximum at 40%, 60% and 5%. Below 25 is low, below 50 moderate, below 75 elevated, and the rest high.',
+          'The valuation score is price-to-sales divided by yearly revenue growth. Lower means you pay less for the growth. Funds, banks and companies whose sales aren’t growing don’t get one, and neither does a company whose reported growth is above 200%, because that is usually a data error.',
+        ],
+      },
+    ],
   },
-  {
-    id: 'information-ratio',
-    index: '06',
-    label: 'Info ratio',
-    heading: 'Information ratio',
-    standard: 'IR = E[R_p − R_b] / σ(R_p − R_b),     annualised as (mean daily active return × T) / (daily tracking error × √T) = (mean/std) × √T',
-    standardNote: 'Active return per unit of tracking error against a benchmark - Grinold & Kahn’s canonical definition (Active Portfolio Management, 2nd ed., p.114), and the formula most texts still cite today. It’s worth being exact about what "canonical" means here: the numerator is the **arithmetic** mean of periodic active returns, not a geometric/compounded one. That’s not an approximation of some purer version - it’s the definition. (It’s also a documented limitation of the formula in its own right: annualising an arithmetic difference between two return series isn’t the same as taking the arithmetic difference of the two series’ own annualised figures - a quirk inherited from the definition itself, not introduced by any particular implementation.)',
-    implementation: 'active_returns = portfolio_returns - benchmark_returns  # daily, aligned\nreturn (active_returns.mean() / active_returns.std()) * sqrt(252)',
-    implementationNote: 'Matches the Grinold-Kahn formula exactly. This was flagged during an earlier audit of this codebase as a possible inconsistency - Sharpe, Sortino, and Treynor all annualise their numerator geometrically via `compute_annualised_return` (CAGR), while this ratio’s numerator is implicitly arithmetic (mean_daily × 252, algebraically folded into the √252 term). Checked against the literature rather than assumed: the arithmetic form isn’t a simplification Varense introduced - it’s specifically what Grinold & Kahn define, and it’s **also** the form most commonly given for the Sharpe ratio itself when annualising from a return series (Sharpe’s own treatment: Sₜ = (μ/σ)√T, using the arithmetic mean μ). Seen against that, this ratio is arguably the most textbook-standard of the four in the codebase - it’s Varense’s own Sharpe, Sortino, and Treynor that substitute CAGR for the arithmetic mean, most likely to keep every ratio’s numerator consistent with the CAGR-based Annual Return figure shown elsewhere on the Dashboard, though the code itself doesn’t say so, so that’s offered as the likely explanation, not a documented fact. Conclusion: making this ratio CAGR-consistent with the other three would move it away from its own canonical definition, not toward a more correct one - left unchanged.',
-    whereItAppears: '`Risk Analysis` tab, alongside Treynor - also only computed when a benchmark is included.',
-  },
-  {
-    id: 'value-at-risk',
-    index: '07',
-    label: 'VaR',
-    heading: 'Value at Risk',
-    standard: 'VaRₕ = the loss such that P(loss > VaRₕ) = 1 − c, for confidence level c',
-    standardNote: 'Three standard estimation methods exist: parametric (variance-covariance, assumes a return distribution), historical simulation (empirical, distribution-free), and Monte Carlo simulation. All three are "correct" VaR by definition - they differ in the assumption made to estimate the tail.',
-    implementation: 'percentile = (1 - confidence) * 100\nvar_threshold = np.percentile(portfolio_returns, percentile)',
-    implementationNote: 'Varense implements **historical simulation VaR** specifically - the empirical percentile of the realised daily portfolio return series, with no distributional assumption. It is not parametric (no normal-distribution assumption on returns) and not Monte-Carlo-based (it doesn’t use the simulated paths from the Monte Carlo tab at all). This is computed at both 95% and 99% confidence unconditionally, every run - `compute_all_metrics` calls `compute_cvar` (which returns VaR alongside CVaR) twice, once at each level, and both appear in every `/api/analyse` response as `var_cvar` and `var_cvar_99`, not caller-configurable.',
-    whereItAppears: '`Dashboard` (**VaR 95%** metric card) and `Risk Analysis` (**Downside Risk** panel, both 95% and 99%).',
-  },
-  {
-    id: 'cvar-expected-shortfall',
-    index: '08',
-    label: 'CVaR',
-    heading: 'Conditional VaR / Expected Shortfall',
-    standard: 'CVaRₕ = E[loss | loss > VaRₕ]',
-    standardNote: 'The expected loss conditional on already being in the tail beyond VaR - always at least as severe as VaR by construction. The Basel Committee’s Fundamental Review of the Trading Book replaced 99% VaR with 97.5% Expected Shortfall as the required regulatory market-risk capital measure specifically because VaR says nothing about severity beyond its own threshold.',
-    implementation: 'tail_returns = portfolio_returns[portfolio_returns <= var_threshold]\ncvar = tail_returns.mean()',
-    implementationNote: 'The mean of every realised daily return at or below the VaR threshold - the direct, standard historical-simulation CVaR estimator, sharing the same tail-selection logic and the same 95%/99% dual-confidence computation as VaR above (same function, `compute_cvar`, returns both). No divergence from the standard formula. `n_tail_days` (the count of days the average is taken over) is included in the response but not currently surfaced in the UI.',
-    whereItAppears: '`Dashboard` (**CVaR 95%** metric card) and `Risk Analysis` (**Downside Risk** panel, both 95% and 99%, shown alongside VaR).',
-  },
-  {
-    id: 'max-drawdown',
-    index: '09',
-    label: 'Drawdown',
-    heading: 'Maximum drawdown',
-    standard: 'Drawdown_t = (V_t − Peak_t) / Peak_t,     Peak_t = max(V_0, …, V_t)     MaxDD = min(Drawdown_t)',
-    standardNote: 'The largest peak-to-trough decline in cumulative wealth over the period - standard definition, no variation in how this is conventionally computed.',
-    implementation: 'wealth_index = (1 + portfolio_returns).cumprod()\nrolling_peak = wealth_index.cummax()\ndrawdown_series = (wealth_index - rolling_peak) / rolling_peak\nmax_drawdown = drawdown_series.min()',
-    implementationNote: 'Directly matches the standard formula - a running peak via `cummax()`, drawdown at every point relative to that peak, and the single worst value as the headline number. One detail differs: the series begins with the first day’s return, so the starting value itself is not counted as a peak, and a fall that begins on day one is measured from the end of that day.',
-    whereItAppears: '`Dashboard` (**Max Drawdown** metric card and the **Drawdown** chart) and `Backtest` (per-strategy max drawdown).',
-  },
-  {
-    id: 'beta-alpha',
-    index: '10',
-    label: 'Beta & Alpha',
-    heading: 'Beta and alpha',
-    standard: 'β = Cov(R_p, R_b) / Var(R_b),     α = R_p − [R_f + β(R_b − R_f)]     (Jensen’s alpha, via CAPM)',
-    standardNote: 'Beta as the regression slope of portfolio returns on benchmark returns; alpha as the realised return in excess of what CAPM says beta alone should have produced. Standard treatment throughout.',
-    implementation: 'beta, daily_alpha = np.polyfit(bench_r, port_r, deg=1)\nalpha = daily_alpha * 252\ncapm_expected = 0.045 + beta * (bench_ann_return - 0.045)',
-    implementationNote: 'Beta and the daily intercept come from a single ordinary-least-squares regression (`np.polyfit`, degree 1) of daily portfolio returns on daily benchmark returns - the slope is beta, standard practice. The daily intercept is annualised by straightforward multiplication by 252 (arithmetic scaling, not CAGR compounding) to get alpha - this is itself the conventional way Jensen’s alpha is annualised in practice, so it’s stated here for precision rather than flagged as a departure. `capm_expected` uses the standard CAPM formula with the benchmark’s own CAGR-based annualised return (`compute_annualised_return`, consistent with the rest of the codebase) as R_b.',
-    whereItAppears: '`Dashboard` (**Beta** and **Alpha** metric cards, second row - only shown when a benchmark is included).',
-  },
-  {
-    id: 'average-correlation',
-    index: '11',
-    label: 'Correlation',
-    heading: 'Correlation',
-    standard: 'ρ̄ = 2 / (n(n − 1)) × Σ ρ(X_i, X_j), i < j     (average pairwise correlation)',
-    standardNote: 'The mean of the pairwise Pearson correlations is a common one-number summary of how much a group of assets moves together. The verdict bands below are Varense’s own, not a published standard.',
-    implementation: 'off_diag = corr_matrix.values[upper_triangle_mask]\navg_corr = off_diag.mean()',
-    implementationNote: 'The average of every pairwise correlation in the upper triangle of the correlation matrix (excluding the diagonal, which is always 1). It runs from −1 to 1 and every pair counts equally, whatever the weights. A single-asset portfolio has no pairs to average, so it shows no figure. Verdicts, read off the two decimals shown: below 0.30 "Low," 0.30 to 0.60 "Moderate," above 0.60 "High." It measures how much the holdings have moved together over the chosen window and does not account for sector or factor exposure, so three large-cap tech stocks can read "Low" over a window where they happened to diverge. It has no memory of any other period - it’s recomputed fresh from whichever date range the analysis was run over, so the same portfolio will read differently across windows purely because the assets’ realised correlation differed in each (see the callout above).',
-    whereItAppears: '`Dashboard` (**Correlation** metric card, second row) and the `Compare` table, where lower is better.',
-  },
-  {
-    id: 'correlation-matrix',
-    index: '12',
-    label: 'Correlation matrix',
-    heading: 'Correlation matrix',
-    standard: 'ρ(X, Y) = Cov(X, Y) / (σ_X σ_Y)     (Pearson correlation coefficient)',
-    standardNote: 'The standard linear-correlation measure, bounded [−1, +1]. Pearson’s ρ is the default, near-universal choice for a correlation matrix in this context; it does not capture non-linear or tail-dependence structure, which is a property of the method itself rather than anything Varense does differently.',
-    implementation: 'corr = returns.corr()',
-    implementationNote: 'A direct call to pandas’ `.corr()` on the daily return DataFrame, which computes Pearson correlation by default. No divergence, no parameters overridden. This same matrix is the sole input to the average correlation above.',
-    whereItAppears: '`Risk Analysis` tab (**Correlation Matrix** panel, auto-scales for 3–5 tickers).',
-  },
-  {
-    id: 'rolling-metrics',
-    index: '13',
-    label: 'Rolling',
-    heading: 'Rolling volatility and rolling Sharpe',
-    standard: 'Volatility and Sharpe recomputed on a trailing N-day sliding window rather than once over the full period, to show how risk and risk-adjusted performance evolved over time.',
-    standardNote: 'No single "standard" window length exists in the literature - 30, 60, and 90 trading days are all common practitioner choices depending on how reactive vs. smooth the signal needs to be.',
-    implementation: 'rolling_vol = portfolio_returns.rolling(window).std() * sqrt(252)\ndaily_rf = 0.045 / 252\nexcess = portfolio_returns - daily_rf\nrolling_sharpe = excess.rolling(window).mean() / excess.rolling(window).std() * sqrt(252)',
-    implementationNote: 'Window defaults to 30 trading days (`compute_all_metrics(rolling_window=30)`), user-adjustable to 20 / 60 / 90 with the sidebar’s Risk window selector, which is passed straight through as the `rolling_window` field on the `/api/analyse` request. The risk-free rate is pro-rated to a daily figure by simple division (`0.045 / 252`, not compounded) before being subtracted from daily returns - a standard, common simplification for a rolling daily figure. Both rolling series annualise via the same √252 scaling used elsewhere in the codebase for daily-frequency figures. No meaningful divergence from how a rolling window is conventionally computed.',
-    whereItAppears: '`Risk Analysis` tab (**Rolling Volatility** and **Rolling Sharpe** charts).',
-  },
-  {
-    id: 'monte-carlo',
-    index: '14',
-    label: 'Monte Carlo',
-    heading: 'Monte Carlo simulation',
-    standard: 'Simulate N possible future price paths by drawing random daily returns from an assumed distribution and compounding them forward - the informative version accounts for cross-asset correlation (e.g. via a Cholesky-factored multivariate normal or full GBM); the naive version treats each asset’s daily return, or the portfolio’s own return, as independently and identically drawn from a single univariate distribution.',
-    standardNote: 'Ignoring correlation between assets is the single most common way a Monte Carlo simulation understates real portfolio tail risk - assets that actually fall together get modelled as independent, which flatters the simulated distribution’s tails.',
-    implementation: 'cov_daily = asset_returns.cov().values\nL = np.linalg.cholesky(cov_daily)\nZ = np.random.standard_normal((n_simulations, n_assets))\nday_asset_rets = daily_mean_vec + Z @ L.T\nday_port_rets = day_asset_rets @ weights',
-    implementationNote: '1,000 simulated paths over a 252-trading-day (1yr) horizon, per run. The daily covariance matrix of the requested tickers is Cholesky-decomposed (`L`), and standard-normal draws are multiplied through `L.T` before being added to each asset’s historical mean daily return - this is what makes each simulated day’s asset returns carry the real historical correlation structure rather than being drawn independently. If the covariance matrix isn’t positive-definite, `numpy.linalg.cholesky` raises `LinAlgError`, and the code falls back to drawing the **portfolio’s own** historical daily returns from a single univariate normal (mean and std of `portfolio_returns`, not per-asset) - losing the correlation structure for that run, but still producing a result rather than failing the request. The engine records which path was taken (`method: "cholesky"` or `"fallback_univariate"`), but that field is not part of the API response. Three scenarios are run per analysis - bear (−10%/yr drift shift), base (historical drift, unchanged), bull (+10%/yr drift shift) - the shift is added on top of each asset’s own historical mean daily return, not substituted for it. Two limits come with the method: daily returns are drawn from a normal distribution, which understates how often extreme days really happen, and the correlations are assumed to hold for the whole simulated year. The historical stress test makes neither assumption, which is why the app shows both, and where they disagree the difference is worth reading.',
-    whereItAppears: '`Monte Carlo` tab (bear / base / bull toggle, percentile bands, probability of profit) and the median-outcome figure referenced in `Dashboard`’s Return insight box.',
-  },
-  {
-    id: 'efficient-frontier',
-    index: '15',
-    label: 'Frontier',
-    heading: 'Efficient frontier',
-    standard: 'Markowitz mean-variance optimisation: solve a constrained quadratic program to find, for every achievable level of risk, the portfolio weights that maximise expected return (or equivalently, minimise variance for each target return) - the resulting curve is the efficient frontier, and it has a closed-form / convex-optimisation solution given the covariance matrix and expected returns.',
-    standardNote: 'The frontier itself, and the maximum-Sharpe and minimum-volatility portfolios on it, are normally found analytically or via convex optimisation - not by sampling random portfolios and picking the best of the sample.',
-    implementation: 'raw_weights = np.random.random((5000, n_assets))\nall_weights = raw_weights / raw_weights.sum(axis=1, keepdims=True)\n# ... compute return & vol for all 5,000, then:\nmax_sharpe_idx = argmax(all_sharpes)\nmin_vol_idx = argmin(all_vols)',
-    implementationNote: 'This is the most significant divergence on this page, and the docstring says so directly: `compute_efficient_frontier` is explicitly "Markowitz Efficient Frontier via Monte Carlo simulation," not a solved quadratic program. It generates 5,000 random weight vectors (each of `n_assets` independent Uniform(0,1) draws, normalised to sum to 1 - a simple, fast approximation to a random simplex sample; it isn’t a true uniform-on-the-simplex distribution, which would require a Dirichlet(1,…,1) draw instead, and skews these samples slightly toward the equal-weight centre relative to that), computes CAGR return, annualised volatility, and Sharpe for every one of them, and reports the best Sharpe and lowest volatility **found among the 5,000 samples** as "optimal" - not the true analytical optimum. For a small number of assets (Varense caps portfolios at 5 tickers) and 5,000 samples, the sampled cloud is generally dense enough to sit very close to the true frontier, but it is an approximation of it, not the frontier itself. The line on the chart is the upper boundary of those simulated portfolios, from the lowest-risk mix to the highest-return mix. It is drawn from the sample, not solved for, and mixes that carry more risk for less return sit below it. The return axis uses the identical CAGR formula as `compute_annualised_return` (see the callout above) specifically so the user’s actual portfolio plots consistently against the simulated cloud.',
-    whereItAppears: '`Efficient Frontier` tab - the scatter of 5,000 simulated portfolios, the line along their upper boundary, the best-Sharpe and lowest-risk markers, and your own mix on the same axes.',
-  },
-  {
-    id: 'stress-testing',
-    index: '16',
-    label: 'Stress test',
-    heading: 'Historical stress testing',
-    standard: 'Apply current portfolio weights to a historical crisis window’s actual realised returns, to see what the current portfolio would have lost had it existed through a past crisis - a standard scenario-analysis technique, distinct from Monte Carlo (it uses one realised historical path, not simulated ones).',
-    standardNote: 'No single standard set of crisis windows exists - which historical periods to test is a judgment call every implementation makes.',
-    implementation: 'STRESS_SCENARIOS = [\n  {"2008 Financial Crisis", "2007-10-01", "2009-03-31"},\n  {"COVID Crash", "2020-02-01", "2020-03-31"},\n  {"2022 Rate Shock", "2022-01-01", "2022-12-31"},\n]',
-    implementationNote: 'Three fixed historical windows, hardcoded in `api.py`. The 2008 window opens in October 2007 so that it holds the S&P 500’s whole fall, from its peak on 9 October 2007 to its low on 9 March 2009. For each, current portfolio weights are applied to that window’s actual realised returns to get a portfolio value for every trading day. The headline loss is the **worst peak-to-trough fall inside the window**, on closing prices, with the weights rebalanced daily and no trading costs. The peak and the trough must both fall inside the window, and its first close can be the peak, so a decline that began earlier counts only from the first day. The worst single day comes from the same series. A ticker needs prices for the whole window. One that was listed partway through it (Visa, for example, in March 2008) is left out of that scenario rather than shortening the window for every holding, the remaining weights are scaled up to sum to 1, and the panel names what was left out (`excluded_tickers`). If no holding covers the window, there is no figure. Recovery time is then searched for separately: `recovery_days` counts trading days from that trough until wealth first closes back at or above the same peak - if it hasn’t by the latest price, `recovery_days` is `null`. All three windows come from one price request per ticker, which goes through the same 24-hour Redis cache as the main analysis.',
-    whereItAppears: '`Risk Analysis` tab (**Stress Test** panel).',
-  },
-  {
-    id: 'backtesting',
-    index: '17',
-    label: 'Backtest',
-    heading: 'Backtesting',
-    standard: 'Run a strategy’s fixed weights forward through historical data and report cumulative return, volatility, Sharpe, and drawdown - standard practice, though "backtest" in the wider industry often implies an out-of-sample period distinct from whatever data informed the strategy’s construction.',
-    standardNote: 'How rigorously in-sample/out-of-sample separation is enforced varies enormously by context - this is a property of how a backtest is used, not a fixed part of the term’s definition.',
-    implementation: 'your_returns = returns.dot(weights)\nequal_returns = returns.dot([1/n]*n)\n# aligned to common trading days across all three, then per-strategy:\ncumulative, annualised_return, sharpe, max_drawdown, annual_returns',
-    implementationNote: 'Three fixed-weight strategies - the user’s actual weights, an equal split across the same tickers, and the chosen benchmark - are run through the **same single historical window** as the rest of the analysis (`start_date` to `end_date`), aligned to their common trading days, and each gets the same suite of stats (cumulative return series, CAGR, annualised volatility, Sharpe, max drawdown, plus a per-calendar-year return breakdown). This is a direct, transparent comparison of three fixed allocations over one realised history - it is not an out-of-sample test in the sense of validating a strategy that was fit on different data; the weights are simply whatever the user chose, run through the one period requested. The weights are applied to every day’s returns, which is the same as rebalancing back to them daily; no trading costs are deducted.',
-    whereItAppears: '`Backtest` tab (cumulative return chart, year-by-year table, and the three-way comparison against equal weight and the benchmark).',
-  },
-]
+];
+
+export const settings: Array<[string, string]> = [
+  ['Trading days in a year', '252'],
+  ['Risk-free rate', '4.5%'],
+  ['Risk window', '30 days, or 20, 60 or 90'],
+  ['Monte Carlo runs', '1,000 for each of bear, base and bull'],
+  ['Efficient frontier mixes', '5,000'],
+  ['VaR and CVaR levels', '95% and 99%'],
+  ['Stocks in a portfolio', 'Up to 5'],
+  ['Period', '1 month to 10 years, or your own dates'],
+];
+
+export const disclaimer = 'Varense is an educational tool. It doesn’t recommend anything, and past performance does not guarantee future results.';

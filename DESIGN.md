@@ -107,7 +107,7 @@ All colours are authored in OKLCH. Hex in comments is the nearest sRGB value, fo
 }
 ```
 
-Fonts are self-hosted, latin subset, `font-display: swap` everywhere, all declared in `src/fonts.css` (with the Greek and extended Plex Sans that `/methodology`'s formulas need). Weights: Newsreader 200/300 (+ italic 200), IBM Plex Sans 300/400/500, IBM Plex Mono 400/500, Azeret Mono 200/300/400/500. `--font-num` always with `font-feature-settings: "tnum", "zero"`. Each family is followed by a system fallback matched to its size (`size-adjust`, `ascent-override`, `descent-override`), so text doesn't jump when the font arrives. `index.html` preloads the three files a site page's first screen needs, and skips them on `/app`.
+Fonts are self-hosted, latin subset, `font-display: swap` everywhere, all declared in `src/fonts.css`. Weights: Newsreader 200/300 (+ italic 200), IBM Plex Sans 300/400/500, IBM Plex Mono 400/500, Azeret Mono 200/300/400/500. `--font-num` always with `font-feature-settings: "tnum", "zero"`. Each family is followed by a system fallback matched to its size (`size-adjust`, `ascent-override`, `descent-override`), so text doesn't jump when the font arrives. `index.html` preloads the three files a site page's first screen needs, and skips them on `/app`.
 
 **Headings on the site pages** (`/`, `/about`, `/pro`, `/methodology`, `/privacy`, `/terms`): 'Newsreader Site', the variable Newsreader with its optical size axis (`font-optical-sizing: auto`), always weight 500 and upright, never italic. The wordmark stays at 300. The app keeps the 200/300 Newsreader above; the dashboard preview on `/` does too, because it shows the app.
 
@@ -308,7 +308,7 @@ Never: hover scale, bounce, pulse, looping shimmer or ambient motion in the app.
 
 **Shared with the app** (the same class or component, never a copy):
 - Every token: colour, fonts, radii, spacing, motion. There is one stylesheet, `src/index.css`; `src/site.css` only adds landing layout and must not redefine a token.
-- Buttons (`.btn-primary`, `.btn-outline`, `.btn-text`, with `.btn-lg` and `.btn-md`), `Logo`, `.label` (`.label-lg`, 11px, for section labels), `.card`, `.pill`, `.heading`, inputs, focus ring.
+- Buttons (`.btn-primary`, `.btn-outline`, `.btn-text`, with `.btn-lg` and `.btn-md`), `Logo`, `.label`, `.card`, `.pill`, `.heading`, inputs, focus ring.
 - The colour rules. Section labels are `--text-3`, step numbers `--text-3` in `--font-num`, body copy `--text-2`. Mint only on links and buttons, with one exception: the scroll progress line above the nav bar.
 - Contrast: 4.5:1 for all text, measured on the rendered page. Text over the moving smoke uses bone at 86% on a soft dark backing (`.home-hero-copy::before`). That includes the phone headline where the 2008 line crosses its letters.
 
@@ -320,11 +320,18 @@ Never: hover scale, bounce, pulse, looping shimmer or ambient motion in the app.
 - "Open the app" is a solid bone button on every page, so "See my risk" is the only mint button on `/` and `/about`.
 - Scroll progress: a 3px mint line along the very top of the screen, on all six pages. It is decorative (`aria-hidden`) and follows the scroll directly, with no easing.
 - The logo and the button line up with the content's edges on `/`, `/about` and `/methodology`. `/pro`, `/privacy` and `/terms` have the same bar and footer, 1180px of content, over narrower text.
-- A section reached through a link (`#what`, `/#how`, `/methodology#sharpe-ratio`) puts its first line `--layout-anchorGap` (40px) below the bar: `.site-section` sets `scroll-margin-top` from its own padding (`--pad-y`), and `ScrollManager` honours it for links that come through the router.
+- A section reached through a link (`#what`, `/#how`, `/methodology#sharpe-ratio`) puts its first line `--layout-anchorGap` (40px) below the bar: `.site-section` sets `scroll-margin-top` from its own padding (`--pad-y`), `/methodology` sets it on each measure, and `ScrollManager` honours it for links that come through the router. It waits for the page's code to arrive before it settles, so a link still works on a slow connection.
 
 **Footer.** One component on all six pages (`components/landing/Footer.jsx`, words in `src/content/landing.ts`): logo and version, the disclaimer, four columns of links, then the copyright and "Built for people who read the footnotes." It lines up with its page's own header. Links in `--text-2`, column headings `.label`, the last line in `--text-4`. The section links are full paths (`/#what`), so they work from any page. At 600px and below the columns go two by two.
 
 **`/about`.** The founder's photo and words: the heading across the page, the photo (360px) beside the text, then "See my risk", which opens `/` at the top with the ticker input focused (`/#start`). Its title and share text are in `about.meta`: the build writes them into `about.html`, which `vercel.json` serves at `/about`, because link previews don't run the app.
+
+**`/methodology`.** "How every number is worked out", in two columns 1180px wide: an index (210px) and the measures (680px). No cards, boxes or rules between the measures: space and headings separate them.
+- The words, formulas and page title are in `src/content/methodology.ts`. Each measure says, in this order: what it tells you, the formula, the recorded example (from `sampleData.js`, never typed in) and "Our choice" in `--caution` where Varense does something a textbook might not. The detail, the code and where it is in the app open on a click. Every statement is checked against the code, so change its entry when a calculation changes.
+- Formulas are MathML (`components/landing/Formula.jsx`), in Newsreader, left-aligned, 25px (24px below 1024px, and scaled to the screen on phones so the longest fits at 320px). Browsers draw them; there is no maths library.
+- The index stays in view and marks the measure being read with a short mint line. On a short screen it scrolls to keep the mark visible. At 768px and below it is a two-column list at the top and marks nothing.
+- The ids of the measures are public links (`/methodology#sharpe-ratio`). Don't rename them.
+- Like `/about`, it has its own title and share text (`meta`), which the build writes into `methodology.html`.
 
 **Stays editorial:**
 - The layout and section order of `/`. The words are in `src/content/landing.ts`, the sections in `pages/Landing.jsx` and `components/landing/`, 1180px of content. Every section has its own layout, divided by space, lines and scale. No rows of same-size boxes: cards appear only inside the dashboard preview.

@@ -42,13 +42,12 @@ function ScrollProgress() {
 }
 
 // The nav link of the section on screen.
-function useCurrentSection(nav, on) {
+export function useCurrentSection(nav, on, line = () => window.innerHeight * 0.4) {
   const [current, setCurrent] = useState(null)
   useEffect(() => {
     if (!on) return
     const update = () => {
-      const line = window.innerHeight * 0.4
-      const passed = nav.filter(l => document.querySelector(l.href)?.getBoundingClientRect().top <= line)
+      const passed = nav.filter(l => document.querySelector(l.href)?.getBoundingClientRect().top <= line())
       setCurrent(passed.at(-1)?.href ?? null)
     }
     update()

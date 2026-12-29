@@ -1,126 +1,86 @@
+import { useEffect, useRef } from 'react'
+import { usePageMeta } from '../hooks/usePageMeta'
 import { useWindowScroll } from '../hooks/useWindowScroll'
-import SectionFrame, { SectionLabel } from '../components/landing/SectionFrame'
 import Footer from '../components/landing/Footer'
-import LandingLink from '../components/landing/LandingLink'
-import { PageNav } from '../components/landing/Nav'
-import { constants, divergencesCallout, dataSourcing, metrics, APP_URL } from '../content/methodology'
+import Formula from '../components/landing/Formula'
+import { PageNav, useCurrentSection } from '../components/landing/Nav'
+import { APP_URL, disclaimer, groups, intro, meta, settings } from '../content/methodology'
 
-// **bold** and `code` in the content. Quoted figures and code are bone, in the
-// number font: nothing on this page but links and buttons is mint.
-const renderInline = text => text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) => {
-  if (part.startsWith('**')) return <strong key={i}>{part.slice(2, -2)}</strong>
-  if (part.startsWith('`')) return <code key={i}>{part.slice(1, -1)}</code>
-  return part
-})
+const LINKS = groups.flatMap(g => g.items).map(m => ({ href: `#${m.id}` }))
+// Just below where a linked measure lands, so the one you jumped to is the one marked.
+const READING_LINE = () => 180
 
-function MetricSection({ metric }) {
+// `figures` in the content are set in the number font.
+const withFigures = text => text.split(/`([^`]+)`/g).map((t, i) => (i % 2 ? <span key={i} className="num">{t}</span> : t))
+
+function Index() {
+  const current = useCurrentSection(LINKS, true, READING_LINE)
+  const nav = useRef(null)
+  // On a short screen the index scrolls too: keep the marked link in it. Not
+  // scrollIntoView, which could move the page as well.
+  useEffect(() => {
+    const link = nav.current.querySelector('[aria-current]')
+    if (!link) return
+    const [box, at] = [nav.current, link].map(e => e.getBoundingClientRect())
+    if (at.top < box.top || at.bottom > box.bottom) nav.current.scrollTop += at.top - box.top - box.height / 2
+  }, [current])
   return (
-    <section id={metric.id} className="site-section site-section--tight">
-      <SectionFrame index={metric.index} label={metric.label}>
-        <div className="method-metric">
-          <h2 className="type-displayS">{metric.heading}</h2>
-          <div className="method-block">
-            <div className="label">Standard formula</div>
-            <pre>{metric.standard}</pre>
-            {metric.standardNote && <p className="type-bodyM site-body">{renderInline(metric.standardNote)}</p>}
-          </div>
-          <div className="method-block">
-            <div className="label">What Varense implements</div>
-            <pre data-kind="code">{metric.implementation}</pre>
-            <p className="type-bodyM site-body">{renderInline(metric.implementationNote)}</p>
-          </div>
-          <div className="method-block method-where">
-            <div className="label">Where it appears</div>
-            <p className="type-bodyS site-body">{renderInline(metric.whereItAppears)}</p>
-          </div>
+    <nav ref={nav} className="method-index" aria-label="On this page">
+      {groups.map(g => (
+        <div key={g.id}>
+          <a className="method-group" href={`#${g.id}`}>{g.title}</a>
+          <ul>{g.items.map(m => <li key={m.id}><a href={`#${m.id}`} aria-current={current === `#${m.id}` ? 'true' : undefined}>{m.name}</a></li>)}</ul>
         </div>
-      </SectionFrame>
+      ))}
+    </nav>
+  )
+}
+
+function Measure({ m }) {
+  return (
+    <section id={m.id} className="method-entry">
+      <h3 className="type-headingM">{m.name}</h3>
+      <p>{m.plain}</p>
+      {m.formula && <Formula parts={m.formula} />}
+      {m.example && <p className="method-example">In the example{m.example.startsWith('(') ? ': ' : ', '}{withFigures(m.example)}</p>}
+      {m.choice && <p className="method-choice"><span>Our choice:</span> {m.choice}</p>}
+      {m.id === 'settings' && <dl className="method-settings">{settings.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+      {m.detail && (
+        <details className="method-more">
+          <summary>{m.code ? 'Full detail and code' : 'Full detail'}</summary>
+          <div className="method-detail">
+            {m.detail.map(t => <p key={t}>{t}</p>)}
+            {m.code && <pre tabIndex={0}>{m.code}</pre>}
+            {m.where && <p>In the app: {m.where}</p>}
+          </div>
+        </details>
+      )}
     </section>
   )
 }
 
 export default function Methodology() {
   useWindowScroll()
-
+  usePageMeta(meta)
   return (
     <div className="site method">
-      <PageNav
-        title="Methodology"
-        back={{ label: '← Back to overview', href: '/#method' }}
-        action={{ label: 'Launch the app', href: APP_URL }}
-      />
-
-      <header className="site-section" style={{ paddingBlock: '90px 70px' }}>
-        <div className="site-wrap">
-          <div className="label label-lg">Technical reference</div>
-          <h1 className="type-displayL" style={{ maxWidth: 820, margin: '24px 0' }}>
-            Every formula, every constant, exactly as implemented.
-          </h1>
-          <p className="type-lead site-body" style={{ maxWidth: 700 }}>
-            This page exists for readers who want to see the actual arithmetic before trusting a number on a dashboard.
-            For every standard metric Varense computes, it states the textbook formula, then what the code literally
-            does, pulled from the code directly, not from memory of convention. Where the implementation diverges from
-            the textbook version, that divergence is named. Where the code documents why, the reasoning is included.
-            Where it doesn't, this page says so rather than inventing one.
-          </p>
-        </div>
+      <PageNav title="Methodology" back={{ label: '← Back to overview', href: '/#method' }} action={{ label: 'Open the app', href: APP_URL }} />
+      <header className="site-wrap method-head">
+        <h1 className="type-displayM">{intro.heading.map((line, i) => <span key={line}>{i > 0 && ' '}{line}</span>)}</h1>
+        <p>{intro.body}</p>
       </header>
-
-      <section className="site-section" style={{ paddingBlock: '0 80px' }}>
-        <div className="site-wrap">
-          <SectionLabel label="Constants, read directly from the code" />
-          <div className="method-grid" data-kind="constants">
-            {constants.map(c => (
-              <div key={c.label} className="card">
-                <div className="label">{c.label}</div>
-                <div className="num">{c.value}</div>
-                <p className="type-bodyS site-body">{c.note}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="site-section site-section--band" style={{ paddingBlock: 80 }}>
-        <div className="site-wrap">
-          <h2 className="type-displayM" style={{ maxWidth: 720, marginBottom: 16 }}>
-            Five choices worth knowing before you read the rest of this page.
-          </h2>
-          <p className="type-lead site-body" style={{ maxWidth: 680 }}>
-            These aren't buried in a footnote. They shape how nearly every number below should be read.
-          </p>
-          <div className="method-grid" style={{ marginTop: 56 }}>
-            {divergencesCallout.map(d => (
-              <div key={d.title} className="card">
-                <h3 className="heading">{d.title}</h3>
-                <p className="type-bodyS site-body">{renderInline(d.body)}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="site-section site-section--tight">
-        <SectionFrame label="Data">
-          <div className="method-metric">
-            <h2 className="type-displayM">{dataSourcing.heading}</h2>
-            {dataSourcing.paragraphs.map(p => <p key={p} className="type-bodyM site-body">{renderInline(p)}</p>)}
-          </div>
-        </SectionFrame>
-      </section>
-
-      {metrics.map(m => <MetricSection key={m.id} metric={m} />)}
-
-      <section className="site-section site-section--tight">
-        <div className="site-center" style={{ maxWidth: 560 }}>
-          <h2 className="type-displayS">Run it yourself.</h2>
-          <p className="type-lead site-body">
-            Every figure above is one portfolio away from being checked against your own holdings.
-          </p>
-          <div className="site-actions"><LandingLink link={{ label: 'Launch the app', href: APP_URL, variant: 'primary' }} /></div>
-        </div>
-      </section>
-
+      <div className="site-wrap method-cols">
+        <Index />
+        <main>
+          {groups.map(g => (
+            <section key={g.id} id={g.id} className="method-group-block">
+              <h2 className="type-displayQ">{g.title}</h2>
+              {g.items.map(m => <Measure key={m.id} m={m} />)}
+            </section>
+          ))}
+          <p className="method-end">{disclaimer}</p>
+        </main>
+      </div>
       <Footer />
     </div>
   )

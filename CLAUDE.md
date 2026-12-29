@@ -88,7 +88,7 @@ Portfolio Risk Analysis Engine/
         │   ├── chartTheme.js       # The only Recharts styling
         │   ├── tickers.js          # Reads and checks ticker lists, for / and /app?tickers=
         │   ├── analytics.js        # Drops the query (someone's tickers) before a visit is recorded
-        │   ├── pageMeta.js         # Writes /about's own title and share text into about.html at build
+        │   ├── pageMeta.js         # Writes the own title and share text of /about and /methodology into their HTML at build
         │   ├── weights.js          # Whole-percent and whole-dollar splits that add up
         │   ├── sharedPeriod.js     # Real dates and wording when holdings share a short history
         │   ├── figures.js          # Finds the figures and formulas in prose (Learn)
@@ -173,6 +173,8 @@ Portfolio Risk Analysis Engine/
   `avg_pairwise_corr` is what the app shows, as **Correlation**: below 0.30 Low, 0.30-0.60 Moderate, above 0.60 High
   (`src/lib/correlation.js`; the API's `label` follows the same rule).
   The score, (1 − avg_corr) × 100 clamped, stays in the response but is shown nowhere. Neither covers sector/factor exposure.
+- `compute_sortino_ratio` measures each day's shortfall below the daily risk-free rate, squares it and averages over
+  **every** day (days that beat the rate count as zero). Not the standard deviation of the losing days.
 - `compute_cvar` is called twice — once at 0.95, once at 0.99. Both go into the response.
 - `TRADING_DAYS = 252`, `RISK_FREE_RATE = 0.045`
 
