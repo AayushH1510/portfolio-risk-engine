@@ -31,7 +31,13 @@ export function CrashChart({ progress = 1 }) {
   return (
     <div className="hero-line">
       <svg viewBox={`${VIEW_X} -5 ${1000 - VIEW_X} 105`} preserveAspectRatio="none" role="img" aria-label={description} fill="none">
-        <path d={UNDER} fill="rgb(224 85 90 / 0.09)" opacity={part(low, back)} />
+        {/* Clear at the top, where the area has no line of its own to end on. */}
+        <linearGradient id="hero-fall" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="100">
+          <stop offset="0.1" stopColor="rgb(224 85 90)" stopOpacity="0" />
+          <stop offset="0.5" stopColor="rgb(224 85 90)" stopOpacity="0.05" />
+          <stop offset="1" stopColor="rgb(224 85 90)" stopOpacity="0.17" />
+        </linearGradient>
+        <path d={UNDER} fill="url(#hero-fall)" opacity={part(low, back)} />
         <path d={linePath(BEFORE, part(first, peak))} stroke="rgb(246 241 234 / 0.8)" strokeWidth="2" {...stroke} />
         <path d={linePath(CLIMB, part(low, last))} stroke="rgb(246 241 234 / 0.8)" strokeWidth="2" {...stroke} />
         <path d={linePath(FALL, part(peak, low))} stroke="var(--loss)" strokeWidth="2.5" {...stroke} />
