@@ -288,6 +288,9 @@ Motion reveals data; it never decorates chrome.
 | Icon swap | blur-fade as above | 220ms |
 | Tooltip | fade | 120ms |
 | Drawer | slide from right | 220ms |
+| 2008 line on `/` | draws itself once | 4s |
+
+**The 2008 line** on the homepage draws once when the page loads. It climbs and slows into the peak, falls faster and faster while the big figure counts down with it to exactly $4,260, waits a beat at the low, then recovers. The labels come up as the line reaches them. The finished chart shows straight away under reduced motion, when the page opens on a link such as `/#questions`, and when coming back from another page. The line is painted once and uncovered by a sliding window, so it stays smooth on a slow phone: never redraw its path on every frame. The timing is in `components/landing/heroDraw.js`. Screenshots and the share image wait until `.hero-chart` no longer has `is-drawing`.
 
 Never: hover scale, bounce, pulse, looping shimmer or ambient motion in the app. Under `prefers-reduced-motion`, keep opacity fades only.
 
@@ -339,7 +342,7 @@ Never: hover scale, bounce, pulse, looping shimmer or ambient motion in the app.
 - The 2008 line runs edge to edge behind the headline (`.hero-line`). It is placed in the headline's own `em`, so it meets the words at the same places on every screen. A mask keeps it at 24% behind the start of the words, rising to 36% by the middle of the screen, and it is at full strength only once it has dropped clear of them. 24% keeps the letters at 4.5:1 where the line crosses "before one happens.". On phones the headline fills the width, so the whole line stays at 26%, the most that keeps the letters at 4.5:1 where it crosses them. The red area under the fall fades in from clear at the top to 17% at the low, so it never ends in a hard edge. Its labels never go under the nav bar or onto the form; below 380px the two upper ones take two lines each.
 - The type scale: Newsreader 500 up to 96px, body copy 17 to 20px at weight 300. `design/tokens.json` turns into `.type-*` classes.
 - The smoke behind the hero. It is the origin of the signature gradient and appears only there; the other landing pages use `--atmosphere`. The simulated year and the closing section have one still glow each.
-- No scroll or chart animations. The chart components take a `progress` from 0 to 1, for later.
+- No scroll or chart animations, except the 2008 line, which draws once (see Motion). The other chart components take a `progress` from 0 to 1, for later.
 
 **Charts on `/`.** Static SVG for the shapes, stretched, with HTML labels on top so type keeps its size. No label may touch a line at any width. Red means a loss and is always paired with a sign or words. In "Is there a better mix?" the best mix is a bone square and yours a `--caution` square, as in the app. The daily-returns axis ends with the main group, and its last bar counts any day beyond. Charts below the first screen load when they are near (`Lazy.jsx`), in a box that already has their height.
 
