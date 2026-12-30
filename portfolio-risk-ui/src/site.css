@@ -349,11 +349,8 @@
   .hero-peak, .hero-back { line-height: 1.25; }
   .hero-labels > div > span { display: block; }
 }
-/* The mark alone: logo, link and menu have to share one line. */
-@media (max-width: 359px) {
-  .site-nav .site-brand > span > span { display: none; }
-}
 
+@media (max-width: 359px) { .site-nav .logo { width: auto; height: 19px; } }
 /* ── /about ─────────────────────────────────────────────────────────────── */
 /* .home as well, for its width and text sizes. */
 .about { min-height: 100svh; display: flex; flex-direction: column; background: var(--atmosphere), var(--bg); }

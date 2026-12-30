@@ -10,6 +10,7 @@
 // git history for that postmortem. A hand-copied second version of
 // tokensToCSSVars in the new module would have been exactly that mistake
 // again, just with two call sites instead of one.
+import { UP_ON_PAPER, WORDMARK, WORDMARK_BOX } from '../components/logoPaths.js'
 import { showToast } from './toast'
 import { EMPTY, fmtMoneyCompact, fmtMoneyFull, fmtMultiple, fmtPct, fmtRatio } from './format'
 import tokens from '../../design/tokens.json'
@@ -98,15 +99,7 @@ export const FONT_LINKS = `
   <link href="https://cdn.jsdelivr.net/npm/@fontsource/geist-mono@5.2.5/500.css" rel="stylesheet">
 `
 
-// The real Varense mark's geometry (viewBox "3 9 58 41", two <path>s) —
-// matches public/mark.svg / mark-inverse.svg exactly, just with its stroke
-// bound to --doc-ink via currentColor's CSS-var equivalent instead of
-// literally referencing either file by <img src> (unreliable in an
-// about:blank document.write()'d document). Callers wrap this in their own
-// <svg viewBox="3 9 58 41" ...> with whatever width/height/aria-label they
-// need; kept as inner markup only so neither report hand-copies the path
-// data a second time.
-export const MARK_PATHS = `
-  <path d="M5.19,44.5 A27,30 0 1 1 58.81,44.5" fill="none" stroke="var(--doc-ink)" stroke-width="3.5" stroke-linejoin="miter" stroke-linecap="butt"></path>
-  <path d="M5,48 L16,48 L23,41.5 L26.5,44.5 L36,34 L48,48 L59,48" fill="none" stroke="var(--doc-ink)" stroke-width="3.5" stroke-linejoin="miter" stroke-linecap="butt"></path>
-`
+// The logo for the reports, from the same outlines as the site's (components/logoPaths.js).
+// Inline, because an <img src> is unreliable in an about:blank document.write()'d document.
+// `size` is the height of the capitals in px; the candle stands above it.
+export const reportLogo = size => `<svg viewBox="${WORDMARK_BOX}" width="${(size * 6660 / 1393).toFixed(1)}" height="${size}" style="display:block;flex:none;overflow:visible" role="img" aria-label="Varense"><path fill="var(--doc-ink)" d="${WORDMARK.down}${WORDMARK.name}"/><path fill="${UP_ON_PAPER}" d="${WORDMARK.up}"/></svg>`

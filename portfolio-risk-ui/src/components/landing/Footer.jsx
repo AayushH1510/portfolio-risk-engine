@@ -9,7 +9,7 @@ export default function Footer() {
       <div className="site-wrap">
         <div className="site-footer-main">
           <div className="site-footer-about">
-            <div className="site-brand"><Logo variant="horizontal" size={26} /><span className="label">{brand.version}</span></div>
+            <div className="site-brand"><Logo size={18} /><span className="label">{brand.version}</span></div>
             <p>{footer.disclaimer}</p>
           </div>
           <div className="site-footer-columns">

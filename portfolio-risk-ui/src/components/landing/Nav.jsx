@@ -69,8 +69,8 @@ export default function Nav({ nav, navAction, home = '' }) {
       <ScrollProgress />
       <div className="site-wrap site-nav-row">
         {home
-          ? <Link to={home} className="site-brand"><Logo variant="horizontal" size={36} /></Link>
-          : <a href="#top" className="site-brand"><Logo variant="horizontal" size={36} /></a>}
+          ? <Link to={home} className="site-brand"><Logo size={23} /></Link>
+          : <a href="#top" className="site-brand"><Logo size={23} /></a>}
         <div className="site-nav-links">
           {links.map(link => <LandingLink key={link.href} link={link} className="page-link" aria-current={link.href === current ? 'true' : undefined} />)}
         </div>
@@ -100,7 +100,7 @@ export function PageNav({ title, back, action }) {
       <ScrollProgress />
       <div className="site-wrap site-nav-row">
         <Link to="/" className="site-brand">
-          <Logo variant="horizontal" size={36} />
+          <Logo size={23} />
           <span className="label method-back">{title}</span>
         </Link>
         <div className="site-nav-end">

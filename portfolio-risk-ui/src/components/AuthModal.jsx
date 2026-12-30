@@ -41,8 +41,7 @@ export default function AuthModal({ onSignInGoogle, onSignInEmail, onSignUpEmail
       >
         <div style={{ marginBottom: 20 }}>
           <div className="dialog-head">
-            <Logo variant="mark" size={20} />
-            <span className="heading">Varense</span>
+            <Logo size={17} />
             <button type="button" className="btn-icon" onClick={onClose} aria-label="Close" style={{ marginLeft: 'auto' }}><CloseIcon size={12} /></button>
           </div>
           <div style={{ fontSize: 13, color: 'var(--text-3)', marginTop: 6 }}>{mode === 'signin' ? 'Sign in to your account' : 'Create your account'}</div>

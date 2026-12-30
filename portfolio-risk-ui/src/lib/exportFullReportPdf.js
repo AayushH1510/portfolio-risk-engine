@@ -30,7 +30,7 @@ import { mergeGrowth, sameBenchmark } from './compare'
 import { averageCorrelation, correlationLevel } from './correlation'
 import { fmtDate, fmtInt, isNum } from './format'
 import { NO_COVERAGE, excludedNote } from './stress'
-import { fmt, fmt0, fmtCap, fmtD, fmtN, fmtSign, fmtX, docTokenCSS, FONT_LINKS, MARK_PATHS, openReportPopup } from './pdfReportShared'
+import { fmt, fmt0, fmtCap, fmtD, fmtN, fmtSign, fmtX, docTokenCSS, FONT_LINKS, openReportPopup, reportLogo } from './pdfReportShared'
 import {
   buildAreaSparkline, buildMultiLineSVG, buildMonteCarloBandSVG,
   buildFrontierScatterSVG, buildHistogramSVG,
@@ -42,8 +42,8 @@ function pageHeader(title) {
   return `
     <div class="fr-page-header">
       <div class="fr-page-header-brand">
-        <svg viewBox="3 9 58 41" width="15" height="10.6" fill="none" role="img" aria-label="Varense">${MARK_PATHS}</svg>
-        Varense · Full Report
+        ${reportLogo(9)}
+        <span>· Full Report</span>
       </div>
       <div class="fr-page-header-title">${title}</div>
     </div>
@@ -120,8 +120,7 @@ function buildCoverSection({ data, tickers, weights, portfolioValue, date }) {
     <section class="fr-page fr-cover">
       <div class="fr-cover-inner">
         <div class="fr-cover-mark">
-          <svg viewBox="3 9 58 41" width="42" height="29.8" fill="none" role="img" aria-label="Varense">${MARK_PATHS}</svg>
-          <span class="fr-cover-wordmark">Varense</span>
+          ${reportLogo(30)}
         </div>
         <div>
           <div class="fr-cover-title">Full Portfolio Report</div>
@@ -784,7 +783,6 @@ export function runExportFullReportPDF({ data, tickers, weights, portfolioValue,
             .fr-cover { display: flex; align-items: center; justify-content: center; min-height: 92vh; }
             .fr-cover-inner { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 22px; }
             .fr-cover-mark { display: flex; align-items: center; gap: 13px; }
-            .fr-cover-wordmark { font-size: 32px; font-weight: 500; letter-spacing: -0.035em; color: var(--doc-ink); font-family: var(--doc-font-primary); }
             .fr-cover-title { font-size: 14px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--doc-ink-secondary); }
             .fr-cover-date { font-size: 12px; color: var(--doc-ink-muted); margin-top: 6px; }
             .fr-cover-pills { display: flex; flex-wrap: wrap; justify-content: center; max-width: 480px; }
@@ -827,9 +825,6 @@ export function runExportFullReportPDF({ data, tickers, weights, portfolioValue,
           <div id="modal-overlay" style="position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;">
             <div style="background:var(--doc-bg);border:1px solid var(--doc-hairline);padding:24px 28px;max-width:420px;width:100%;font-family:var(--doc-font-primary);">
               <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
-                <svg viewBox="3 9 58 41" width="24" height="17" fill="none" role="img" aria-label="Varense">
-                  ${MARK_PATHS}
-                </svg>
                 <div style="font-size:16px;font-weight:700;color:var(--doc-ink);">Save your full report PDF</div>
               </div>
               <div style="font-size:13px;color:var(--doc-ink);line-height:1.5;margin-bottom:20px;">

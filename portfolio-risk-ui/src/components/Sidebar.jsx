@@ -217,8 +217,7 @@ export default function Sidebar({
     >
       <div className="sidebar-brand">
         <Link to="/" title="Varense home">
-          <Logo variant="mark" size={20} />
-          <span className="heading">Varense</span>
+          <Logo size={17} />
         </Link>
         <span className="label">{APP_VERSION}</span>
       </div>
