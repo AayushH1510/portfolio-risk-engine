@@ -1,13 +1,13 @@
 # Varense — Portfolio Risk Analysis Engine
 > Context file for Claude Code / Codex. Read this before touching any file.
 > **[DESIGN.md](DESIGN.md) is the source of truth for everything visual.** Where this
-> file and DESIGN.md disagree, DESIGN.md wins. `DESIGN-v1.md` is history: don't use it.
+> file and DESIGN.md disagree, DESIGN.md wins.
 
 ---
 
 ## What this is
 A professional portfolio risk analytics platform. Not a toy project — the math engine
-uses institutional-grade techniques (Cholesky-corrected Monte Carlo, CAGR-based frontier
+uses established techniques (Cholesky-corrected Monte Carlo, CAGR-based frontier
 simulation, dual confidence VaR/CVaR). Target users: serious retail investors, finance
 students, early-stage fintech teams. Goal: something worth purchasing or investing in.
 
@@ -76,7 +76,7 @@ Portfolio Risk Analysis Engine/
         │   ├── CountUp.jsx, HeroContours.jsx, Icons.jsx, Logo.jsx
         │   ├── ExportMenu.jsx      # PDF and CSV exports
         │   ├── OnboardingTour.jsx  # First-visit tour: highlight ring and popover
-        │   ├── LandingLayout.jsx   # Page shell of /pro, /privacy and /terms, and the sections of /pro
+        │   ├── TrustPage.jsx       # Page shell of /privacy and /terms
         │   ├── AuthModal.jsx, SavedPortfolios.jsx, StressTest.jsx, ...
         │   ├── HeroPanel.jsx      # Also used in the landing page's dashboard preview
         │   ├── StressResults.jsx
@@ -88,7 +88,7 @@ Portfolio Risk Analysis Engine/
         │   ├── chartTheme.js       # The only Recharts styling
         │   ├── tickers.js          # Reads and checks ticker lists, for / and /app?tickers=
         │   ├── analytics.js        # Drops the query (someone's tickers) before a visit is recorded
-        │   ├── pageMeta.js         # Writes the own title and share text of /about and /methodology into their HTML at build
+        │   ├── pageMeta.js         # Writes each site page's own title and share text into its HTML at build (all but /)
         │   ├── weights.js          # Whole-percent and whole-dollar splits that add up
         │   ├── sharedPeriod.js     # Real dates and wording when holdings share a short history
         │   ├── figures.js          # Finds the figures and formulas in prose (Learn)
@@ -195,6 +195,7 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
   Metric rows go in `.metric-row > .metric-grid`.
 - Tokens live in `src/index.css`. Use them; no raw colours in components. The v1 names
   (`--card`, `--signal-positive`, ...) are gone.
+- `/pro` and `/overview` are retired: `vercel.json` redirects them to `/methodology` and `/`.
 - The landing pages use the same tokens and components. See "Landing pages" in DESIGN.md for what
   stays editorial. `/` must not load Recharts, the API client or the App chunk.
 
@@ -265,7 +266,7 @@ Read [DESIGN.md](DESIGN.md) before changing anything visual. In short:
 ## What's been built ✅
 
 - All 8 tabs working: Dashboard, Risk Analysis, Monte Carlo, Efficient Frontier, Valuation, Compare, Backtest, Learn
-- Design system v2 on every tab, drawer, dialog, the tour, and the `/pro`, `/privacy` and `/terms` pages
+- Design system v2 on every tab, drawer, dialog, the tour, and the `/privacy` and `/terms` pages
 - Sector exposure chart, stress test, backtest, Treynor and Information ratios, CSV export
 - Stock detail drawer (quote, last 30 trading days from the analysis data, fundamentals)
 - Supabase auth — Google sign-in + email, saved portfolios

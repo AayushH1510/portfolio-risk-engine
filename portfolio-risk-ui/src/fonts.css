@@ -17,7 +17,7 @@
 @import "@fontsource/azeret-mono/latin-500.css";
 
 
-/* Headings on the site pages (/, /pro, /methodology, /privacy, /terms): the
+/* Headings on the site pages (/, /about, /methodology, /privacy, /terms): the
    variable Newsreader, weights 300 to 500, with its optical size axis, so large
    headings get the lighter display drawing. A latin subset of
    @fontsource-variable/newsreader 6.0.1 (SIL Open Font License), cut with fontTools:

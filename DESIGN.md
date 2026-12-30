@@ -2,7 +2,7 @@
 
 > Warm espresso instrument. Soft-edged, quietly lit, every number precise.
 
-**Theme:** dark only. **Applies to:** every page: the app (`/app`), the landing pages (`/`, `/about`, `/pro`, `/methodology`, `/privacy`, `/terms`) and the loading screen. What the landing pages do differently is in **Landing pages** below.
+**Theme:** dark only. **Applies to:** every page: the app (`/app`), the landing pages (`/`, `/about`, `/methodology`, `/privacy`, `/terms`) and the loading screen. What the landing pages do differently is in **Landing pages** below.
 
 v2 replaces v1 entirely. The v1 rules "zero radius everywhere", "no gradients" and "no shadows" are retired. Where any older doc, comment or `CLAUDE.md` line disagrees with this file, this file wins.
 
@@ -109,7 +109,7 @@ All colours are authored in OKLCH. Hex in comments is the nearest sRGB value, fo
 
 Fonts are self-hosted, latin subset, `font-display: swap` everywhere, all declared in `src/fonts.css`. Weights: Newsreader 200/300 (+ italic 200), IBM Plex Sans 300/400/500, IBM Plex Mono 400/500, Azeret Mono 200/300/400/500. `--font-num` always with `font-feature-settings: "tnum", "zero"`. Each family is followed by a system fallback matched to its size (`size-adjust`, `ascent-override`, `descent-override`), so text doesn't jump when the font arrives. `index.html` preloads the three files a site page's first screen needs, and skips them on `/app`.
 
-**Headings on the site pages** (`/`, `/about`, `/pro`, `/methodology`, `/privacy`, `/terms`): 'Newsreader Site', the variable Newsreader with its optical size axis (`font-optical-sizing: auto`), always weight 500 and upright, never italic. The logo is outlines, not text, so it needs no font. The app keeps the 200/300 Newsreader above; the dashboard preview on `/` does too, because it shows the app.
+**Headings on the site pages** (`/`, `/about`, `/methodology`, `/privacy`, `/terms`): 'Newsreader Site', the variable Newsreader with its optical size axis (`font-optical-sizing: auto`), always weight 500 and upright, never italic. The logo is outlines, not text, so it needs no font. The app keeps the 200/300 Newsreader above; the dashboard preview on `/` does too, because it shows the app.
 
 **Where to change them.** The tokens and shared components are in `portfolio-risk-ui/src/index.css`, for every page. `portfolio-risk-ui/design/tokens.json` holds the landing pages' type scale, spacing and smoke, and the PDF reports' light print palette. Fixed on purpose: the four Google logo colours in the sign-in dialog.
 
@@ -203,7 +203,7 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 
 **Chips and carousels** (benchmark picker, any horizontal list). Pills `--r-pill`, 34–40px tall. Selected: bone fill, `--bg` text. Unselected: `--surface-3`, `--line-2`. The scrolling row uses `mask: linear-gradient(90deg, transparent, black 15% 85%, transparent)`, with enough inline padding that the selected chip at either end sits outside the fade.
 
-**Buttons.** Primary: `--accent` fill, `--accent-ink` text, label font 13px/500, radius 16 in the sidebar (or 12 inside a 16px track), at least 48px tall. Outline: transparent, `--accent-line` border, `--accent` text. Dashed add-button: `1px dashed var(--accent-line)`, `--accent-wash`. Text: `.btn-text`, `--accent`. Hover brightens; no movement, no scale. `.btn-lg` is the landing size of the primary and outline buttons: 52px tall, 14px text, as wide as its label. `.btn-md` is the dashboard tour's on `/`: 44px tall, 14px text.
+**Buttons.** Primary: `--accent` fill, `--accent-ink` text, label font 13px/500, radius 16 in the sidebar (or 12 inside a 16px track), at least 48px tall. Outline: transparent, `--accent-line` border, `--accent` text. Dashed add-button: `1px dashed var(--accent-line)`, `--accent-wash`. Text: `.btn-text`, `--accent`. Hover brightens; no movement, no scale. `.btn-md` is the dashboard tour's on `/`: 44px tall, 14px text.
 
 **Icon swap.** Two icons stacked in one box. The outgoing icon goes to `opacity: 0; filter: blur(4px); transform: scale(0.6)` over `--dur` with `--ease`; the incoming one reverses that. Reduced motion: opacity only. Used for Run analysis (play → check), copy/copied and similar.
 
@@ -314,25 +314,25 @@ Never: hover scale, bounce, pulse, looping shimmer or ambient motion in the app.
 
 ## Landing pages
 
-`/`, `/about`, `/pro`, `/methodology`, `/privacy` and `/terms`. They scroll with the window; the app does not.
+`/`, `/about`, `/methodology`, `/privacy` and `/terms`. They scroll with the window; the app does not.
 
 **Shared with the app** (the same class or component, never a copy):
 - Every token: colour, fonts, radii, spacing, motion. There is one stylesheet, `src/index.css`; `src/site.css` only adds landing layout and must not redefine a token.
-- Buttons (`.btn-primary`, `.btn-outline`, `.btn-text`, with `.btn-lg` and `.btn-md`), `Logo`, `.label`, `.card`, `.pill`, `.heading`, inputs, focus ring.
+- Buttons (`.btn-primary`, `.btn-outline`, `.btn-text`, with `.btn-md`), `Logo`, `.label`, `.card`, `.pill`, `.heading`, inputs, focus ring.
 - The colour rules. Section labels are `--text-3`, step numbers `--text-3` in `--font-num`, body copy `--text-2`. Mint only on links and buttons, with two exceptions: the scroll progress line above the nav bar and the candle in the logo.
 - Contrast: 4.5:1 for all text, measured on the rendered page. Text over the moving smoke uses bone at 86% on a soft dark backing (`.home-hero-copy::before`). That includes the phone headline where the 2008 line crosses its letters.
 
-**Nav bar.** One glass bar across the full width of the screen on all six pages (`components/landing/Nav.jsx`: `Nav`, and `PageNav` on `/methodology`, which has a way back instead of section links). The app's header is separate and doesn't take these sizes.
+**Nav bar.** One glass bar across the full width of the screen on all five pages (`components/landing/Nav.jsx`: `Nav`, and `PageNav` on `/methodology`, which has a way back instead of section links). The app's header is separate and doesn't take these sizes.
 - The bar runs edge to edge along the top, with square corners, a 1px line under it and no shadow. The glass is `.site-nav::before`: a blur over a dark tint, `--nav-tint`. The tint is 0.42 at the top of the page and fades to 0.60 once it has scrolled 40px, because the mint buttons pass right under the links. At 768px and below it is always 0.72, because photos and buttons pass under the logo. It keeps the links at 4.5:1 over anything that scrolls under it.
 - `--layout-navHeight` is the bar's height: 76px, or 64px at 600px and below (`navHeightPhone`). The button, the menu toggle and the link backgrounds have a 12px radius.
 - Logo `size={23}`, the full name at every width. Below 360px it is 19px high, so it shares the line with the button and the menu.
 - Links 15px in bone. On `/` they sit on the page's centre line: the row is a grid of two equal outer columns around them, so a wider logo or button doesn't push them off centre. The section on screen has a light background (`aria-current`). At 768px and below they move into the menu, and the row is just logo and buttons.
 - "Open the app" is a solid bone button on every page, so "See my risk" is the only mint button on `/` and `/about`.
-- Scroll progress: a 3px mint line along the very top of the screen, on all six pages. It is decorative (`aria-hidden`) and follows the scroll directly, with no easing.
-- The logo and the button line up with the content's edges on `/`, `/about` and `/methodology`. `/pro`, `/privacy` and `/terms` have the same bar and footer, 1180px of content, over narrower text.
+- Scroll progress: a 3px mint line along the very top of the screen, on all five pages. It is decorative (`aria-hidden`) and follows the scroll directly, with no easing.
+- The logo and the button line up with the content's edges on `/`, `/about` and `/methodology`. `/privacy` and `/terms` have the same bar and footer, 1180px of content, over narrower text.
 - A section reached through a link (`#what`, `/#how`, `/methodology#sharpe-ratio`) puts its first line `--layout-anchorGap` (40px) below the bar: `.site-section` sets `scroll-margin-top` from its own padding (`--pad-y`), `/methodology` sets it on each measure, and `ScrollManager` honours it for links that come through the router. It waits for the page's code to arrive before it settles, so a link still works on a slow connection.
 
-**Footer.** One component on all six pages (`components/landing/Footer.jsx`, words in `src/content/landing.ts`): logo and version, the disclaimer, four columns of links, then the copyright and "Built for people who read the footnotes." It lines up with its page's own header. Links in `--text-2`, column headings `.label`, the last line in `--text-4`. The section links are full paths (`/#what`), so they work from any page. At 600px and below the columns go two by two.
+**Footer.** One component on all five pages (`components/landing/Footer.jsx`, words in `src/content/landing.ts`): logo and version, the disclaimer, four columns of links, then the copyright and "Built for people who read the footnotes." It lines up with its page's own header. Links in `--text-2`, column headings `.label`, the last line in `--text-4`. The section links are full paths (`/#what`), so they work from any page. At 600px and below the columns go two by two.
 
 **`/about`.** The founder's photo and words: the heading across the page, the photo (360px) beside the text, then "See my risk", which opens `/` at the top with the ticker input focused (`/#start`). Its title and share text are in `about.meta`: the build writes them into `about.html`, which `vercel.json` serves at `/about`, because link previews don't run the app.
 
@@ -342,6 +342,8 @@ Never: hover scale, bounce, pulse, looping shimmer or ambient motion in the app.
 - The index stays in view and marks the measure being read with a short mint line. On a short screen it scrolls to keep the mark visible. At 768px and below it is a two-column list at the top and marks nothing.
 - The ids of the measures are public links (`/methodology#sharpe-ratio`). Don't rename them.
 - Like `/about`, it has its own title and share text (`meta`), which the build writes into `methodology.html`.
+
+**`/privacy` and `/terms`.** One shell, `components/TrustPage.jsx`, around the text in each page file. Their titles, descriptions and share text are in `legalMeta` (`src/content/landing.ts`), written into `privacy.html` and `terms.html` the same way. Change the date at the top whenever the text changes.
 
 **Stays editorial:**
 - The layout and section order of `/`. The words are in `src/content/landing.ts`, the sections in `pages/Landing.jsx` and `components/landing/`, 1180px of content. Every section has its own layout, divided by space, lines and scale. No rows of same-size boxes: cards appear only inside the dashboard preview.
@@ -359,7 +361,7 @@ Never: hover scale, bounce, pulse, looping shimmer or ambient motion in the app.
 
 **Data on `/`.** One recorded run of the real engine (`src/content/sampleData.js`) and real prices for the crashes, saved as small files in `src/content/home/`. The page makes no API calls. Regenerate all of it with `scripts/make-sample-data.mjs`; don't edit it. `landing.test.js` checks every figure in the copy against it. Never import Recharts, axios, Supabase or a page of the app here.
 
-Nothing links to `/overview`, an older deck in the v1 look. The file stays reachable by its address.
+**Retired addresses.** `/pro` goes to `/methodology`, and `/overview` and everything under it goes to `/`. They are temporary redirects in `vercel.json`, so they work on Vercel only, not in `npm run dev`. A new deck at `/overview` needs its redirect removed first.
 
 **Copy.** Every factual claim has to be true of the code: counts, data sources, cache times, limits. Check it when the engine changes.
 

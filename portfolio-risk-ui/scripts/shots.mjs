@@ -86,7 +86,7 @@ const BASELINE_VIEWPORT_LABELS = ['1280', '1366', '1440', '1366x650', '1536x730'
 // pre-login gate screen — neither "a tab" nor "a landing route", and
 // already covered structurally by every app-tab view sharing its shell).
 const BASELINE_VIEWS = [
-  'home', 'pro', 'methodology', 'privacy', 'terms',
+  'home', 'methodology', 'privacy', 'terms',
   'app-dashboard', 'app-risk', 'app-montecarlo', 'app-frontier',
   'app-valuation', 'app-compare', 'app-backtest', 'app-learn',
 ]
@@ -131,7 +131,7 @@ const BASELINE_NOISE_FLOOR_PCT = 0.15
 let UPDATE_BASELINE = false
 
 // ─── Static routes (client-side SPA paths reachable cold, no interaction) ──
-const DEFAULT_ROUTES = ['/', '/pro', '/methodology', '/app', '/privacy', '/terms']
+const DEFAULT_ROUTES = ['/', '/methodology', '/app', '/privacy', '/terms']
 
 // ─── Viewports ──────────────────────────────────────────────────────────────
 // Width -> a representative device height (not a strict aspect ratio, just a
@@ -276,7 +276,7 @@ function parseArgs(argv) {
   }
 }
 
-// '/' -> 'home', '/pro' -> 'pro'
+// '/' -> 'home', '/terms' -> 'terms'
 function slugForRoute(route) {
   if (route === '/') return 'home'
   return route.replace(/^\//, '').replace(/\//g, '-') || 'home'
@@ -484,7 +484,7 @@ async function checkDesktopBaseline(file, viewportLabel, slug, results) {
 }
 
 async function capture(page, outDir, slug, viewportLabel, results, extra = {}) {
-  // Web fonts (Geist Sans/Mono, index.html) load from a CDN — a screenshot
+  // Web fonts (src/fonts.css) load after the page — a screenshot
   // taken before they've swapped in uses a fallback font with different
   // metrics, which can shift wrapped/stacked layout height enough to change
   // what's visible before an internal overflowY:auto region's scroll cuts

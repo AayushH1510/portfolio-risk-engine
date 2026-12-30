@@ -45,7 +45,7 @@ STRESS_SCENARIOS = [
     {"name": "2022 Rate Shock",       "start": "2022-01-01", "end": "2022-12-31"},
 ]
 
-app = FastAPI(title="Portfolio Risk Engine API", version="1.0.0")
+app = FastAPI(title="Varense API", version="1.0.0")
 
 origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
 

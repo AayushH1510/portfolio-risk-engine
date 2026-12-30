@@ -1,8 +1,15 @@
 {
+  "redirects": [
+    { "source": "/pro", "destination": "/methodology", "permanent": false },
+    { "source": "/pro/", "destination": "/methodology", "permanent": false },
+    { "source": "/overview", "destination": "/", "permanent": false },
+    { "source": "/overview/(.*)", "destination": "/", "permanent": false }
+  ],
   "rewrites": [
-    { "source": "/overview/:path*", "destination": "/overview/index.html" },
     { "source": "/about", "destination": "/about.html" },
     { "source": "/methodology", "destination": "/methodology.html" },
+    { "source": "/privacy", "destination": "/privacy.html" },
+    { "source": "/terms", "destination": "/terms.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

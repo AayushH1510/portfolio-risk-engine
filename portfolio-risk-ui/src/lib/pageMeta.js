@@ -1,6 +1,6 @@
 // A page's own title, description and share text, written over the homepage's in
-// index.html. vite.config.js uses it to build about.html and methodology.html:
-// whatever makes a link preview reads the file, not the running app.
+// index.html. vite.config.js uses it to build about.html, methodology.html,
+// privacy.html and terms.html: whatever makes a link preview reads the file, not the running app.
 const escape = text => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 
 export function withMeta(html, { url, title, description, share }) {

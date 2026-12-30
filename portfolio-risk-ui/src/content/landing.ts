@@ -44,7 +44,6 @@ export const footer = {
     { heading: 'Method', links: [
       { label: 'Methodology', href: '/methodology' },
       { label: 'Questions', href: '/#questions' },
-      { label: 'For professionals', href: '/pro' },
     ] },
     { heading: 'About', links: [
       { label: 'Why I built this', href: '/about' },
@@ -189,6 +188,22 @@ export const about = {
   name: 'Aayush Hariharan',
   role: 'Built Varense.',
   link: { label: 'Say hello on LinkedIn', href: LINKEDIN },
+};
+
+/** The titles and descriptions of /privacy and /terms. Their text is in the page files. */
+export const legalMeta = {
+  privacy: {
+    url: 'https://varense.vercel.app/privacy',
+    title: 'Varense Privacy Policy',
+    share: 'Varense Privacy Policy',
+    description: 'What Varense collects when you visit, sign in, save a portfolio or send feedback, what it’s used for, and how to have it deleted.',
+  },
+  terms: {
+    url: 'https://varense.vercel.app/terms',
+    title: 'Varense Terms of Service',
+    share: 'Varense Terms of Service',
+    description: 'Varense is an educational tool in beta, not financial advice. It comes without a warranty, and your investment decisions are your own.',
+  },
 };
 
 export const questions = {

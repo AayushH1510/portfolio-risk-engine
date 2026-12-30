@@ -9,10 +9,10 @@ Metrics implemented:
   Risk       — volatility, VaR, CVaR, maximum drawdown
   Ratios     — Sharpe ratio, Sortino ratio
   Rolling    — rolling volatility, rolling Sharpe        ← Tier 2
-  Market     — Beta, Alpha (Jensen's)                    ← Tier 2
+  Market     — Beta, Alpha (the fitted line's intercept) ← Tier 2
   Frontier   — Efficient Frontier (Markowitz)            ← Tier 3
   Matrix     — covariance matrix, correlation matrix
-  Portfolio  — diversification score
+  Portfolio  — average correlation
   Stress     — historical crash scenario testing            ← Tier 4
 """
 

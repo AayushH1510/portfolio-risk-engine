@@ -26,14 +26,10 @@ const App = lazy(() => import('./App.jsx'))
 // route) stays a static import — it's the page this split exists to get to
 // first paint fastest, so it must never itself wait on a Suspense fallback.
 // Everything else reachable from the nav/footer but not rendered on "/" —
-// the alternate landing page, about, methodology, privacy, terms — doesn't need to
-// be in that same first download either. LandingPro in particular pulls in
-// an entirely separate component tree (components/LandingLayout.jsx) that
-// "/" never touches, so this is a clean split with no shared code moved
-// twice. All five share the same Suspense boundary /app already uses below
+// about, methodology, privacy, terms — doesn't need to be in that same first
+// download either. All four share the same Suspense boundary /app already uses below
 // (one boundary wraps the whole <Routes>), so no new fallback is needed.
 const About = lazy(() => import('./pages/About.jsx'))
-const LandingPro = lazy(() => import('./pages/LandingPro.jsx'))
 const Methodology = lazy(() => import('./pages/Methodology.jsx'))
 const Privacy = lazy(() => import('./pages/Privacy.jsx'))
 const Terms = lazy(() => import('./pages/Terms.jsx'))
@@ -62,7 +58,6 @@ createRoot(document.getElementById('root')).render(
       <Suspense fallback={<AppLoading />}>
         <Routes>
           <Route path="/" element={<Landing />} />
-          <Route path="/pro" element={<LandingPro />} />
           <Route path="/methodology" element={<Methodology />} />
           <Route path="/about" element={<About />} />
           <Route path="/app" element={<App />} />

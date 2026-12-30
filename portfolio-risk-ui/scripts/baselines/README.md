@@ -9,7 +9,7 @@ derivation).
 desktop/<1280|1366|1440|1366x650|1536x730|1920x970>/<view>.png
 ```
 
-13 views × 6 viewports = 78 files: every landing/legal route (`home`, `pro`,
+12 views × 6 viewports = 72 files: every landing/legal route (`home`,
 `methodology`, `privacy`, `terms`) and every app tab (`app-dashboard`,
 `app-risk`, `app-montecarlo`, `app-frontier`, `app-valuation`,
 `app-compare`, `app-backtest`, `app-learn`). Three of the six viewports
@@ -232,7 +232,7 @@ with no font cache — exactly the "first visit" condition `optional` is
 designed around, so every capture of a landing route now renders body text
 in the *fallback* font, not Newsreader/Lora, unless the page has no real
 body copy set in those families to begin with. `home` and `methodology`
-are the two routes with substantial Newsreader/Lora prose; `pro`/`privacy`/
+are the two routes with substantial Newsreader/Lora prose; `privacy`/
 `terms` show 0.0000% precisely because they don't lean on those families
 enough for a fallback-vs-real-font metrics difference to move a pixel. The
 fallback font's line-height and character widths aren't identical to
