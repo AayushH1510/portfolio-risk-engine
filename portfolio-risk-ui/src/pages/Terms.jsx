@@ -1,8 +1,9 @@
-import { TrustPage, TrustSection } from '../components/LandingLayout'
+import { TrustPage, TrustSection } from '../components/TrustPage'
+import { legalMeta } from '../content/landing'
 
 export default function Terms() {
   return (
-    <TrustPage title="Terms of Service" updated="August 24, 2026">
+    <TrustPage meta={legalMeta.terms} title="Terms of Service" updated="August 24, 2026">
       <TrustSection heading="Educational tool only - not financial advice">
         <p>
           Varense is an educational portfolio analysis tool. Everything it shows you - risk metrics,

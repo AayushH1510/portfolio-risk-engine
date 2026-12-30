@@ -50,7 +50,7 @@ test('the page title, description and share text repeat the hero', () => {
   assert.ok(!html.includes('downside'))
 })
 
-for (const [page, own] of Object.entries({ about: copy.about.meta, methodology })) test(`the /${page} file has its own title, description and share text`, () => {
+for (const [page, own] of Object.entries({ about: copy.about.meta, methodology, ...copy.legalMeta })) test(`the /${page} file has its own title, description and share text`, () => {
   const html = withMeta(readFileSync(new URL('../../index.html', import.meta.url), 'utf8'), own)
   const { title, description, share, url } = own
   assert.ok(url.endsWith(`/${page}`))

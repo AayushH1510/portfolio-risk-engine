@@ -1,8 +1,9 @@
-import { TrustPage, TrustSection } from '../components/LandingLayout'
+import { TrustPage, TrustSection } from '../components/TrustPage'
+import { legalMeta } from '../content/landing'
 
 export default function Privacy() {
   return (
-    <TrustPage title="Privacy Policy" updated="December 29, 2026">
+    <TrustPage meta={legalMeta.privacy} title="Privacy Policy" updated="December 29, 2026">
       <TrustSection heading="What we collect">
         <p>
           If you sign in, we collect your <strong>email address</strong> through Supabase Authentication -

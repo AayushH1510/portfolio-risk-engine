@@ -100,7 +100,7 @@ export function runExportPDF({ data, tickers, weights }) {
       ...(correlation == null ? [] : [{ label:'Correlation', a: fmtN(correlation), b: correlationLevel(correlation), loss: false }]),
       ...(ba ? [
         { label:'Beta',  a: fmtN(ba.beta),  b:`vs ${benchmarkLabel}`, loss: false },
-        { label:'Alpha', a: fmt(ba.alpha),  b:"Jensen's", loss: ba.alpha < 0 },
+        { label:'Alpha', a: fmt(ba.alpha),  b:'a year', loss: ba.alpha < 0 },
       ] : []),
     ].map(r => `
       <div class="vr-risk-row" style="display:flex;justify-content:space-between;border-bottom:1px solid var(--doc-hairline)">

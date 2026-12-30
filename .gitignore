@@ -21,3 +21,16 @@ portfolio-risk-ui/scripts/baselines/desktop/
 
 *.pdf
 *.pptx
+
+# Old design work, notes and exports, kept on this computer only
+/Portfolio Risk Dashboard Landing Page/
+/Portfolio Risk Dashboard Landing Page.zip
+/Portfolio Risk Engine.html
+/Portfolio Risk Engine_files/
+/design_handoff_varense_landing/
+/PDFs/
+/Varense Portfolio Report.pdf
+/varense-portfolio-*.csv
+/PATCH NOTES — VARENSE.txt
+/DESIGN-v1.md
+/theory.txt
