@@ -11,7 +11,7 @@
 // import below has usually already resolved from cache.
 import { getBenchmarkLabel } from './benchmarks'
 import { averageCorrelation, correlationLevel } from './correlation'
-// fmt/fmtN/fmtD, tokensToCSSVars, docTokenCSS, FONT_LINKS, MARK_PATHS and
+// fmt/fmtN/fmtD, tokensToCSSVars, docTokenCSS, FONT_LINKS, reportLogo and
 // openReportPopup all moved to lib/pdfReportShared.js once a second report
 // (lib/exportFullReportPdf.js) needed the identical token-walking and
 // pop-up-boilerplate logic — a hand-copied second version here would have
@@ -19,7 +19,7 @@ import { averageCorrelation, correlationLevel } from './correlation'
 // originally written to stop, just with two call sites instead of one. See
 // that module's own header comment for the full reasoning.
 import { fmtDate, fmtInt } from './format'
-import { fmt, fmt0, fmtD, fmtN, docTokenCSS, FONT_LINKS, MARK_PATHS, openReportPopup } from './pdfReportShared'
+import { fmt, fmt0, fmtD, fmtN, docTokenCSS, FONT_LINKS, reportLogo, openReportPopup } from './pdfReportShared'
 import { buildAreaSparkline } from './reportCharts'
 
 export function runExportPDF({ data, tickers, weights }) {
@@ -135,10 +135,7 @@ export function runExportPDF({ data, tickers, weights }) {
       <div class="vr-header" style="background:var(--doc-bg);border-bottom:1px solid var(--doc-hairline);display:flex;justify-content:space-between;align-items:flex-start">
         <div>
           <div class="vr-brand" style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-            <svg viewBox="3 9 58 41" width="26" height="18.4" fill="none" role="img" aria-label="Varense">
-              ${MARK_PATHS}
-            </svg>
-            <span style="font-family:var(--doc-font-primary);font-weight:500;font-size:19px;letter-spacing:-0.035em;color:var(--doc-ink)">Varense</span>
+            ${reportLogo(17)}
           </div>
           <div>${tickerPills}</div>
         </div>
@@ -338,9 +335,6 @@ export function runExportPDF({ data, tickers, weights }) {
           <div id="modal-overlay" style="position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;">
             <div style="background:var(--doc-bg);border:1px solid var(--doc-hairline);padding:24px 28px;max-width:420px;width:100%;font-family:var(--doc-font-primary);">
               <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
-                <svg viewBox="3 9 58 41" width="24" height="17" fill="none" role="img" aria-label="Varense">
-                  ${MARK_PATHS}
-                </svg>
                 <div style="font-size:16px;font-weight:700;color:var(--doc-ink);">Save your PDF report</div>
               </div>
               <div style="font-size:13px;color:var(--doc-ink);line-height:1.5;margin-bottom:20px;">

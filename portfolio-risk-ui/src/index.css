@@ -67,7 +67,7 @@
   --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
 
   /* Type */
-  --font-display: 'Newsreader', Georgia, serif;        /* words only: headings, wordmark, verdicts */
+  --font-display: 'Newsreader', Georgia, serif;        /* words only: headings, verdicts */
   --font-body:    'IBM Plex Sans', 'IBM Plex Sans Fallback', system-ui, sans-serif;
   --font-label:   'IBM Plex Mono', 'IBM Plex Mono Fallback', ui-monospace, monospace; /* uppercase tracked labels */
   --font-num:     'Azeret Mono', 'Azeret Mono Fallback', ui-monospace, monospace;   /* every number */
@@ -597,9 +597,9 @@ aside.sidebar-shell {
 }
 aside.sidebar-shell.sidebar-open { transform: none; visibility: visible; transition-delay: 0s; }
 .sidebar-brand { display: flex; align-items: center; gap: 10px; flex: none; padding: 12px 14px 10px; }
-.sidebar-brand a { display: flex; align-items: center; gap: 10px; min-width: 0; transition: color var(--dur-fast) var(--ease); }
-.sidebar-brand a:hover { color: var(--accent-hover); }
-.sidebar-brand .heading { color: inherit; line-height: 1; }
+.sidebar-brand a { display: flex; align-items: center; min-width: 0; color: var(--text-1); }
+/* The candle in the logo stands above its box. */
+.logo { display: block; flex: none; overflow: visible; }
 .sidebar-brand .label { margin-left: auto; flex: none; }
 .sidebar-scroll {
   flex: 1;
@@ -1208,7 +1208,7 @@ html .compare-actions .btn-primary { flex: 0 1 220px; width: auto; }
 
 /* ── Pages: /pro, /privacy, /terms, and the loading screen ──────────────── */
 /* Headings on every site page, / and /methodology included: the variable Newsreader
-   at weight 500. The wordmark stays at 300. The app keeps the :root value. */
+   at weight 500. The app keeps the :root value. */
 .site, .page { --font-display: 'Newsreader Site', 'Newsreader Site Fallback', Georgia, serif; font-optical-sizing: auto; }
 .page .heading { font-weight: 500; }
 .page { min-height: 100dvh; display: flex; flex-direction: column; font-size: 15px; }

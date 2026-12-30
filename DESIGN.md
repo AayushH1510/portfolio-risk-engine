@@ -12,7 +12,7 @@ The reference mockup is `design/reference/dashboard-v2.dc.html`. It shows the lo
 
 ## Core rules
 
-1. **Colour is signal.** Mint is for interaction only (buttons, links, focus, active state). Loss red is for losses only. Caution amber marks "watch this". Positive figures are bone, not green.
+1. **Colour is signal.** Mint is for interaction only (buttons, links, focus, active state); the candle in the logo is part of the brand, not a signal. Loss red is for losses only. Caution amber marks "watch this". Positive figures are bone, not green.
 2. **Depth comes from lighter surfaces, not shadows.** Each layer up is a step lighter. No drop shadows on cards. (Two exceptions: the frosted panel on the hero, which uses `backdrop-filter`, not a shadow, and the site pages' nav bar, which uses it because content scrolls under it.)
 3. **Borders are alpha, never solid hex.** They blend over the smoke background and over each other.
 4. **Nested corners are concentric.** Inner radius = outer radius − padding. Never put a 16px-radius box 4px inside a 16px-radius box.
@@ -96,7 +96,7 @@ All colours are authored in OKLCH. Hex in comments is the nearest sRGB value, fo
   --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
 
   /* Type */
-  --font-display: 'Newsreader', Georgia, serif;        /* words only: headings, wordmark, verdicts */
+  --font-display: 'Newsreader', Georgia, serif;        /* words only: headings, verdicts */
   --font-body:    'IBM Plex Sans', system-ui, sans-serif;
   --font-label:   'IBM Plex Mono', ui-monospace, monospace; /* uppercase tracked labels */
   --font-num:     'Azeret Mono', ui-monospace, monospace;   /* every number */
@@ -109,7 +109,7 @@ All colours are authored in OKLCH. Hex in comments is the nearest sRGB value, fo
 
 Fonts are self-hosted, latin subset, `font-display: swap` everywhere, all declared in `src/fonts.css`. Weights: Newsreader 200/300 (+ italic 200), IBM Plex Sans 300/400/500, IBM Plex Mono 400/500, Azeret Mono 200/300/400/500. `--font-num` always with `font-feature-settings: "tnum", "zero"`. Each family is followed by a system fallback matched to its size (`size-adjust`, `ascent-override`, `descent-override`), so text doesn't jump when the font arrives. `index.html` preloads the three files a site page's first screen needs, and skips them on `/app`.
 
-**Headings on the site pages** (`/`, `/about`, `/pro`, `/methodology`, `/privacy`, `/terms`): 'Newsreader Site', the variable Newsreader with its optical size axis (`font-optical-sizing: auto`), always weight 500 and upright, never italic. The wordmark stays at 300. The app keeps the 200/300 Newsreader above; the dashboard preview on `/` does too, because it shows the app.
+**Headings on the site pages** (`/`, `/about`, `/pro`, `/methodology`, `/privacy`, `/terms`): 'Newsreader Site', the variable Newsreader with its optical size axis (`font-optical-sizing: auto`), always weight 500 and upright, never italic. The logo is outlines, not text, so it needs no font. The app keeps the 200/300 Newsreader above; the dashboard preview on `/` does too, because it shows the app.
 
 **Where to change them.** The tokens and shared components are in `portfolio-risk-ui/src/index.css`, for every page. `portfolio-risk-ui/design/tokens.json` holds the landing pages' type scale, spacing and smoke, and the PDF reports' light print palette. Fixed on purpose: the four Google logo colours in the sign-in dialog.
 
@@ -185,7 +185,7 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 
 **Page.** The app is a fixed frame: `.app-shell` is exactly `100dvh` (never `vh`), the document does not scroll, and the sidebar, the active tab and the drawer each scroll inside it. `dvh` follows the iOS Safari address bar, so the frame resizes when the bar shows or hides and the last row stays reachable. Because the document never scrolls, Safari normally leaves the bar in place. Background `var(--atmosphere), var(--bg)`. Padding 12px; sidebar and main separated by 12px gaps, not hairlines. (Site pages scroll normally.)
 
-**Sidebar shell.** `--surface-1`, `--r-shell`, 6px padding, `1px solid var(--line-1)`. Contains sections on `--surface-2`, `--r-section` (22 − 6), `border: 1px solid var(--line-1)`, `border-top-color: var(--line-top)`, padding 14px. Wordmark: logo mark (from `Logo.jsx`, never redrawn) + "Varense" in display 24px/300 + version in label style.
+**Sidebar shell.** `--surface-1`, `--r-shell`, 6px padding, `1px solid var(--line-1)`. Contains sections on `--surface-2`, `--r-section` (22 − 6), `border: 1px solid var(--line-1)`, `border-top-color: var(--line-top)`, padding 14px. Brand row: `<Logo size={17} />` + version in label style.
 
 **Card.** `--surface-2`, `--r-card`, `1px solid var(--line-1)`, top edge `--line-top`, padding 20px 22px. Title in heading role.
 
@@ -208,6 +208,13 @@ The mockup's numbers are short. Real ones are not: `−$1,284,330`, `−127.4%`,
 **Icon swap.** Two icons stacked in one box. The outgoing icon goes to `opacity: 0; filter: blur(4px); transform: scale(0.6)` over `--dur` with `--ease`; the incoming one reverses that. Reduced motion: opacity only. Used for Run analysis (play → check), copy/copied and similar.
 
 **Icons.** Inline stroke SVG only, `stroke: currentColor`. Stroke width matches the adjacent text weight: 300–400 text → 1.5, 500 → 1.75, 600 → 2.
+
+**Logo.** The name "Varense" in the headline font (Newsreader 500), drawn as outlines. The right side of the V is a green candlestick that ends higher than the V began.
+- The outlines live in one place, `src/components/logoPaths.js`. The site and app draw them with `<Logo>` (`Logo.jsx`), the PDF reports with `reportLogo` (`pdfReportShared.js`). Never redraw them, copy the paths or set the name in type instead. The files in `public/` are made from the same outlines: change them together.
+- `<Logo size={23} />` is the full name; `size` is the height of the capitals. The candle stands above that height on purpose, so leave room above it and never put the logo in a box that clips. Sizes: 23 in the nav bar, 18 in the footer, 17 in the sidebar and the sign-in window.
+- `<Logo variant="mark" size={44} />` is the V alone, for square or centred places: the start screen (44), the loading screen (32) and the icons. `size` includes the candle. At 24px and under a thicker drawing is used.
+- The letters are always `--text-1` on the site and in the app, also under the pointer: no hover or focus style recolours them. Focus shows the usual outline. The candle is always `--accent`. On paper it is `UP_ON_PAPER` (`#17845A`), because mint is too pale there.
+- Files: `favicon.svg`, `favicon.ico`, `favicon-256.png` and `apple-touch-icon.png` are the V on `#0C0908`. `mark.svg` and `wordmark.svg` are for dark backgrounds, the `-inverse` ones for light.
 
 **Insight box.** `--caution-wash` (or the loss or accent wash that matches the message), radius 12, `1px solid` the matching line, padding 12px 16px. Label in label style in the signal colour, body in body-sm `--text-2`, emphasis in `--text-1` weight 500. Neutral is the default, for any message that is not a warning or a loss: `rgb(246 241 234 / 0.03)` fill, `1px solid var(--line-2)`, label in `--text-3`.
 
@@ -312,13 +319,13 @@ Never: hover scale, bounce, pulse, looping shimmer or ambient motion in the app.
 **Shared with the app** (the same class or component, never a copy):
 - Every token: colour, fonts, radii, spacing, motion. There is one stylesheet, `src/index.css`; `src/site.css` only adds landing layout and must not redefine a token.
 - Buttons (`.btn-primary`, `.btn-outline`, `.btn-text`, with `.btn-lg` and `.btn-md`), `Logo`, `.label`, `.card`, `.pill`, `.heading`, inputs, focus ring.
-- The colour rules. Section labels are `--text-3`, step numbers `--text-3` in `--font-num`, body copy `--text-2`. Mint only on links and buttons, with one exception: the scroll progress line above the nav bar.
+- The colour rules. Section labels are `--text-3`, step numbers `--text-3` in `--font-num`, body copy `--text-2`. Mint only on links and buttons, with two exceptions: the scroll progress line above the nav bar and the candle in the logo.
 - Contrast: 4.5:1 for all text, measured on the rendered page. Text over the moving smoke uses bone at 86% on a soft dark backing (`.home-hero-copy::before`). That includes the phone headline where the 2008 line crosses its letters.
 
 **Nav bar.** One glass bar across the full width of the screen on all six pages (`components/landing/Nav.jsx`: `Nav`, and `PageNav` on `/methodology`, which has a way back instead of section links). The app's header is separate and doesn't take these sizes.
 - The bar runs edge to edge along the top, with square corners, a 1px line under it and no shadow. The glass is `.site-nav::before`: a blur over a dark tint, `--nav-tint`. The tint is 0.42 at the top of the page and fades to 0.60 once it has scrolled 40px, because the mint buttons pass right under the links. At 768px and below it is always 0.72, because photos and buttons pass under the logo. It keeps the links at 4.5:1 over anything that scrolls under it.
 - `--layout-navHeight` is the bar's height: 76px, or 64px at 600px and below (`navHeightPhone`). The button, the menu toggle and the link backgrounds have a 12px radius.
-- Logo `size={36}`: a 36×25 mark and 26px wordmark. Below 360px only the mark is left.
+- Logo `size={23}`, the full name at every width. Below 360px it is 19px high, so it shares the line with the button and the menu.
 - Links 15px in bone. On `/` they sit on the page's centre line: the row is a grid of two equal outer columns around them, so a wider logo or button doesn't push them off centre. The section on screen has a light background (`aria-current`). At 768px and below they move into the menu, and the row is just logo and buttons.
 - "Open the app" is a solid bone button on every page, so "See my risk" is the only mint button on `/` and `/about`.
 - Scroll progress: a 3px mint line along the very top of the screen, on all six pages. It is decorative (`aria-hidden`) and follows the scroll directly, with no easing.
@@ -367,7 +374,7 @@ Nothing links to `/overview`, an older deck in the v1 look. The file stays reach
 
 **Don't**
 - Put the signature gradient anywhere but the hero and the tab underline.
-- Use green for positive numbers, or mint on anything that isn't interactive.
+- Use green for positive numbers, or mint on anything that isn't interactive (the logo's candle is the exception).
 - Add drop shadows for depth.
 - Set a fixed height on any box that contains text.
 - Format a number outside `src/lib/format.js`.

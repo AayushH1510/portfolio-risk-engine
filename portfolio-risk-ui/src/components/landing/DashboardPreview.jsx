@@ -31,7 +31,7 @@ const PERIODS = ['1M', '3M', '6M', '1Y', '3Y', '5Y', 'Max']
 function PlateSidebar() {
   return (
     <div className="sidebar-shell">
-      <div className="sidebar-brand"><Logo variant="mark" size={20} /><span className="heading">Varense</span><span className="label">{APP_VERSION}</span></div>
+      <div className="sidebar-brand"><Logo size={17} /><span className="label">{APP_VERSION}</span></div>
       <div className="sidebar-section" data-part="0">
         <div className="field"><span className="label">1. Stocks</span><input className="num" readOnly value={run.tickers.join(', ')} /></div>
         <div className="field">
