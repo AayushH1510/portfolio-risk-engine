@@ -9,5 +9,9 @@ services:
         sync: false
       - key: ALLOWED_ORIGINS
         sync: false
+      - key: TWELVEDATA_API_KEY
+        sync: false
+      - key: FINNHUB_API_KEY
+        sync: false
       - key: PYTHON_VERSION
         value: 3.11.0

@@ -26,89 +26,6 @@ TRADING_DAYS   = 252
 RISK_FREE_RATE = 0.045
 
 
-# ─── Tooltips ─────────────────────────────────────────────────────────────────
-
-METRIC_TOOLTIPS = {
-    "annualised_return": (
-        "How much your portfolio grew per year, on average. "
-        "A 20% return means $10,000 became $12,000 in a year. Higher is better."
-    ),
-    "annualised_volatility": (
-        "How much your portfolio value jumps around day to day, scaled to a full year. "
-        "Low means a smooth ride. High means big swings — up AND down."
-    ),
-    "sharpe_ratio": (
-        "Are you being paid enough for the risk you're taking? "
-        "It compares your return to a 'safe' investment like a Treasury bond. "
-        "Above 1.0 is good. Above 2.0 is excellent."
-    ),
-    "sortino_ratio": (
-        "Like the Sharpe ratio, but fairer — it only penalises the days that fell short of "
-        "the risk-free rate, not the good ones. Higher is better. Usually higher than Sharpe."
-    ),
-    "var": (
-        "Value at Risk: on a typical bad day (bottom 5% of days historically), "
-        "this is the most you'd expect to lose. Think of it as your 'bad day budget'."
-    ),
-    "cvar": (
-        "Expected Shortfall: on the very worst days (beyond VaR), "
-        "what do you lose on average? Always worse than VaR. "
-        "Used by banks and regulators because it captures how bad the bad days really are."
-    ),
-    "max_drawdown": (
-        "The biggest drop from a peak before the portfolio recovered. "
-        "If your portfolio hit $14,000 then fell to $10,000, that's a -28.6% drawdown. "
-        "Tells you the worst you would have felt holding this portfolio."
-    ),
-    "correlation_matrix": (
-        "Shows how much each stock moves together. "
-        "Values near +1 mean they move in sync (less diversification). "
-        "Near 0 means they're independent — what you want for a balanced portfolio."
-    ),
-    "period": (
-        "The date range of historical data used to calculate all metrics. "
-        "Longer periods give more reliable numbers. Shorter periods may reflect "
-        "unusual market conditions."
-    ),
-    "rolling_volatility": (
-        "Volatility recalculated every day using only the past 30 days of data. "
-        "Shows how risk changed over time — spiking during market crashes, "
-        "calming during bull runs. Much more informative than a single average number."
-    ),
-    "rolling_sharpe": (
-        "The Sharpe ratio recalculated on a rolling 30-day basis. "
-        "Shows whether your risk-adjusted performance improved or deteriorated over time. "
-        "Dips below zero mean you were better off in a Treasury bond during that period."
-    ),
-    "beta": (
-        "How much your portfolio moves when the overall market (S&P 500) moves. "
-        "Beta of 1.2 means if the market drops 10%, your portfolio tends to drop 12%. "
-        "Below 1.0 means you're less sensitive than the market — a smoother ride."
-    ),
-    "alpha": (
-        "The return you earned above and beyond what your Beta predicts you should have earned. "
-        "Positive alpha means you genuinely outperformed the market on a risk-adjusted basis. "
-        "This is what every fund manager is trying to achieve."
-    ),
-    "monte_carlo": (
-        "Each line is one possible future for your portfolio over the next year. "
-        "The shaded band shows where 90% of outcomes land. "
-        "The higher the band, the more upside potential. The wider it is, the more uncertain the future."
-    ),
-    "efficient_frontier": (
-        "Each dot is a possible portfolio — a different combination of your stocks. "
-        "The curve along the top-left edge shows the best possible return for each level of risk. "
-        "The star marks the single optimal portfolio with the highest risk-adjusted return."
-    ),
-    "diversification_score": (
-        "How much your holdings have moved together over the chosen window, "
-        "from the average pairwise correlation between them. "
-        "The score (100 = uncorrelated, 0 = lockstep) is not shown in the app. "
-        "Does not account for sector or factor exposure."
-    ),
-}
-
-
 # ─── Step 1: Prices → Returns ────────────────────────────────────────────────
 
 def compute_returns(prices: pd.DataFrame) -> pd.DataFrame:
@@ -750,7 +667,6 @@ def compute_all_metrics(
         "per_ticker_cumulative_returns": per_ticker_cumulative_returns,
         "drawdown_series":       drawdown_result["drawdown_series"],
         "diversification_score": div_score,
-        "tooltips":              METRIC_TOOLTIPS,
     }
 
     if benchmark_prices is not None:
