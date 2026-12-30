@@ -597,8 +597,7 @@ aside.sidebar-shell {
 }
 aside.sidebar-shell.sidebar-open { transform: none; visibility: visible; transition-delay: 0s; }
 .sidebar-brand { display: flex; align-items: center; gap: 10px; flex: none; padding: 12px 14px 10px; }
-.sidebar-brand a { display: flex; align-items: center; gap: 10px; min-width: 0; transition: color var(--dur-fast) var(--ease); }
-.sidebar-brand a:hover { color: var(--accent-hover); }
+.sidebar-brand a { display: flex; align-items: center; min-width: 0; color: var(--text-1); }
 /* The candle in the logo stands above its box. */
 .logo { display: block; flex: none; overflow: visible; }
 .sidebar-brand .label { margin-left: auto; flex: none; }

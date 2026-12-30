@@ -30,7 +30,7 @@
 .site-nav-row > :first-child { justify-self: start; }
 .site-nav-row > :last-child { grid-column: 3; justify-self: end; }
 .site-nav-end { display: flex; align-items: center; gap: clamp(12px, 2.5vw, 40px); }
-.site-brand { display: flex; align-items: center; gap: 14px; min-height: 44px; border-radius: 4px; }
+.site-brand { display: flex; align-items: center; gap: 14px; min-height: 44px; border-radius: 4px; color: var(--text-1); }
 .site-nav-links { display: flex; align-items: center; gap: 2px; }
 /* Over the smoke, so the brightest text rather than .page-link's --text-2. */
 .site-nav :is(.site-nav-links .page-link, .site-nav-app) { display: flex; align-items: center; height: 44px; padding: 0 clamp(10px, 1.15vw, 16px); border-radius: 12px; font-weight: 400; color: var(--text-1); white-space: nowrap; transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
@@ -47,7 +47,7 @@
 .site-footer { padding: 60px var(--layout-gutter) 46px; border-top: 1px solid var(--line-1); font-size: 14px; font-weight: 400; color: var(--text-3); }
 .site-footer-main { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 48px; }
 .site-footer-about { max-width: 330px; font-size: 13px; line-height: 1.7; }
-.site-footer-about .site-brand { margin-bottom: 14px; color: var(--text-1); }
+.site-footer-about .site-brand { margin-bottom: 14px; }
 .site-footer-columns { display: flex; flex-wrap: wrap; gap: 32px clamp(32px, 5vw, 70px); }
 .site-footer-columns > div { display: grid; align-content: start; justify-items: start; }
 .site-footer-columns .label { margin-bottom: 8px; }
